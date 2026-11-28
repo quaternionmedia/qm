@@ -31,9 +31,11 @@ codecartographer#176 at `07856a9` and codecartographer#177 at `2f9c554`.
 Those that name 2026-11-28 were re-derived at `qm` `259d27d`, `qmcp` `main`
 `a331984` and `dossier` `main` `414be1c`, with dossier#66 at `287f204`,
 codecartographer#180 at `7ddcf0e`, codecartographer#181 at `a5be62f`,
-codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296` and
-codecartographer#184 at `77a6265`. The rest of the page holds at the stamp,
-which those entries do not move.
+codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
+codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
+codecartographer#186 at `81d2a67` and codecartographer#187 at
+`fb290c3`. The rest of the page holds at the stamp, which those entries
+do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 #35 to #58, on 2026-10-31; what remains of both is in §4.
@@ -745,6 +747,36 @@ re-checked and is re-derived before anyone acts on it.
   the window served to another machine. Done is #184 merged after #183 by a
   person, and a record drafted for the window's writes, or a decision that
   the answer record covers them.
+- **The harness's graphs drawn live in the web window** (2026-11-28). Three
+  drafts, stacked on #184 in this order. codecartographer#185: while the
+  Interactions graph is on the canvas and its panel is open, it is drawn
+  again when the rows the harness lists change, so an instruction typed in
+  the Harness panel, the question it raises and its answer arrive as they
+  are read. codecartographer#186: a splitter beside a stack of many tabs is
+  bounded by the widest tab, where the layout library adds every tab's least
+  width up and a drag then moves the splitter away from the pointer; one
+  window more in the menu makes a dock test fail without it.
+  codecartographer#187: a Threads panel lists the conversations the
+  harness's archive holds, draws one by its turns, and draws it again when
+  a reading holds other turns. The window polls; the harness serves no
+  event stream. Not seen outside the tests' stand-in: the Interactions graph
+  following a running harness, and a conversation growing in the archive,
+  which holds what was exported and indexed and grows on an import. A
+  conversation's topics are not drawn; the prose reader holds them. Done is
+  the three merged in that order after #184 by a person.
+- **The web window as the harness's main front end in a browser**
+  (2026-11-28). codecartographer is where the harness is read and worked in
+  a browser, and each change to the window is measured against that. What
+  the harness serves and the window does not yet show or do, read from the
+  route list of the harness running on that day: answering a question
+  held for a person, which waits on who is answering; acting on an
+  instruction; listing and running a tool; changing a saved design and
+  saving a component; importing or indexing the archive, a conversation's
+  deltas and the conversations that diverged; the voice routes; and the
+  metrics. The window's writes to the harness have no record, as the entry
+  on a design composed here says. Done is each of these shown or done in
+  the window, or named here as not the window's, with a record for what it
+  writes.
 - **A test that times a live harness** (2026-11-28).
   `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
   servers running on the machine. With a thread archive, the harness takes
