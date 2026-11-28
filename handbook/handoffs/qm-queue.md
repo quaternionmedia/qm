@@ -33,9 +33,9 @@ Those that name 2026-11-28 were re-derived at `qm` `259d27d`, `qmcp` `main`
 codecartographer#180 at `7ddcf0e`, codecartographer#181 at `a5be62f`,
 codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
 codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
-codecartographer#186 at `81d2a67` and codecartographer#187 at
-`fb290c3`. The rest of the page holds at the stamp, which those entries
-do not move.
+codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`
+and codecartographer#188 at `4f8ef85`. The rest of the page holds at the
+stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 #35 to #58, on 2026-10-31; what remains of both is in §4.
@@ -774,9 +774,18 @@ re-checked and is re-derived before anyone acts on it.
   saving a component; importing or indexing the archive, a conversation's
   deltas and the conversations that diverged; the voice routes; and the
   metrics. The window's writes to the harness have no record, as the entry
-  on a design composed here says. Done is each of these shown or done in
-  the window, or named here as not the window's, with a record for what it
-  writes.
+  on a design composed here says. codecartographer#188, a draft stacked on
+  #187, draws this in the window: a Coverage panel reads the harness's own
+  document of its routes, sets each beside a table of the routes the
+  window's backend reads or writes, and draws a route the window does not
+  use as a row that stops at the route. The list above is then read from
+  that graph against the harness running, and not from this page. The
+  table says that a route is used, not how much of its answer a panel
+  shows, and what the harness does that no route serves is not on the
+  graph: an event stream in place of the window's polling is one. Done is
+  each of these shown or done in the window, or named here as not the
+  window's, with a record for what it writes, and #188 merged after #187
+  by a person.
 - **A test that times a live harness** (2026-11-28).
   `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
   servers running on the machine. With a thread archive, the harness takes
