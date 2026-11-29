@@ -35,7 +35,8 @@ codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
 codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
 codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
 codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace`,
-codecartographer#190 at `b15e9f1` and codecartographer#191 at `ab60daa`.
+codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa` and
+codecartographer#192 at `a5b3973`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -43,7 +44,9 @@ The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 [`the-voice-loop.md`](the-voice-loop.md) is the loop;
 [`apothecary-merge-queue.md`](apothecary-merge-queue.md) is apothecary's stack,
 landed on its `main`, and how it keeps landing;
-[`the-triplet.md`](the-triplet.md) is the triplet's graph leg, from the pages on. This page is everything else open in `qm`.
+[`the-triplet.md`](the-triplet.md) is the triplet's graph leg, from the pages on;
+[`the-single-pane.md`](the-single-pane.md) is the plan for the window as the
+harness's one pane, from its stack's head on. This page is everything else open in `qm`.
 
 ## How this page is kept
 
@@ -811,6 +814,13 @@ re-checked and is re-derived before anyone acts on it.
   tool, importing and indexing the archive again, and the speech engine's
   four. Whether the window takes one of those writes before the record for
   what it writes exists is not settled.
+  codecartographer#192, a draft stacked on #191, gives the window a tour,
+  the mechanism apothecary's: journeys under the group of people who take
+  each, a stage bringing its windows forward and drawing what it needs,
+  stepped in one box. Done for it is #192 merged after #191 by a person.
+  [`the-single-pane.md`](the-single-pane.md) orders what is left: the
+  writes, the tour's next slices, and the window mirroring the status page
+  dossier builds first.
 - **A test that times a live harness** (2026-11-28).
   `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
   servers running on the machine. With a thread archive, the harness takes
