@@ -1,7 +1,7 @@
 # Handoff — the window as the harness's one pane
 
 **Stamped 2026-11-29.** `qm` `main` at `9133d93`; `codecartographer` `main` at
-`0eb0b72`, with its open stack ending at codecartographer#192 at `a5b3973`;
+`0eb0b72`, with its open stack ending at codecartographer#193 at `42ba926`;
 `apothecary` `main` at `6986cd4`. Every figure here was true at those commits
 and nowhere else. Re-derive each with `gh` and the tree before acting on it.
 
@@ -14,7 +14,7 @@ each pull request in the stack and what clears it;
 
 ## 1. State
 
-- **The stack.** codecartographer#172 to #177 and #180 to #192 are open, each
+- **The stack.** codecartographer#172 to #177 and #180 to #193 are open, each
   stacked on the one before, each merged by a person in that order, each
   retargeted onto `main` before the branch beneath it is deleted.
 - **What the window reads of the harness** is what `GET /harness/coverage`
@@ -32,10 +32,11 @@ time, reads before writes. The reads are taken: a conversation's deltas
 (#190) and the list of tools (#191). What is left is writes and the speech
 engine's routes, in this order:
 
-1. **Answering a held question** (`POST /v1/human/responses`). The Harness
-   panel already lists what is held for a person. Done is an answer sent from
-   that row, offered only where the instruction form is offered, with the
-   harness's refusal shown as its sentence.
+1. **Answering a held question** (`POST /v1/human/responses`) is taken in
+   #193: an answer sent from a held question's row under a name typed,
+   offered only where the instruction form is offered, with the harness's
+   refusal shown as its sentence. Not in it: a question's `context` shown
+   on its row, and the name checked against anything.
 2. **Running a tool** (`POST /v1/tools/{name}`). The Harness panel lists the
    tools and what each takes. Done is a form built from a tool's schema, a
    run sent on a press, and its result shown; a tool that reaches another
@@ -48,11 +49,12 @@ engine's routes, in this order:
    the window, or this page naming them as the speech engine's page's alone
    with the reason; which is not settled.
 
-**Not settled, and a person's:** whether the window takes the first of those
-writes before a record states what the window may write. The window makes two
-writes today, an instruction and a saved design, with no such record. The
-record is drafted in `qm` on `project/codecartographer`'s chain either way;
-the question is only the order.
+**Not settled, and a person's:** whether the first of those writes merges
+before a record states what the window may write. #193 is built and the
+record is not drafted. The window makes two other writes, an instruction
+and a saved design, with no such record. The record is drafted in `qm` on
+`project/codecartographer`'s chain either way; the question is only the
+order at merge.
 
 ## 3. The tour
 
@@ -94,8 +96,8 @@ chosen that another stage owns moves the box and takes the window nowhere.
 6. **A word on a stage** (it works, or it is off and why), kept by the
    window's server per build. This is a write to the window's own disk and
    waits on the same record as §2.
-7. **Journeys for the writes of §2**, each added with the route it walks: a
-   held question answered, a tool run.
+7. **Journeys for the writes of §2**: a held question answered, which #193
+   builds with no stage for it, and a tool run, added with its route.
 
 The groups of people are a property of a journey and nothing else: they do
 not filter the `+` menu or the rail. Whether they should is open.
