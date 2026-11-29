@@ -34,8 +34,9 @@ codecartographer#180 at `7ddcf0e`, codecartographer#181 at `a5be62f`,
 codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
 codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
 codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
-codecartographer#188 at `4f8ef85` and codecartographer#189 at `ef43ace`.
-The rest of the page holds at the stamp, which those entries do not move.
+codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace` and
+codecartographer#190 at `b15e9f1`. The rest of the page holds at the stamp,
+which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 #35 to #58, on 2026-10-31; what remains of both is in §4.
@@ -797,6 +798,12 @@ re-checked and is re-derived before anyone acts on it.
   the window's, with a record for what it writes; each route another
   surface calls used by the window or named here as that surface's alone;
   and #188 and #189 merged in that order after #187 by a person.
+  codecartographer#190, a draft stacked on #189, takes the first of those
+  routes: the Threads panel lists what the harness says a conversation
+  settled, its deltas and how they compose, read from the route the
+  terminal front end and the prose reader call. The deltas are not drawn on
+  the canvas. Done for it is #190 merged after #189 by a person; the routes
+  left are the ones `/harness/surfaces` then lists.
 - **A test that times a live harness** (2026-11-28).
   `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
   servers running on the machine. With a thread archive, the harness takes
