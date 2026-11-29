@@ -33,9 +33,9 @@ Those that name 2026-11-28 were re-derived at `qm` `259d27d`, `qmcp` `main`
 codecartographer#180 at `7ddcf0e`, codecartographer#181 at `a5be62f`,
 codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
 codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
-codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`
-and codecartographer#188 at `4f8ef85`. The rest of the page holds at the
-stamp, which those entries do not move.
+codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
+codecartographer#188 at `4f8ef85` and codecartographer#189 at `ef43ace`.
+The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 #35 to #58, on 2026-10-31; what remains of both is in §4.
@@ -782,10 +782,21 @@ re-checked and is re-derived before anyone acts on it.
   that graph against the harness running, and not from this page. The
   table says that a route is used, not how much of its answer a panel
   shows, and what the harness does that no route serves is not on the
-  graph: an event stream in place of the window's polling is one. Done is
-  each of these shown or done in the window, or named here as not the
-  window's, with a record for what it writes, and #188 merged after #187
-  by a person.
+  graph: an event stream in place of the window's polling is one.
+  codecartographer#189, a draft stacked on #188, draws the same for each
+  other surface: the routes of the harness the terminal front end, the
+  prose reader and the speech engine's page call, each set beside what the
+  window uses, a route a surface calls and the window does not drawn as a
+  row that stops. The parts bench and the editor call none of the harness's
+  routes and stand apart on that graph. What each surface calls is a table
+  in the window's backend, read from that repository's sources at a commit
+  it names and held against none of them; a surface saying what it calls
+  would replace its part of the table. What a surface shows that is not
+  the harness's, the prose reader's topics among it, is not on the graph.
+  Done is each of these shown or done in the window, or named here as not
+  the window's, with a record for what it writes; each route another
+  surface calls used by the window or named here as that surface's alone;
+  and #188 and #189 merged in that order after #187 by a person.
 - **A test that times a live harness** (2026-11-28).
   `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
   servers running on the machine. With a thread archive, the harness takes
