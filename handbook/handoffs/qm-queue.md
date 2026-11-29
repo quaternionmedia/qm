@@ -35,8 +35,8 @@ codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
 codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
 codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
 codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace`,
-codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa` and
-codecartographer#192 at `a5b3973`.
+codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa`,
+codecartographer#192 at `a5b3973` and codecartographer#193 at `42ba926`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -818,6 +818,12 @@ re-checked and is re-derived before anyone acts on it.
   the mechanism apothecary's: journeys under the group of people who take
   each, a stage bringing its windows forward and drawing what it needs,
   stepped in one box. Done for it is #192 merged after #191 by a person.
+  codecartographer#193, a draft stacked on #192, takes the first write: a
+  question the harness holds for a person is answered from the Harness
+  panel, one press a question, under a name typed and never filled in.
+  The record for what the window writes does not exist; which of the two
+  merges first is a person's. Done for it is #193 merged after #192 by a
+  person.
   [`the-single-pane.md`](the-single-pane.md) orders what is left: the
   writes, the tour's next slices, and the window mirroring the status page
   dossier builds first.
