@@ -39,10 +39,10 @@ without forgoing the project's entire reason to exist.
 qmetronome depends on the closed `glyph-matrix-sdk-2.0.aar`, named and bounded
 rather than hidden:
 
-1. **Isolation as the mitigant.** Every import of `com.nothing.ketchum.*` is
-   confined to `app/src/main/java/media/quaternion/qmetronome/glyph/` — verified
-   by grep at the time of writing: exactly two files
-   (`GlyphMatrixToyService.kt`, `MetronomeGlyphService.kt`). The tempo engine
+1. **Isolation as the mitigant.** Every use of `com.nothing.ketchum.*` is
+   confined to `app/src/glyph/`: the two Toy services
+   (`GlyphMatrixToyService.kt`, `MetronomeGlyphService.kt`) and the manifest
+   that declares the SDK's permission, its key and the Toy service. The tempo engine
    (`engine/`), MIDI clock handling (`midi/`), visualizer algorithms
    (`visualizers/`), and UI (`ui/`) import nothing from the closed SDK and
    would survive the vendor's disappearance, a relicense, or a competing
@@ -52,8 +52,8 @@ rather than hidden:
    record) — there is no second vendor, no open substitute, and no feature
    reduction that preserves the product while dropping the dependency.
 3. **The boundary is the enforcement mechanism**, in the same spirit as the
-   org's SBOM gate: a CI check restricts `import com.nothing.ketchum` to
-   files under `glyph/`, so a future change that lets the closed dependency
+   org's SBOM gate: a CI check restricts `com.nothing.ketchum` to
+   files under `app/src/glyph/`, so a future change that lets the closed dependency
    leak into the engine/visualizer/UI layers fails CI rather than passing
    silently.
 4. **The binary is fetched, not kept.** The project's repository does not
@@ -69,6 +69,14 @@ rather than hidden:
    `LicenseRef-Glyph-SDK-linking-exception`, its text in the project's
    `LICENSES/`. The permission is the app's licensors', covers the
    combination with this one library, and grants nothing in the SDK.
+6. **The bundle for Google Play holds none of the SDK.** The agreement
+   forbids redistribution except as it authorises and does not say that a
+   published app may contain the SDK, so the bundle is built with
+   `-PwithoutGlyphSdk`: `app/src/glyph/` is neither compiled nor merged, and
+   the SDK is neither fetched nor read. CI builds that bundle and
+   `scripts/check_no_glyph_sdk.py` fails the run if any entry names the SDK.
+   A Play bundle with the SDK waits on the vendor's written authorisation;
+   the project's `docs/glyph-sdk-permission-request.md` is the request.
 
 ## Consequences
 
@@ -89,7 +97,11 @@ rather than hidden:
   builds until the address is moved or the dependency dropped.
 - The agreement's text does not settle whether a published APK that
   contains the SDK is within its grant, and a commercial release needs the
-  vendor's written permission. Neither is obtained by this record.
+  vendor's written permission. Neither is obtained by this record. The APK
+  attached to the project's GitHub Release contains the SDK and rests on
+  that unsettled reading; the Play bundle does not.
+- An install from Google Play has no Glyph Matrix output. The project's
+  reason to exist reaches a Play user only once the vendor authorises it.
 - No SBOM/digest-pinning/quarterly-scan apparatus exists yet for this
   dependency, because the existing tooling targets server images. A
   dependency-license report for the APK's bundled libraries (e.g. the Android
@@ -124,7 +136,9 @@ rather than hidden:
 - The org ratifies a disposition for closed hardware-vendor SDKs (the pended
   input) — this ADR is rewritten (if still Proposed) or superseded (if
   Accepted) to align.
-- The `glyph/`-only import boundary is violated and the CI check designed to
+- The vendor authorises, or refuses, shipping the SDK in a published app —
+  Decision §6 is rewritten to match.
+- The `app/src/glyph/`-only boundary is violated and the CI check designed to
   catch that fails to catch it — the enforcement mechanism itself needs
   revisiting, not just the violation.
 
