@@ -137,12 +137,13 @@ qmcp's `docs/integrations/agent-host-protocol.md` saying what a turn reaches.
 
 ### Phase 4 — firing behind consent, in hearth then qmcp
 
-Once §4's question of a route that fires is answered. hearth gains a hub
-route that fires a cue and its family block through the exemplar's own fire,
-with vectors and a new conformance version; apothecary, the looper and
-ShowRunner's hub each serve it. qmcp gains `family_fire`, the one write. Done is a test per door
-that a held, an approved and an expired request each leave the hub's audit as
-invariant 3 says, and each hub's pin moved to the new version.
+hearth gains a hub route that fires a cue and its family block through the
+exemplar's own fire, with vectors and a new conformance version (§4);
+apothecary, the looper and ShowRunner's hub each serve it. qmcp gains
+`family_fire`, the one write, and asks consent on its human queue before the
+route is called. Done is a test per door that a held, an approved and an
+expired request each leave the hub's audit as invariant 3 says, and each hub's
+pin moved to the new version.
 
 ### Phase 5 — the real hubs, per family, in qm
 
@@ -182,13 +183,13 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
   first, through `QMCPToolset`, and the other runtimes after it. The local
   model is the one `plans/the-shop-assistant.md` puts the workshop's tools in
   the hands of.
+- **`family/1` gains a hub route that fires a cue**, a contract change in
+  hearth with vectors and a new conformance version. Each hub fires through
+  its exemplar's own fire, and qmcp calls the route only through
+  `family_fire`, once a person approves the request on qmcp's human queue.
 
 **Not settled, and a person's.**
 
-- **Whether `family/1` gains a route that fires.** Phase 4 needs it. The
-  course: a hub route, a contract change in hearth with a new conformance
-  version, behind qmcp's consent. Reads only is the other course, and every
-  write stays on each hub's own page.
 - **Which ShowRunner the performing row tests.** The course: whatever
   `ci/family-demo.yaml` names, `feat/family-dispatch` at the stamp, moving to
   the copy hearth's pages describe when a branch carries it.
