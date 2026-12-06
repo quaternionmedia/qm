@@ -41,8 +41,11 @@ rather than hidden:
 
 1. **Isolation as the mitigant.** Every use of `com.nothing.ketchum.*` is
    confined to `app/src/glyph/`: the two Toy services
-   (`GlyphMatrixToyService.kt`, `MetronomeGlyphService.kt`) and the manifest
-   that declares the SDK's permission, its key and the Toy service. The tempo engine
+   (`GlyphMatrixToyService.kt`, `MetronomeGlyphService.kt`), the manifest
+   that declares the SDK's permission, its key and the Toy service, the
+   Toy's strings and the SDK's keep rule. The rest of the app asks one
+   object, `GlyphToy`, which that directory supplies for a build with the
+   SDK and `app/src/noglyph/` for a build without. The tempo engine
    (`engine/`), MIDI clock handling (`midi/`), visualizer algorithms
    (`visualizers/`), and UI (`ui/`) import nothing from the closed SDK and
    would survive the vendor's disappearance, a relicense, or a competing
@@ -52,7 +55,7 @@ rather than hidden:
    record) — there is no second vendor, no open substitute, and no feature
    reduction that preserves the product while dropping the dependency.
 3. **The boundary is the enforcement mechanism**, in the same spirit as the
-   org's SBOM gate: a CI check restricts `com.nothing.ketchum` to
+   org's SBOM gate: a CI check restricts the vendor's namespace to
    files under `app/src/glyph/`, so a future change that lets the closed dependency
    leak into the engine/visualizer/UI layers fails CI rather than passing
    silently.
@@ -74,7 +77,8 @@ rather than hidden:
    published app may contain the SDK, so the bundle is built with
    `-PwithoutGlyphSdk`: `app/src/glyph/` is neither compiled nor merged, and
    the SDK is neither fetched nor read. CI builds that bundle and
-   `scripts/check_no_glyph_sdk.py` fails the run if any entry names the SDK.
+   `scripts/check_build.py` fails the run if any entry names the vendor's
+   namespace.
    A Play bundle with the SDK waits on the vendor's written authorisation;
    the project's `docs/glyph-sdk-permission-request.md` is the request.
 
