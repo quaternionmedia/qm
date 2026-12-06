@@ -126,18 +126,21 @@ door and nothing of who or where, which [`qm-queue.md`](qm-queue.md) §3
 holds open. One parametrised test calls each family tool over `/v1/tools`,
 over `qmcp_mcp.py` spawned on stdio with an MCP client, and through
 `QMCPToolset`, and asserts one result and one row per call naming its door.
-Then the protocol door, once §4's first question is answered: a turn over
+Then the protocol door. An act's runtime is handed qmcp's tools, the local
+model's first (§4). qmcp's scripted runtime gains a script of tool calls, so
+the path from a turn to a tool runs in CI with no model: a turn over
 `/v1/ahp`, approved on the queue, reads a Phase 1 hub through a family tool
 and completes with the tool's answer, from the protocol's published
-TypeScript client as well as from qmcp's own. Done is that test green, and
+TypeScript client as well as from qmcp's own. The local model's runtime makes
+the same call where a model runs, in Phase 5. Done is that test green, and
 qmcp's `docs/integrations/agent-host-protocol.md` saying what a turn reaches.
 
 ### Phase 4 — firing behind consent, in hearth then qmcp
 
-Once §4's second question is answered. hearth gains a hub route that fires a
-cue and its family block through the exemplar's own fire, with vectors and a
-new conformance version; apothecary, the looper and ShowRunner's hub each
-serve it. qmcp gains `family_fire`, the one write. Done is a test per door
+Once §4's question of a route that fires is answered. hearth gains a hub
+route that fires a cue and its family block through the exemplar's own fire,
+with vectors and a new conformance version; apothecary, the looper and
+ShowRunner's hub each serve it. qmcp gains `family_fire`, the one write. Done is a test per door
 that a held, an approved and an expired request each leave the hub's audit as
 invariant 3 says, and each hub's pin moved to the new version.
 
@@ -157,6 +160,9 @@ the agentic seam, local and advisory as the command already is.
   window and dossier, with Phase 3's calls made against it, and the window's
   interactions view listing each call's row with its door.
 
+Where a local model runs, each row also starts a turn over `/v1/ahp` on the
+local model's runtime that reads its family's hub through a family tool.
+
 Done is `uv run qm family-suite --family irl --family performing --family core`
 reporting the row reached for each family, or `not reached` with what it
 would take.
@@ -168,14 +174,17 @@ its Phase 1 tests replay, with a `covers` row saying it is a client, neither a
 hub nor a member, and printing the coverage line the surface asks for. Done
 is `uv run qm interop` comparing qmcp's pin with hearth's.
 
-## 4. Not settled, and a person's
+## 4. Decisions
 
-- **Whether an act's runtime is handed qmcp's tools.** Phase 3's protocol leg
-  needs it. The course this page takes: the local model's runtime first,
-  through `QMCPToolset`, since `plans/the-shop-assistant.md` asks for a local
-  model with the workshop's tools in hand; the other runtimes after it. Not
-  handing them is the other course, and it leaves the protocol door unable to
-  read a hub.
+**Taken.**
+
+- **An act's runtime is handed qmcp's tools**, the local model's runtime
+  first, through `QMCPToolset`, and the other runtimes after it. The local
+  model is the one `plans/the-shop-assistant.md` puts the workshop's tools in
+  the hands of.
+
+**Not settled, and a person's.**
+
 - **Whether `family/1` gains a route that fires.** Phase 4 needs it. The
   course: a hub route, a contract change in hearth with a new conformance
   version, behind qmcp's consent. Reads only is the other course, and every
@@ -197,5 +206,7 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
   as `qm family-suite` and `qm interop` are.
 - A test that drives a write is seen red once, by a mutation written beside
   it (`AGENTS.md` item 13).
+- A turn on the local model caps what the model may write and how long the
+  turn may wait, and a turn that reaches either cap fails rather than hangs.
 - hearth is rostered at `qm/hearth`, where `qm estate` and the family
   commands look for it.
