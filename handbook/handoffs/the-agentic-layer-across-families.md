@@ -1,0 +1,214 @@
+# Handoff — one agentic layer across the families
+
+**Stamped 2026-12-06.** `qm` `main` at `91b9285`; `hearth` `main` at
+`2f00292`; `qmcp` `main` at `9c3218d`; `apothecary` `main` at `d4f8d965`;
+ShowRunner `feat/family-dispatch` at `32a3097`. Every figure here was true at
+those commits and nowhere else. Re-derive each with `gh` and the tree before
+acting on it.
+
+The aim is an agent reaching every family the same way. `hearth` holds
+`family/1`, the contract a family's members and hubs answer, and the
+coordinator a family's hub runs. `qmcp` is the harness an agent acts through:
+its tool API, its MCP server `qmcp_mcp.py`, and the Agent Host Protocol at
+`/v1/ahp`. This page is the plan for the integration tests that hold the two
+together in `irl`, `performing` and `core`: one vocabulary for every hub, one
+answer through every door, and one consent for every write.
+
+## 1. State
+
+### hearth's coordinator, by family
+
+| Family | Hub | How it runs the coordinator | Held to `family/1` by |
+|---|---|---|---|
+| `irl` | apothecary | imports `qm-hearth`, pinned to a hearth commit, in `apothecary/family/hub.py` on `main` | `tests/test_family_hub.py`, its pin registered under `family-contract` in `ci/interop-registry.yaml` |
+| `performing`, through `show-control` | ShowRunner | hearth's `docs/coordinator.md` and `demo/loopback.py` name a copy at `src/showrunner/plugins/family/coordinator.py`, and no branch on ShowRunner's host carries that path. `ci/family-demo.yaml` runs `feat/family-dispatch`, whose `plugins/family.py` delivers on the same routes with code of its own | nothing registered |
+| `instruments`, within `performing` | the looper in hearth's `tests/test_coordinator.py` | imports | hearth's own suite |
+| `core` | none | none | none |
+
+`core` drives the corpus and its tooling, and
+`records/DRAFT-a-family-is-bordered-by-what-it-drives.md` §3 gives it no hub.
+`qmcp` is one of its members.
+
+A hub serves `family/1`'s reads alone: its identity, its members with each
+delivery's outcome, and a pull member's last action. **Firing is the
+exemplar's own**: ShowRunner's programmer, apothecary's hold of a site's
+wiring, the looper's `POST /beat`. Nothing in the contract fires a cue.
+
+### qmcp's doors
+
+| Door | What it reaches |
+|---|---|
+| `GET` and `POST /v1/tools` | every tool `qmcp.tools.published_registry` imports: the built-in tools, alfred's and apothecary's |
+| `qmcp_mcp.py`, an MCP server on stdio | the server's tools through `list_server_tools` and `invoke_server_tool`, beside the repository's own tools: flows, the human queue read-only, tests |
+| `QMCPToolset` | the same tools, for a pydantic-ai agent, each call an invocation qmcp records |
+| `/v1/ahp` | a turn, recorded as an instruction and acted on by one of qmcp's runtimes behind consent for one run |
+
+The three tool doors meet, because each call is an invocation row. **The
+protocol door does not meet them.** An act's runtime is handed none of qmcp's
+tools: nothing under `qmcp/integrations/agents/` imports the registry or the
+toolset. A turn over `/v1/ahp` cannot read a hub through qmcp.
+
+### What reaches a family
+
+- **apothecary.** `apothecary_*` read apothecary's own HTTP API, not its
+  `family/1` routes. They are tested against `httpx.MockTransport` with
+  recorded answers, and a running apothecary is checked by hand (qmcp's
+  `docs/integrations/apothecary.md`). apothecary#197, open, sends a query from
+  its ring to qmcp as an instruction.
+- **alfred.** `alfred_*` are tested on a socket against a stand-in
+  (`tests/test_integration_alfred_on_a_socket.py`).
+- **ShowRunner and its members.** No qmcp tool reaches them. In
+  `ci/family-demo.yaml` joe's `qmcp` port is reserved and `unbound`: the demo
+  runs with no harness, and its check expects none.
+- **No tool speaks `family/1`.** Nothing in qmcp names hearth, and hearth
+  names qmcp only as the port its demo reserves for joe.
+
+## 2. The invariants the tests hold
+
+1. **One vocabulary for every hub.** qmcp reads a hub through `family/1`
+   alone, and no tool names a family. A hub is named by URL in qmcp's
+   settings, as apothecary is.
+2. **One answer through every door.** A call made over `/v1/tools`, over
+   `qmcp_mcp.py`, through `QMCPToolset` and from an act a `/v1/ahp` turn
+   starts returns the same result, and leaves one invocation row naming the
+   door it came through.
+3. **One consent for every write.** Firing a cue is an act with a budget. It
+   asks consent on qmcp's human queue whichever door it came through, and
+   nothing reaches the hub until a person approves it. A held or expired
+   request leaves the hub's audit as it was.
+4. **One refusal for every failure.** A hub that is down, slow, or answers
+   422 or 503 is reported in the hub's own words through every door, as the
+   apothecary tools report apothecary's `detail`.
+5. **One version.** qmcp pins the hearth vector-set version its tests replay,
+   and `uv run qm interop` compares it with hearth's.
+
+## 3. The phases, in order
+
+Each phase is one pull request in the repository it names, merged before the
+next begins.
+
+### Phase 0 — the baseline, in qm
+
+Run what exists and record each exit with its commit: hearth's suite;
+`uv run pytest tests/test_family_hub.py -q -s` in apothecary; qmcp's
+`tests/test_agents_host.py` and `tests/test_agents_host_published_client.py`,
+the second with Node and the package it pins;
+`uv run qm family-suite --family irl --family performing --family core`;
+`uv run qm family-demo --plan`; `uv run qm interop`. Done is the readings
+added to §1 of this page, each red named as a defect or an environment
+difference.
+
+### Phase 1 — a family inside a test, in qmcp
+
+qmcp's test extra takes `qm-hearth` pinned to a hearth commit, as apothecary
+does. A fixture stands up a hub and its members on loopback sockets from
+hearth's own pieces, `coordinator.router`, `hearth.Member` and
+`hearth.testing`, in each shape a hub takes: members hosted in the hub, as
+irl's are; push and pull members beside it, as show-control's are; a hub
+fired on a beat, as instruments' is. It needs no sibling clone and runs in
+qmcp's CI. Done is the fixture, and `hearth.conformance.check_hub` passing
+against each shape.
+
+### Phase 2 — the family tools, in qmcp
+
+`family_identity`, `family_deliveries` (`GET /family/`) and `family_member`,
+a member's state or a pull member's last action. Reads only, against a hub
+named in settings, with a reference page beside `docs/integrations/apothecary.md`
+carrying the error table invariant 4 asks for. Done is each tool tested
+against each Phase 1 shape and against a hub that refuses, and
+`qmcp tools list` naming them.
+
+### Phase 3 — the doors agree, in qmcp
+
+An invocation row carries no caller at the stamp, so the row gains the door
+it came through, as an instruction already carries its way in. It names a
+door and nothing of who or where, which [`qm-queue.md`](qm-queue.md) §3
+holds open. One parametrised test calls each family tool over `/v1/tools`,
+over `qmcp_mcp.py` spawned on stdio with an MCP client, and through
+`QMCPToolset`, and asserts one result and one row per call naming its door.
+Then the protocol door. An act's runtime is handed qmcp's tools, the local
+model's first (§4). qmcp's scripted runtime gains a script of tool calls, so
+the path from a turn to a tool runs in CI with no model: a turn over
+`/v1/ahp`, approved on the queue, reads a Phase 1 hub through a family tool
+and completes with the tool's answer, from the protocol's published
+TypeScript client as well as from qmcp's own. The local model's runtime makes
+the same call where a model runs, in Phase 5. Done is that test green, and
+qmcp's `docs/integrations/agent-host-protocol.md` saying what a turn reaches.
+
+### Phase 4 — firing behind consent, in hearth then qmcp
+
+hearth gains a hub route that fires a cue and its family block through the
+exemplar's own fire, with vectors and a new conformance version (§4);
+apothecary, the looper and ShowRunner's hub on the branch
+`ci/family-demo.yaml` names each serve it. qmcp gains `family_fire`, the one
+write, and asks consent on its human queue before the route is called. Done
+is a test per door that a held, an approved and an expired request each leave
+the hub's audit as invariant 3 says, and each hub's pin moved to the new
+version.
+
+### Phase 5 — the real hubs, per family, in qm
+
+`qm family-suite` gains a row per family in its *contract + seam* tier for
+the agentic seam, local and advisory as the command already is.
+
+- **irl.** apothecary's `main` served on a reserved port; a qmcp started for
+  the run with its own database, naming apothecary and its hub; Phase 3's
+  calls replayed against it; `hearth check --hub` on the hub.
+- **performing.** A `qm family-demo` wave in which joe's `qmcp` port is bound
+  by a qmcp started for the run. joe's page reaches it, and the family tools
+  read the hub `ci/family-demo.yaml` names, judged by `hearth check --hub`
+  like any other.
+- **core.** The trio as `qm dashboard` brings it up, qmcp, codecartographer's
+  window and dossier, with Phase 3's calls made against it, and the window's
+  interactions view listing each call's row with its door.
+
+Where a local model runs, each row also starts a turn over `/v1/ahp` on the
+local model's runtime that reads its family's hub through a family tool.
+
+Done is `uv run qm family-suite --family irl --family performing --family core`
+reporting the row reached for each family, or `not reached` with what it
+would take.
+
+### Phase 6 — the version on the surface, in qm
+
+`ci/interop-registry.yaml` names qmcp under `family-contract`, reading the pin
+its Phase 1 tests replay, with a `covers` row saying it is a client, neither a
+hub nor a member, and printing the coverage line the surface asks for. Done
+is `uv run qm interop` comparing qmcp's pin with hearth's.
+
+## 4. Decisions
+
+Each phase rests on these, and none is open.
+
+- **An act's runtime is handed qmcp's tools**, the local model's runtime
+  first, through `QMCPToolset`, and the other runtimes after it. The local
+  model is the one `plans/the-shop-assistant.md` puts the workshop's tools in
+  the hands of.
+- **`family/1` gains a hub route that fires a cue**, a contract change in
+  hearth with vectors and a new conformance version. Each hub fires through
+  its exemplar's own fire, and qmcp calls the route only through
+  `family_fire`, once a person approves the request on qmcp's human queue.
+- **The performing row tests the ShowRunner branch `ci/family-demo.yaml`
+  names**, `feat/family-dispatch` at the stamp, whose `plugins/family.py`
+  delivers on `family/1`'s routes with code of its own. The row follows that
+  file, so it reaches the copy hearth's pages describe when the file names a
+  branch that carries it.
+- **`core`'s row tests the trio** `qm dashboard` brings up: qmcp,
+  codecartographer's window and dossier. `core` keeps no hub, as
+  `records/DRAFT-a-family-is-bordered-by-what-it-drives.md` §3 gives it none.
+
+## 5. Standing constraints
+
+- Every server a test starts binds loopback on a reserved port with state of
+  its own, and touches no person's queue and no default port:
+  `qmcp.testing.throwaway_server` in qmcp, the `ports` block in
+  `ci/family-demo.yaml` here.
+- Phases 1 to 4 need no sibling clone and run in their repository's CI.
+  Phase 5 and Phase 6 read sibling clones, so they stay local and advisory,
+  as `qm family-suite` and `qm interop` are.
+- A test that drives a write is seen red once, by a mutation written beside
+  it (`AGENTS.md` item 13).
+- A turn on the local model caps what the model may write and how long the
+  turn may wait, and a turn that reaches either cap fails rather than hangs.
+- hearth is rostered at `qm/hearth`, where `qm estate` and the family
+  commands look for it.
