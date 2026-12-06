@@ -46,7 +46,10 @@ The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 landed on its `main`, and how it keeps landing;
 [`the-triplet.md`](the-triplet.md) is the triplet's graph leg, from the pages on;
 [`the-single-pane.md`](the-single-pane.md) is the plan for the window as the
-harness's one pane, from its stack's head on. This page is everything else open in `qm`.
+harness's one pane, from its stack's head on;
+[`the-agentic-layer-across-families.md`](the-agentic-layer-across-families.md)
+is the plan for the tests that hold hearth's `family/1` and `qmcp` together in
+`irl`, `performing` and `core`. This page is everything else open in `qm`.
 
 ## How this page is kept
 
