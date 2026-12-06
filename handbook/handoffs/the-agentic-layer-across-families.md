@@ -178,7 +178,7 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
 
 ## 4. Decisions
 
-**Taken.**
+Each phase rests on these, and none is open.
 
 - **An act's runtime is handed qmcp's tools**, the local model's runtime
   first, through `QMCPToolset`, and the other runtimes after it. The local
@@ -193,11 +193,9 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
   delivers on `family/1`'s routes with code of its own. The row follows that
   file, so it reaches the copy hearth's pages describe when the file names a
   branch that carries it.
-
-**Not settled, and a person's.**
-
-- **What `core`'s row is.** The course: the trio, since `core` has no hub.
-  Giving `core` a hub is the other course, and it changes the family record.
+- **`core`'s row tests the trio** `qm dashboard` brings up: qmcp,
+  codecartographer's window and dossier. `core` keeps no hub, as
+  `records/DRAFT-a-family-is-bordered-by-what-it-drives.md` §3 gives it none.
 
 ## 5. Standing constraints
 
