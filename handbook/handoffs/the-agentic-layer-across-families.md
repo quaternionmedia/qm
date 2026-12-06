@@ -139,11 +139,12 @@ qmcp's `docs/integrations/agent-host-protocol.md` saying what a turn reaches.
 
 hearth gains a hub route that fires a cue and its family block through the
 exemplar's own fire, with vectors and a new conformance version (§4);
-apothecary, the looper and ShowRunner's hub each serve it. qmcp gains
-`family_fire`, the one write, and asks consent on its human queue before the
-route is called. Done is a test per door that a held, an approved and an
-expired request each leave the hub's audit as invariant 3 says, and each hub's
-pin moved to the new version.
+apothecary, the looper and ShowRunner's hub on the branch
+`ci/family-demo.yaml` names each serve it. qmcp gains `family_fire`, the one
+write, and asks consent on its human queue before the route is called. Done
+is a test per door that a held, an approved and an expired request each leave
+the hub's audit as invariant 3 says, and each hub's pin moved to the new
+version.
 
 ### Phase 5 — the real hubs, per family, in qm
 
@@ -187,12 +188,14 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
   hearth with vectors and a new conformance version. Each hub fires through
   its exemplar's own fire, and qmcp calls the route only through
   `family_fire`, once a person approves the request on qmcp's human queue.
+- **The performing row tests the ShowRunner branch `ci/family-demo.yaml`
+  names**, `feat/family-dispatch` at the stamp, whose `plugins/family.py`
+  delivers on `family/1`'s routes with code of its own. The row follows that
+  file, so it reaches the copy hearth's pages describe when the file names a
+  branch that carries it.
 
 **Not settled, and a person's.**
 
-- **Which ShowRunner the performing row tests.** The course: whatever
-  `ci/family-demo.yaml` names, `feat/family-dispatch` at the stamp, moving to
-  the copy hearth's pages describe when a branch carries it.
 - **What `core`'s row is.** The course: the trio, since `core` has no hub.
   Giving `core` a hub is the other course, and it changes the family record.
 
