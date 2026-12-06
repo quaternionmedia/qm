@@ -63,11 +63,12 @@ rather than hidden:
    vendor's in source form, and a file changed upstream fails the build
    instead of entering it.
 5. **The app's licence carries a linking permission.** The app is licensed
-   GPL-3.0-or-later, which alone does not permit conveying it combined
-   with a library under the vendor's agreement. Its licence carries the
-   GPL's section 7 additional permission, SPDX
-   `GPL-3.0-linking-exception`, with this SDK named. The permission is the
-   app's licensors' and grants nothing in the SDK.
+   AGPL-3.0-or-later, which alone does not permit conveying it combined
+   with a library under the vendor's agreement. Its licence carries an
+   AGPL section 7 additional permission with this SDK named, SPDX
+   `LicenseRef-Glyph-SDK-linking-exception`, its text in the project's
+   `LICENSES/`. The permission is the app's licensors', covers the
+   combination with this one library, and grants nothing in the SDK.
 
 ## Consequences
 
