@@ -120,8 +120,11 @@ against each Phase 1 shape and against a hub that refuses, and
 
 ### Phase 3 — the doors agree, in qmcp
 
-One parametrised test calls each family tool over `/v1/tools`, over
-`qmcp_mcp.py` spawned on stdio with an MCP client, and through
+An invocation row carries no caller at the stamp, so the row gains the door
+it came through, as an instruction already carries its way in. It names a
+door and nothing of who or where, which [`qm-queue.md`](qm-queue.md) §3
+holds open. One parametrised test calls each family tool over `/v1/tools`,
+over `qmcp_mcp.py` spawned on stdio with an MCP client, and through
 `QMCPToolset`, and asserts one result and one row per call naming its door.
 Then the protocol door, once §4's first question is answered: a turn over
 `/v1/ahp`, approved on the queue, reads a Phase 1 hub through a family tool
