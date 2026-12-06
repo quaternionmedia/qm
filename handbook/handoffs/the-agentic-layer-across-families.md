@@ -63,6 +63,37 @@ toolset. A turn over `/v1/ahp` cannot read a hub through qmcp.
 - **No tool speaks `family/1`.** Nothing in qmcp names hearth, and hearth
   names qmcp only as the port its demo reserves for joe.
 
+### The baseline
+
+Phase 0's readings, taken on 2026-12-06 with `qm` at `d2d1c1e`. apothecary
+and `qmcp` were read from a checkout of each one's host `main`, not from the
+sibling clone.
+
+| What ran | At | Reading |
+|---|---|---|
+| hearth, `uv run pytest -q` | `main` `2f00292` | exit 0, 129 passed |
+| apothecary, `uv run pytest tests/test_family_hub.py -q -s` | `main` `d4f8d965` | exit 0, 9 passed; `family/1 conformance: 9 applicable, all passing; 14 not applicable` |
+| qmcp, `tests/test_agents_host.py` and `tests/test_agents_host_published_client.py` | `main` `9c3218d` | exit 0, 95 passed, after `npm ci --ignore-scripts --prefix tests/published_client`; without it two of the published client's tests skip |
+| `uv run qm family-demo --plan` | `d2d1c1e` | exit 0; the `core` phase's members run, joe's `qmcp` port among its three, and every other phase is `later` |
+| `uv run qm interop` | `d2d1c1e` | exit 0; under `family-contract`, hearth `0.0.1` and apothecary `unknown` |
+| `uv run qm family-suite --family irl --family performing --family core` | `d2d1c1e` | exit 0; `shape` established by `qm`, dossier and codecartographer, all in `core`; `cover` and `contract` not reached |
+
+No reading is a defect in a repository under test. Two say something about
+the tools Phase 5 and Phase 6 build on.
+
+- **`qm interop` reads the sibling clone's checkout**, and reports a file the
+  checkout lacks as a version nobody claims. The apothecary clone it read was
+  on a branch without `tests/test_family_hub.py`; at `main` that file pins
+  `0.0.1`. An environment difference, and a message that names the wrong
+  cause.
+- **`qm family-suite` starts three members' suites**, the ones its `SUITES`
+  table names, and every one is in `core`. No member of `irl` or `performing`
+  reports, `qmcp` and apothecary included, so Phase 5's rows begin by giving
+  the command a way to start them.
+
+A fresh checkout of `qmcp` syncs only after
+`git submodule update --init vendor/vox`.
+
 ## 2. The invariants the tests hold
 
 1. **One vocabulary for every hub.** qmcp reads a hub through `family/1`
@@ -96,7 +127,7 @@ the second with Node and the package it pins;
 `uv run qm family-suite --family irl --family performing --family core`;
 `uv run qm family-demo --plan`; `uv run qm interop`. Done is the readings
 added to §1 of this page, each red named as a defect or an environment
-difference.
+difference. **Done**: §1's baseline holds them.
 
 ### Phase 1 — a family inside a test, in qmcp
 
