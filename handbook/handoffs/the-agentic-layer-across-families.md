@@ -138,7 +138,9 @@ hearth's own pieces, `coordinator.router`, `hearth.Member` and
 irl's are; push and pull members beside it, as show-control's are; a hub
 fired on a beat, as instruments' is. It needs no sibling clone and runs in
 qmcp's CI. Done is the fixture, and `hearth.conformance.check_hub` passing
-against each shape.
+against each shape. **Done**: `tests/family_hubs.py` in `qmcp` is the fixture,
+and `standing(shape)` serves each shape; `pyproject.toml` there names the
+hearth commit.
 
 ### Phase 2 — the family tools, in qmcp
 
@@ -147,7 +149,13 @@ a member's state or a pull member's last action. Reads only, against a hub
 named in settings, with a reference page beside `docs/integrations/apothecary.md`
 carrying the error table invariant 4 asks for. Done is each tool tested
 against each Phase 1 shape and against a hub that refuses, and
-`qmcp tools list` naming them.
+`qmcp tools list` naming them. **Done**: `qmcp/tools/family.py` holds them and
+`docs/integrations/family.md` in `qmcp` is their reference. `QMCP_FAMILY_HUBS`
+names each hub, as a JSON object of name to address, and a tool's `hub` input
+takes one of those names; one `qmcp` reads every family's hub. `family_member`
+reads a push member's state from the member, at the address the hub holds for
+it, and returns none for a member hosted in the hub, which the contract gives
+no route.
 
 ### Phase 3 — the doors agree, in qmcp
 
@@ -227,6 +235,9 @@ Each phase rests on these, and none is open.
 - **`core`'s row tests the trio** `qm dashboard` brings up: qmcp,
   codecartographer's window and dossier. `core` keeps no hub, as
   `records/DRAFT-a-family-is-bordered-by-what-it-drives.md` §3 gives it none.
+- **One `qmcp` reads every family's hub.** Its settings hold each hub under
+  a name, and every family tool takes that name; no family needs a `qmcp` of
+  its own.
 
 ## 5. Standing constraints
 
