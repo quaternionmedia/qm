@@ -101,6 +101,23 @@ A tier the batch cannot reach is printed `not reached` with what it would take,
 never as passing. It names each failing test, not only a count. It runs sibling
 clones, so it is advisory and local only.
 
+After the tiers it prints the agentic seam (`ci/family_agentic.py`), one row
+for each of `irl`, `performing` and `core` the batch ran. A row asks whether a
+`qmcp` reads the family's hub:
+
+| Step | Asked of |
+|---|---|
+| The hub answers `GET /family/identity` for a family that is the row's or within it | the hub `--hub FAMILY=URL` names |
+| The family tools are published | a `qmcp` started for the run from its clone, on a port the machine picks, with a database of its own and settings that name only this hub |
+| `family_identity`, `family_deliveries` and `family_member` each answer, and each call's row names its door | that `qmcp` |
+| `hearth check --hub URL` conforms | the hub, by the hearth clone |
+
+A row is `reached` when every step held and `not reached` otherwise, with what
+it would take; no row fails the batch. Nothing here starts a hub, and every
+request to one is a read. `core` keeps no hub: its row asks `qmcp`'s side and
+stays `not reached`, because nothing asks whether codecartographer's window
+lists a call's row. The row's own page says what no row asks.
+
 ## What it is not
 
 It is not a gate. It prints a comparison and exits zero whatever it finds:
