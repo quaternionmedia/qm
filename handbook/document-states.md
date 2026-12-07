@@ -1,6 +1,6 @@
 # Handbook — Document States
 
-**Generated `2026-12-07T19:11:06Z`.** Quotable for 168h. **Do not edit by hand.**
+**Generated `2026-12-07T19:39:25Z`.** Quotable for 168h. **Do not edit by hand.**
 
 ## Where this corpus stands
 
@@ -9,7 +9,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 | | Claimed | Measured |
 |---|---|---|
 | Corpus version | `v0.1.0` is the target | **none.** No `v*` tag, so no release claim — records/DRAFT-version-tags-are-claims.md 4 |
-| Records ratified | every requirement below | **0 of 48**; 45 proposed |
+| Records ratified | every requirement below | **0 of 49**; 46 proposed |
 | Mandatory reading | under budget | 1235 of 1200 lines — **over** |
 | Documents whose state is unknown | none | 0 |
 
@@ -28,7 +28,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 
 *This layer does not say whether the milestone is met. It puts the claim and the measurements side by side; the judgement is a human's, and one of the five requirements cannot be measured at all.* milestone, target_version and requires are what a human stated in ci/workspace.yaml. Nothing here is derived from the repository.
 
-Every governed document in this corpus: **328**, unfiltered.
+Every governed document in this corpus: **329**, unfiltered.
 
 | | |
 |---|---|
@@ -59,7 +59,7 @@ A state says whether a page binds you. It never says the content is right — St
 
 | State | Documents |
 |---|---|
-| [P] `proposed` | 45 |
+| [P] `proposed` | 46 |
 | [D] `draft` | 3 |
 | [-] `unreviewed` | 101 |
 | [G] `generated` | 57 |
@@ -84,6 +84,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [P] | `proposed` | `records/DRAFT-a-route-is-an-address.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-semantic-index-is-a-recorded-document.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-service-is-declared-in-its-own-repository.md` | record | Proposed |
+| [P] | `proposed` | `records/DRAFT-a-service-reports-itself-in-one-shape.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-session-between-people-is-encrypted-end-to-end.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-shared-allowance-is-drawn-on-politely.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-shared-tag-asserts-interoperability.md` | record | Proposed |
