@@ -107,14 +107,23 @@ for each of `irl`, `performing` and `core` the batch ran. A row asks whether a
 
 | Step | Asked of |
 |---|---|
-| The hub answers `GET /family/identity` for a family that is the row's or within it | the hub `--hub FAMILY=URL` names |
+| The hub answers `GET /family/identity` for a family that is the row's or within it | the hub `--hub FAMILY=URL` names, or the exemplar `--start FAMILY` runs |
 | The family tools are published | a `qmcp` started for the run from its clone, on a port the machine picks, with a database of its own and settings that name only this hub |
 | `family_identity`, `family_deliveries` and `family_member` each answer, and each call's row names its door | that `qmcp` |
 | `hearth check --hub URL` conforms | the hub, by the hearth clone |
 
 A row is `reached` when every step held and `not reached` otherwise, with what
-it would take; no row fails the batch. Nothing here starts a hub, and every
-request to one is a read. `core` keeps no hub: its row asks `qmcp`'s side and
+it would take; no row fails the batch. Every request to a hub is a read.
+
+`--start FAMILY` starts the family's exemplar for the row and stops it after,
+with every process it started. `irl`'s is apothecary, served with simulated
+machines on a port the machine picks and a state directory of its own, so no
+serial port is opened and nobody's own state is read. It runs from the sibling
+clone as that clone is checked out, or from the checkout
+`--start FAMILY=CHECKOUT` names, and the row names the commit. Nothing creates
+a checkout, switches one or installs into one: a checkout that carries no hub,
+or has no environment, is `not reached` with what it would take. A family
+whose exemplar nothing here starts is read where `--hub` names it. `core` keeps no hub: its row asks `qmcp`'s side and
 stays `not reached`, because nothing asks whether codecartographer's window
 lists a call's row. The row's own page says what no row asks.
 

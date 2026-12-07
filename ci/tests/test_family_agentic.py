@@ -2,8 +2,9 @@
 `not reached` with what it would take.
 
 A hub and a qmcp are stood in for by one loopback server each, so the row's
-own requests are real and nothing else is started. The hearth check and the
-qmcp's start are handed in.
+own requests are real. The hearth check and the qmcp's start are handed in.
+An exemplar is stood in for by a script in a directory of the test's own,
+which this starts and stops as it does a real one.
 
 Each test names the mutation it was seen to fail under.
 """
@@ -12,8 +13,10 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sys
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -236,8 +239,8 @@ def test_the_suite_prints_a_row_for_each_family_it_ran(monkeypatch, capsys):
     absent from its output."""
     asked = {}
 
-    def rows(document, wanted, hubs):
-        asked.update(wanted=wanted, hubs=hubs)
+    def rows(document, wanted, hubs, starts):
+        asked.update(wanted=wanted, hubs=hubs, starts=starts)
         return [{"family": "irl", "reached": False, "verdict": "no hub was named"}]
 
     monkeypatch.setattr(family_suite.family_agentic, "rows", rows)
@@ -249,6 +252,177 @@ def test_the_suite_prints_a_row_for_each_family_it_ran(monkeypatch, capsys):
 
     said = capsys.readouterr().out
     assert status == 0
-    assert asked == {"wanted": {"irl"}, "hubs": {"irl": "http://127.0.0.1:8000"}}
+    assert asked == {"wanted": {"irl"}, "hubs": {"irl": "http://127.0.0.1:8000"},
+                     "starts": {}}
     assert "THE AGENTIC SEAM" in said
     assert "  not reached  irl         no hub was named" in said
+
+
+SERVES = '''"""A stand-in exemplar: it starts the process that serves, and waits on it."""
+import json, os, subprocess, sys, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+if len(sys.argv) == 2:
+    Path("started.json").write_text(json.dumps({
+        "state": os.environ.get("FAKE_STATE"), "kept": os.environ.get("FAKE_KEPT"),
+        "other": os.environ.get("OTHER_KEPT")}), encoding="utf-8")
+    sys.exit(subprocess.run([sys.executable, __file__, sys.argv[1], "serve"]).returncode)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        sent = json.dumps({"hub": "stand-in", "family": "irl"}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(sent)))
+        self.end_headers()
+        self.wfile.write(sent)
+
+    def log_message(self, *args):
+        pass
+
+
+server = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler)
+threading.Timer(90, lambda: os._exit(0)).start()  # never outlives a test by long
+server.serve_forever()
+'''
+STAND_IN = family_agentic.Exemplar(repo="stand-in", carries="serves.py",
+                                   serve=("serves.py", "{port}"), state="FAKE_STATE",
+                                   prefix="FAKE_")
+
+
+def a_checkout(tmp_path, script=SERVES):
+    checkout = tmp_path / "stand-in"
+    checkout.mkdir()
+    (checkout / "serves.py").write_text(script, encoding="utf-8")
+    return checkout
+
+
+def starting(checkout, **given):
+    return family_agentic.serving_exemplar(
+        "irl", checkout, exemplars={"irl": STAND_IN},
+        interpreter=lambda _: Path(sys.executable), **given)
+
+
+def answers(url):
+    try:
+        with urllib.request.urlopen(f"{url}/family/identity", timeout=3) as response:
+            return response.status == 200
+    except OSError:
+        return False
+
+
+def test_an_exemplar_is_started_with_state_of_its_own_and_stopped_with_what_it_started(
+        tmp_path, monkeypatch):
+    """Mutation seen red: only the process this started stopped -- the process
+    it started in turn went on answering as the hub. Mutation seen red: the
+    inherited variables left in -- the exemplar was started on the caller's
+    own state."""
+    monkeypatch.setenv("FAKE_STATE", "the caller's own state")
+    monkeypatch.setenv("FAKE_KEPT", "the caller's own setting")
+    monkeypatch.setenv("OTHER_KEPT", "left alone")
+    checkout = a_checkout(tmp_path)
+
+    with starting(checkout) as (url, name):
+        was_up = answers(url)
+        started = json.loads((checkout / "started.json").read_text(encoding="utf-8"))
+        state = Path(started["state"])
+        held = state.parent.is_dir()
+
+    assert was_up and held
+    assert name == "stand-in at an unknown commit"
+    assert started["kept"] is None and started["other"] == "left alone"
+    assert state.name == "state" and not state.parent.exists()
+    assert not answers(url)
+
+
+def test_an_exemplar_that_cannot_be_started_says_what_it_would_take(tmp_path):
+    """Mutation seen red: the hub's file not looked for -- a checkout that
+    serves no hub was started, and the row said it did not answer."""
+    checkout = a_checkout(tmp_path)
+    bare = tmp_path / "bare"
+    bare.mkdir()
+
+    with pytest.raises(NotReached, match="nothing here starts a hub for performing"):
+        with family_agentic.serving_exemplar("performing"):
+            pass
+    with pytest.raises(NotReached, match="stand-in is not on this disk"):
+        with family_agentic.serving_exemplar("irl", exemplars={"irl": STAND_IN},
+                                             clones=lambda name: None):
+            pass
+    with pytest.raises(NotReached, match=r"holds no serves\.py.*--start irl=<a checkout"):
+        with starting(bare):
+            pass
+    with pytest.raises(NotReached, match="has no environment; run `uv sync`"):
+        with family_agentic.serving_exemplar("irl", checkout, exemplars={"irl": STAND_IN}):
+            pass
+
+
+def test_an_exemplar_that_exits_or_never_answers_is_not_reached(tmp_path):
+    """Mutation seen red: an exit not looked for -- the row waited the whole
+    time allowed and said nothing answered."""
+    exits = a_checkout(tmp_path, "import sys\nprint('no state folder')\nsys.exit(3)\n")
+    silent = tmp_path / "silent"
+    silent.mkdir()
+    (silent / "serves.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+
+    with pytest.raises(NotReached, match="exited 3 before it answered as a hub: no state"):
+        with starting(exits, within=30):
+            pass
+    with pytest.raises(NotReached, match="did not answer /family/identity in 2 s"):
+        with starting(silent, within=2):
+            pass
+
+
+def test_a_started_row_reads_the_hub_it_started_and_names_what_it_started():
+    """Mutation seen red: a started family read where `--hub` would name it --
+    the row said no hub was named."""
+    seen = []
+
+    @contextlib.contextmanager
+    def fake_start(family, checkout):
+        seen.append(("up", family, checkout))
+        yield "http://127.0.0.1:1", "apothecary at abc1234"
+        seen.append(("down", family))
+
+    def started(family, document, checkout):
+        return family_agentic.started_row(
+            family, document, checkout, starting=fake_start,
+            hub=lambda family, document, url: seen.append(("read", url)) or "read")
+
+    def hub(family, document, url):
+        raise NotReached("no hub was named")
+
+    found = family_agentic.rows(DOCUMENT, {"irl", "performing"}, {}, {"irl": Path("named")},
+                                started=started, hub=hub)
+
+    assert seen == [("up", "irl", Path("named")), ("read", "http://127.0.0.1:1"),
+                    ("down", "irl")]
+    assert found[0] == {"family": "irl", "reached": True, "verdict":
+                        "apothecary at abc1234, started for the run with a state directory "
+                        "of its own: read"}
+    assert found[1] == {"family": "performing", "reached": False,
+                        "verdict": "no hub was named"}
+
+
+def test_a_start_argument_is_a_family_and_perhaps_a_checkout():
+    assert family_agentic.parse_starts(["irl", "performing=some/checkout"], {}) == {
+        "irl": None, "performing": Path("some/checkout")}
+    with pytest.raises(ValueError, match="FAMILY or FAMILY=CHECKOUT"):
+        family_agentic.parse_starts(["=some/checkout"], {})
+    with pytest.raises(ValueError, match="a row reads one hub"):
+        family_agentic.parse_starts(["irl"], {"irl": "http://127.0.0.1:8000"})
+
+
+def test_the_suite_hands_the_rows_what_to_start(monkeypatch, capsys):
+    asked = {}
+    monkeypatch.setattr(family_suite.family_agentic, "rows",
+                        lambda document, wanted, hubs, starts: asked.update(starts=starts) or [])
+    monkeypatch.setattr(family_suite, "run_member",
+                        lambda name: {"member": name, "ran": False, "passed": False,
+                                      "why": "not run in this test"})
+
+    family_suite.main(["--family", "irl", "--start", "irl"])
+    capsys.readouterr()
+
+    assert asked == {"starts": {"irl": None}}
