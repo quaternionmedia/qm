@@ -245,7 +245,7 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
 
 ## 4. Decisions
 
-Each phase rests on these. What is open follows them.
+Each phase rests on these. What is decided and not built follows them.
 
 - **An act's runtime is handed qmcp's tools**, the local model's runtime
   first and the other runtimes after it. The local model is the one
@@ -277,39 +277,49 @@ Each phase rests on these. What is open follows them.
   the caller names its door and qmcp records it unverified; a call that names
   none is recorded as `http`.
 
-### Open
+### Decided and not built
 
-What the built phases left for a decision, each with what stands until one is
-taken.
+Each is decided. Until it is built, what follows the dash is what the code
+does.
 
-1. **The door of an act no turn started.** A spoken, typed, page or queue
-   instruction's act names `http` for its runtime's calls, and only a
-   protocol turn's names `protocol`.
-2. **Which of qmcp's tools the local model is offered.** It is offered
-   `family_identity`, `family_deliveries` and `family_member`, a list its
-   adapter holds, and no tool that changes anything, `family_fire` included.
-   Whether the model picks the tool that answers a question, or asks again
-   after a refusal, is measured by no test.
-3. **A hub behind a proxy on its own machine.** The fire route reads the
-   connection's far address, so each caller of such a proxy is a loopback
-   one and may fire. An exemplar served that way passes no fire, or the
-   proxy refuses the route.
-4. **Whether an exemplar's fire takes any cue.** hearth's fire cases send a
-   cue that names nobody the table holds. An exemplar whose fire knows only
-   its own cues refuses it, and fails those cases.
-5. **A pull member's waiting action.** The hub's route for it is the member's
-   own, and a read of it is recorded as the delivery, so no qmcp tool returns
-   the action; `family_member` says only whether the last one was taken.
-6. **A consent whose fire failed.** A consent fires once, and a fire the hub
-   refused or did not answer leaves the consent unspent, so the same approval
-   can be fired on again.
-7. **A fire inside an approved act.** A turn's act is approved once, and a
-   `family_fire` its runtime calls asks a second consent of its own.
-8. **Whether the suite starts what it reads.** The rows attach to a hub that
-   is up. Starting apothecary's `main`, a demo wave or the trio for the run
-   is unbuilt, as is the window's side of `core`'s row.
-9. **A record for the fire route.** `family/1` gained a route on the decision
-   in this section alone; hearth's own records hold none for it.
+1. **A runtime's call inside an act that no protocol turn started is recorded
+   under the door `act`**, so `http` names a direct call to the route alone.
+   — Such a call is recorded as `http`.
+2. **The local model is offered every tool of qmcp that only reads.** A tool's
+   published definition says whether it only reads, and the local runtime
+   offers each that does. — No definition says so, and the adapter holds a
+   list of three family tools. Whether the model picks the tool that answers a
+   question, or asks again after a refusal, is measured by no test.
+3. **A fire that carries a forwarding header is refused**, 403 from loopback
+   as from anywhere: `Forwarded`, `X-Forwarded-For` or `X-Real-IP`. A proxy on
+   the hub's machine that strips them still passes as loopback. — The route
+   reads the connection's far address alone.
+4. **A hub that refuses the checker's cue conforms.** `hearth check --fire`
+   takes either answer to the cue that names nobody: 200 with the name and a
+   delivery recorded that reaches nobody, or 422 with a detail and nothing
+   recorded. — The checker takes the first alone, and no exemplar serves the
+   route.
+5. **A delivery's row at `GET /family/` carries the action that was sent**,
+   under a new conformance version, so what a pull member is waiting for is
+   read without the read being its delivery. — No row carries the action, and
+   `family_member` says only whether the last one was taken.
+6. **A consent survives a fire the hub refused, and no other.** A refusal
+   fired nothing, so the approval can be fired on again; a fire the hub did
+   not answer, or answered with a server error, may have fired, and spends
+   it. — Any failed fire leaves the consent unspent.
+7. **A scripted act's approval covers the fires its script spells out.** A
+   runtime that chooses its own calls still asks a consent for each fire. The
+   act hands the tool proof of its approval; the door, which is the caller's
+   word, is not that proof. — Every `family_fire` asks a consent of its own.
+8. **The suite starts each family's real exemplar for the run**, on a flag,
+   and stops it after: apothecary, then ShowRunner's hub on the branch
+   `ci/family-demo.yaml` names, then the trio with a check of
+   codecartographer's window, one pull request for each. A hub already up is
+   still named with `--hub`. — The rows attach and start nothing but a qmcp,
+   and `core`'s row is never reached.
+9. **The fire route has a draft record in `records/` here**, an org-level
+   decision that hearth's contract page links to: the route, its callers,
+   what it refuses and what conforms. — No record holds it; this section does.
 
 ## 5. Standing constraints
 
