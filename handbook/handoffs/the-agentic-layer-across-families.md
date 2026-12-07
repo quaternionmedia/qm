@@ -16,6 +16,8 @@ answer through every door, and one consent for every write.
 
 ## 1. State
 
+The state at the stamp. A phase marked **Done** in §3 says what it changed.
+
 ### hearth's coordinator, by family
 
 | Family | Hub | How it runs the coordinator | Held to `family/1` by |
@@ -173,6 +175,14 @@ and completes with the tool's answer, from the protocol's published
 TypeScript client as well as from qmcp's own. The local model's runtime makes
 the same call where a model runs, in Phase 5. Done is that test green, and
 qmcp's `docs/integrations/agent-host-protocol.md` saying what a turn reaches.
+**Done**: an invocation row carries `door`, one of `http`, `mcp`, `toolset` and
+`protocol`, as the caller says it; `tests/test_tool_doors.py` in `qmcp` holds
+the three doors to one answer and one row each. An act hands its runtime
+qmcp's address as `Brief.tools`, and the scripted runtime follows the
+`call <tool> <JSON>` lines of its instruction; `tests/test_turn_reaches_a_tool.py`
+carries an approved turn to `family_identity` from a client of its own and
+from the published one. Every other runtime is handed the same address and
+does nothing with it (§4, open).
 
 ### Phase 4 — firing behind consent, in hearth then qmcp
 
@@ -183,7 +193,15 @@ apothecary, the looper and ShowRunner's hub on the branch
 write, and asks consent on its human queue before the route is called. Done
 is a test per door that a held, an approved and an expired request each leave
 the hub's audit as invariant 3 says, and each hub's pin moved to the new
-version.
+version. **Done in hearth and qmcp**: `coordinator.router(fire=...)` serves
+`POST /family/fire`, the vector set is at `0.0.2` with hub cases that need
+`fire`, and `hearth check --hub URL --fire` asks them. `family_fire` in `qmcp`
+is two calls with a person between them, an ask and a fire on its
+`request_id`, and `tests/test_family_fire.py` there holds the three cases
+through the HTTP route, `qmcp_mcp.py` and `QMCPToolset`. **Not done**: no
+exemplar gives the route its fire. apothecary, and ShowRunner's hub on the
+branch `ci/family-demo.yaml` names, serve no fire route and pin `0.0.1`, so
+`uv run qm interop` reports the surface as disagreeing until each moves.
 
 ### Phase 5 — the real hubs, per family, in qm
 
@@ -206,7 +224,14 @@ local model's runtime that reads its family's hub through a family tool.
 
 Done is `uv run qm family-suite --family irl --family performing --family core`
 reporting the row reached for each family, or `not reached` with what it
-would take.
+would take. **Done as far as attaching**: `ci/family_agentic.py` holds the
+rows and `--hub FAMILY=URL` names a hub that is already up. A row starts a
+qmcp for the run from its clone, reads the hub through the three read tools,
+reads each call's door, and has the hearth clone judge the hub. **Not done**:
+nothing starts apothecary's `main`, a demo wave or the trio for the run;
+joe's `qmcp` port is not bound; `core`'s row stays `not reached` until
+something asks whether codecartographer's window lists a call's row; no row
+calls through a door other than the HTTP route, fires, or starts a turn.
 
 ### Phase 6 — the version on the surface, in qm
 
@@ -217,7 +242,7 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
 
 ## 4. Decisions
 
-Each phase rests on these, and none is open.
+Each phase rests on these. What is open follows them.
 
 - **An act's runtime is handed qmcp's tools**, the local model's runtime
   first, through `QMCPToolset`, and the other runtimes after it. The local
@@ -238,6 +263,41 @@ Each phase rests on these, and none is open.
 - **One `qmcp` reads every family's hub.** Its settings hold each hub under
   a name, and every family tool takes that name; no family needs a `qmcp` of
   its own.
+- **A call's door is the caller's word.** Every door ends at one route, so
+  the caller names its door and qmcp records it unverified; a call that names
+  none is recorded as `http`.
+
+### Open
+
+What the built phases left for a decision, each with what stands until one is
+taken.
+
+1. **The door of an act no turn started.** A spoken, typed, page or queue
+   instruction's act names `http` for its runtime's calls, and only a
+   protocol turn's names `protocol`.
+2. **How the local model's runtime takes qmcp's tools.** Its adapter runs a
+   tool loop of its own over three read-only file tools and is no PydanticAI
+   agent, so `QMCPToolset` does not fit it as §4 words it. It is handed the
+   address and calls nothing.
+3. **Who may fire a hub.** `POST /family/fire` asks for no account: whoever
+   reaches the hub's port fires. It refuses a body a page of another origin
+   could send unasked, and an exemplar opts in by passing its fire.
+4. **Whether an exemplar's fire takes any cue.** hearth's fire cases send a
+   cue that names nobody the table holds. An exemplar whose fire knows only
+   its own cues refuses it, and fails those cases.
+5. **A pull member's waiting action.** The hub's route for it is the member's
+   own, and a read of it is recorded as the delivery, so no qmcp tool returns
+   the action; `family_member` says only whether the last one was taken.
+6. **A consent whose fire failed.** A consent fires once, and a fire the hub
+   refused or did not answer leaves the consent unspent, so the same approval
+   can be fired on again.
+7. **A fire inside an approved act.** A turn's act is approved once, and a
+   `family_fire` its runtime calls asks a second consent of its own.
+8. **Whether the suite starts what it reads.** The rows attach to a hub that
+   is up. Starting apothecary's `main`, a demo wave or the trio for the run
+   is unbuilt, as is the window's side of `core`'s row.
+9. **A record for the fire route.** `family/1` gained a route on the decision
+   in this section alone; hearth's own records hold none for it.
 
 ## 5. Standing constraints
 
