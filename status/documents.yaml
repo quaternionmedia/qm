@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-07T15:08:08Z'
+generated_at: '2026-12-07T19:11:06Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -106,9 +106,9 @@ readiness:
     in ci/workspace.yaml. Nothing here is derived from the repository.
   measured:
     records:
-      total: 47
+      total: 48
       ratified: 0
-      proposed: 44
+      proposed: 45
     documents_in_unknown_state: 0
     reading_within_budget: false
     reading_total_lines: 1235
@@ -123,12 +123,12 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 327
+  documents: 328
   by_state:
     dated: 2
     draft: 3
     generated: 57
-    proposed: 44
+    proposed: 45
     standing: 94
     transient: 26
     unreviewed: 101
@@ -2520,6 +2520,13 @@ documents:
   state_from_filename: draft
   state: proposed
 - path: records/DRAFT-a-semantic-index-is-a-recorded-document.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Proposed
+  state_from_status_row: proposed
+  state_from_filename: draft
+  state: proposed
+- path: records/DRAFT-a-service-is-declared-in-its-own-repository.md
   class: record
   class_reason: an org decision record
   declared_status: Proposed
