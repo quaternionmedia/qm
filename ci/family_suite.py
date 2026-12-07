@@ -5,6 +5,7 @@
     uv run qm family-suite --family core    # one, repeatable
     uv run qm family-suite --check          # exit non-zero on a failed member
     uv run qm family-suite --hub irl=URL    # where a family's hub answers, repeatable
+    uv run qm family-suite --start irl      # start the family's exemplar for the run
 
 The point is the denominator. Each member's suite proves something about
 that member. This adds the assertions that only exist across members, and it
@@ -31,7 +32,8 @@ evaluate reporting green is the failure this corpus keeps finding.
 
 After the tiers it prints the agentic seam, one row for each of `irl`,
 `performing` and `core` the batch ran: whether a qmcp started for the run
-reads the family's hub, as `ci/family_agentic.py` asks it. A row is reached
+reads the family's hub, as `ci/family_agentic.py` asks it. The hub is one
+`--hub` names or the exemplar `--start` runs and stops. A row is reached
 or `not reached`, on the same rule, and no row fails the batch.
 
 Advisory, and local only. It runs sibling clones' suites, so it says different
@@ -186,9 +188,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hub", action="append", default=[], metavar="FAMILY=URL",
                         help="where a family's hub answers, for its agentic seam row; "
                              "repeatable")
+    parser.add_argument("--start", action="append", default=[],
+                        metavar="FAMILY[=CHECKOUT]",
+                        help="start the family's exemplar for its agentic seam row, from "
+                             "its sibling clone or from CHECKOUT, and stop it after; "
+                             "repeatable")
     args = parser.parse_args(argv)
     try:
         hubs = family_agentic.parse_hubs(args.hub)
+        starts = family_agentic.parse_starts(args.start, hubs)
     except ValueError as wrong:
         parser.error(str(wrong))
 
@@ -235,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     print("\nA tier nobody could evaluate is printed as `not reached`, never as "
           "passing. Running more of the estate is what moves one.")
 
-    seam = family_agentic.rows(document, wanted, hubs)
+    seam = family_agentic.rows(document, wanted, hubs, starts)
     if seam:
         print("\n" + "=" * 64)
         print("THE AGENTIC SEAM")
