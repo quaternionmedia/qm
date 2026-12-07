@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-07T19:11:07Z",
+  "generated_at": "2026-12-07T19:39:26Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,7 +25,7 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-07T19:11:06Z"
+        "generated_at": "2026-12-07T19:39:25Z"
       },
       "gates": {
         "document": "status/gates.yaml",
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 251,
+    "loose_ends": 252,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 45,
+      "document-proposed": 46,
       "document-unreviewed": 101,
       "stalled-thread": 84
     },
-    "open": 251,
+    "open": 252,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -326,6 +326,14 @@
       "title": "records/DRAFT-a-service-is-declared-in-its-own-repository.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-service-is-declared-in-its-own-repository",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-service-reports-itself-in-one-shape",
+      "title": "records/DRAFT-a-service-reports-itself-in-one-shape.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-service-reports-itself-in-one-shape",
       "address_parses": true
     },
     {

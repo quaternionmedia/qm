@@ -50,7 +50,7 @@ every tool in the corpus reads that file and holds no copy.**
 A repository that offers a service carries `ci/services.yaml`. It lists each
 service the repository offers and, for each: what kind of thing it is, the
 command that starts it, the port its standing instance answers on (§4), how it
-reports itself, the other services it reaches, and what it needs (§3). A
+reports itself (`records/DRAFT-a-service-reports-itself-in-one-shape.md`), the other services it reaches, and what it needs (§3). A
 service that behaves differently by mode, such as with a stand-in for a model
 or with simulated devices, lists each mode with what that mode needs.
 
