@@ -181,8 +181,11 @@ the three doors to one answer and one row each. An act hands its runtime
 qmcp's address as `Brief.tools`, and the scripted runtime follows the
 `call <tool> <JSON>` lines of its instruction; `tests/test_turn_reaches_a_tool.py`
 carries an approved turn to `family_identity` from a client of its own and
-from the published one. Every other runtime is handed the same address and
-does nothing with it (§4, open).
+from the published one. The local model's runtime offers its model the
+family read tools the server publishes and makes each call the model asks
+for; `tests/test_local_runtime_asks_qmcp.py` in `qmcp` holds what it offers,
+the row a call leaves and what it refuses. Every other runtime is handed the
+same address and does nothing with it.
 
 ### Phase 4 — firing behind consent, in hearth then qmcp
 
@@ -245,13 +248,20 @@ is `uv run qm interop` comparing qmcp's pin with hearth's.
 Each phase rests on these. What is open follows them.
 
 - **An act's runtime is handed qmcp's tools**, the local model's runtime
-  first, through `QMCPToolset`, and the other runtimes after it. The local
-  model is the one `plans/the-shop-assistant.md` puts the workshop's tools in
-  the hands of.
+  first and the other runtimes after it. The local model is the one
+  `plans/the-shop-assistant.md` puts the workshop's tools in the hands of.
+- **The local model's runtime calls qmcp's tools over HTTP, from its own
+  tool loop.** Its adapter is not rebuilt as a PydanticAI agent and does not
+  use `QMCPToolset`: a tool of qmcp is one more line of the protocol its
+  prompt states, and a call is a request to `POST /v1/tools/{name}` naming
+  the door the act was handed.
 - **`family/1` gains a hub route that fires a cue**, a contract change in
   hearth with vectors and a new conformance version. Each hub fires through
   its exemplar's own fire, and qmcp calls the route only through
   `family_fire`, once a person approves the request on qmcp's human queue.
+- **A hub fires for a caller on its own loopback only.** `POST /family/fire`
+  asks for no account and refuses any other caller 403, so a hub is fired by
+  what runs on its machine. The qmcp that fires a hub runs beside it.
 - **The performing row tests the ShowRunner branch `ci/family-demo.yaml`
   names**, `feat/family-dispatch` at the stamp, whose `plugins/family.py`
   delivers on `family/1`'s routes with code of its own. The row follows that
@@ -275,13 +285,15 @@ taken.
 1. **The door of an act no turn started.** A spoken, typed, page or queue
    instruction's act names `http` for its runtime's calls, and only a
    protocol turn's names `protocol`.
-2. **How the local model's runtime takes qmcp's tools.** Its adapter runs a
-   tool loop of its own over three read-only file tools and is no PydanticAI
-   agent, so `QMCPToolset` does not fit it as §4 words it. It is handed the
-   address and calls nothing.
-3. **Who may fire a hub.** `POST /family/fire` asks for no account: whoever
-   reaches the hub's port fires. It refuses a body a page of another origin
-   could send unasked, and an exemplar opts in by passing its fire.
+2. **Which of qmcp's tools the local model is offered.** It is offered
+   `family_identity`, `family_deliveries` and `family_member`, a list its
+   adapter holds, and no tool that changes anything, `family_fire` included.
+   Whether the model picks the tool that answers a question, or asks again
+   after a refusal, is measured by no test.
+3. **A hub behind a proxy on its own machine.** The fire route reads the
+   connection's far address, so each caller of such a proxy is a loopback
+   one and may fire. An exemplar served that way passes no fire, or the
+   proxy refuses the route.
 4. **Whether an exemplar's fire takes any cue.** hearth's fire cases send a
    cue that names nobody the table holds. An exemplar whose fire knows only
    its own cues refuses it, and fails those cases.
