@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-06T15:23:17Z",
+  "generated_at": "2026-12-07T15:10:00Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,7 +25,7 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-06T15:22:12Z"
+        "generated_at": "2026-12-07T15:08:08Z"
       },
       "gates": {
         "document": "status/gates.yaml",
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 249,
+    "loose_ends": 250,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 43,
+      "document-proposed": 44,
       "document-unreviewed": 101,
       "stalled-thread": 84
     },
-    "open": 249,
+    "open": 250,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -262,6 +262,14 @@
       "title": "records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-familys-dev-state-is-shared-to-invited-devices",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-hub-is-fired-over-a-route",
+      "title": "records/DRAFT-a-hub-is-fired-over-a-route.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-hub-is-fired-over-a-route",
       "address_parses": true
     },
     {
