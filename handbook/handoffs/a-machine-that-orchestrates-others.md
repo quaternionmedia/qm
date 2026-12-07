@@ -83,7 +83,9 @@ never asks for a password.
 **Not decided**: which machines, and which private network they share. Both
 are a person's.
 
-What a peer needs, in order, and whose each step is:
+What a peer needs, in order, and whose each step is.
+[`a-machine-that-is-orchestrated.md`](a-machine-that-is-orchestrated.md) is the page read
+on the peer, with what the login in step 2 grants:
 
 1. **A private network both machines are enrolled on** (§1 of the same
    record). Creating a network and enrolling a device are the operator's
