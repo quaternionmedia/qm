@@ -107,7 +107,9 @@ It starts the web front end, `codecartographer`, on a port the machine picks, re
 
 In the window, the **Estate** panel says which harness answered. The **Interactions** panel lists each instruction, the question it raised and who answered, names the harness it read by its process, port and start time, and reads again every few seconds while it is open. **Draw as a graph** puts the rows on the canvas, and with *follow the harness* ticked the graph is drawn again when the rows change. So an instruction recorded on that machine arrives in the window without a reload.
 
-The Interactions panel is on `codecartographer`'s open pull requests and not on its default branch. `--from PATH` runs the window from a checkout that carries it:
+The window is handed the log of section 8, the one this command writes. A front end that reads it lists the machine under **Machines** in the Interactions panel, with where its newest line leaves it, and draws it on the graph: the machine at the left, in one look while it is here and another once it is away, and to its right each of its newest lines, oldest at the top, named by its kind and time. An instruction that names nobody is a node of its own while it is among the newest, so the graph alone shows a machine expected, arriving, instructed, asked, answered and leaving. A new line draws the graph again as a new row does.
+
+The Interactions panel, and its reading of the log, are on `codecartographer`'s open pull requests and not on its default branch. `--from PATH` runs the window from a checkout that carries it:
 
 ```sh
 uv run qm orchestrator --window stage-left --from ../codecartographer.worktrees/<checkout>
@@ -115,7 +117,7 @@ uv run qm orchestrator --window stage-left --from ../codecartographer.worktrees/
 
 `uv run qm orchestrator --close stage-left` stops the window. A window opened on a machine that is away says the harness does not answer, and reads it once the machine arrives.
 
-What the window does not show: a machine arriving or leaving. Those are the watch's lines and the log's, in section 8.
+What the window cannot show: that a machine is reachable now. Where a machine stands is its newest line in the log, and a watch that is not running writes none. Nothing on the graph joins a machine to an instruction: no row of a harness names the machine it runs on.
 
 ## 7. What each machine needs
 
@@ -160,6 +162,7 @@ The command only appends to the log. A window that shows the interactions reads 
 | `the event log is not written` | the log's folder cannot be written | pass `--events` a path that can |
 | `not opened: … is not an expected machine` | a window is opened on a name in the file of expected machines | `--expect` it first |
 | the window has no Interactions panel | the front end's checkout predates it | `--from` a checkout that carries it |
+| the window lists no machine | the checkout predates the reading of the log, or no line of the log names one | `--from` a checkout that carries it; `--expect` and `--watch` write the lines |
 | a machine stays `away` after it joined | what answers on its port is not a harness of the declared port | read `uv run qm orchestrator` on that machine |
 
 ## What this has not been run against

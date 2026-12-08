@@ -527,23 +527,29 @@ def test_a_window_reads_the_machine_it_was_opened_on_and_leaves_the_environment_
     """Mutations seen red: the harness's address not handed to the window --
     a window opened on another machine drew this machine's own harness under
     that machine's name; the address not put back -- every surface started
-    afterwards read the other machine."""
+    afterwards read the other machine; the event log's path not handed to the
+    window -- a window opened under `--events` read the default log, which
+    does not hold its machine; the path not put back."""
     monkeypatch.setenv("QMCP_URL", "http://kept")
+    monkeypatch.delenv("QM_ORCHESTRATOR_EVENTS", raising=False)
     seen = {}
 
     def start(surface, repo):
         seen.update(name=surface.name, port=surface.port, command=surface.command,
-                    reads=orchestrator.os.environ.get("QMCP_URL"), repo=repo)
+                    reads=orchestrator.os.environ.get("QMCP_URL"), repo=repo,
+                    log=orchestrator.os.environ.get("QM_ORCHESTRATOR_EVENTS"))
         return True, "answers"
 
     ok, said, port = orchestrator.window("stage-left", 5001, tmp_path, pick=lambda: 6001,
-                                         start=start)
+                                         start=start, log=tmp_path / "events.jsonl")
 
     assert (ok, said, port) == (True, "answers", 6001)
     assert seen == {"name": "web-stage-left", "port": 6001, "repo": tmp_path,
                     "command": ("codecarto", "serve", "--port", "6001"),
-                    "reads": "http://127.0.0.1:5001"}
+                    "reads": "http://127.0.0.1:5001",
+                    "log": str(tmp_path / "events.jsonl")}
     assert orchestrator.os.environ["QMCP_URL"] == "http://kept"
+    assert "QM_ORCHESTRATOR_EVENTS" not in orchestrator.os.environ
 
     here = ["--listener", str(tmp_path / "no.json"), "--peers", str(tmp_path / "peers.json")]
     assert orchestrator.main([*here, "--window", "nobody"]) == 1
