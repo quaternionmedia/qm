@@ -1,0 +1,112 @@
+<p class="qm-eyebrow">journeys · several machines</p>
+
+# Machines that come and go
+
+Give work to machines that join and leave. One machine listens on a private network; each of the others dials in to it and hands over its own [harness](../ref/glossary.md#harness){ .glossary-term } for as long as it stays. Every recipe on this page is one command in the `qm` clone.
+{ .qm-lede }
+
+The machine that listens is the **orchestrating** machine. A machine that dials in is an **arriving** machine. Each runs a harness of its own, on its own loopback; no harness answers on a network.
+
+## The recipes
+
+| You want to | Where | Run |
+|---|---|---|
+| see the whole thing work, with no second machine | either | `uv run qm orchestrator --cookbook` |
+| know whether this machine is ready | either | `uv run qm orchestrator --start` |
+| say where machines dial in, and get the plan | orchestrating | `uv run qm orchestrator --listen ADDRESS/PREFIX` |
+| expect a machine | orchestrating | `uv run qm orchestrator --expect NAME` |
+| see who arrives and who leaves | orchestrating | `uv run qm orchestrator --watch` |
+| arrive | arriving | `uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as PORT` |
+| leave | arriving | stop that command |
+
+## 1. Walk it first, on one machine
+
+This walks a machine being expected, arriving, restarting its harness and leaving. A stand-in on loopback plays the arriving machine's harness, and the file of expected machines is made for the run. It dials nothing and needs no server.
+
+```sh
+uv run qm orchestrator --cookbook
+```
+
+```text
+A MACHINE THAT COMES AND GOES, AGAINST A STAND-IN
+================================================================
+  step 1: expected, and not yet dialled in
+  [ok]   away stand-in port 63431 here
+  step 2: its harness answers on its port here
+  [ok]   2026-12-08T01:30:25+00:00 arrived stand-in, its harness started the first start
+  step 3: its harness answers with another start time
+  [ok]   2026-12-08T01:30:25+00:00 restarted stand-in, its harness started the second start
+  step 4: nothing answers on its port here
+  [ok]   2026-12-08T01:30:28+00:00 left stand-in
+```
+
+The port and the times differ on every run. A step whose line is not the one it calls for reads `[NOT OK]`, and the command exits non-zero.
+
+## 2. Make the orchestrating machine listen
+
+Name the address the machine holds on the private network, with the network's prefix:
+
+```sh
+uv run qm orchestrator --listen 10.1.2.3/24
+```
+
+It keeps the address and prints the plan: the lines that install a secure shell server on that address and no other, pass its port from that network alone, and make the list of authorised keys. **It runs none of them.** Each changes who can reach the machine, so a person runs each, in an elevated shell, in the order printed. A plan is written for Windows; on another platform the command says what a plan has to achieve.
+
+Then ask whether it worked:
+
+```sh
+uv run qm orchestrator --check
+```
+
+The `listener` row is `ready` when a secure shell server answers on that address and none answers on loopback. A server that also answers on loopback listens on more than the one address.
+
+## 3. Expect a machine
+
+```sh
+uv run qm orchestrator --expect stage-left
+```
+
+It gives `stage-left` a loopback port on this machine and prints two things:
+
+- **The options that go before that machine's public key** in the list of authorised keys. They confine the key to its own port. Without them the key is a login to this machine. A person adds the line, and authorises the machine on the private network.
+- **The command that machine runs**, with this machine's account and address filled in.
+
+A name keeps the port it was first given, so expecting a machine twice changes nothing.
+
+## 4. Arrive, and leave
+
+On the arriving machine, once: make a key for this purpose, give its public half to the person at the orchestrating machine, and connect to that machine once by hand to accept its host key. Then, each time:
+
+```sh
+uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as PORT
+```
+
+It starts the harness if it is down and holds the connection until it is stopped. Stopping it is leaving. Nothing redials: after a connection ends, run it again.
+
+While it is held, the arriving machine's harness answers on the orchestrating machine's loopback, to anything running there. Dial in only to a machine whose every account is somebody who would be trusted at this one's keyboard.
+
+## 5. Watch
+
+```sh
+uv run qm orchestrator --watch
+```
+
+It lists every expected machine as `here` or `away`, then asks each every ten seconds and prints a line when one arrives, leaves, or answers with a harness started at another time. `--every SECONDS` changes the interval. The ordinary report, with no `--watch`, carries the same list once.
+
+Work is then given on the arriving machine's own harness, and approved by the person at that machine: an instruction recorded there, a consent answered there. Nothing relays either from one harness to another.
+
+## When a step does not work
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `no plan: … is not an address with its network's prefix` | the address was given alone | add the prefix, as in `10.1.2.3/24` |
+| `no plan is written for this platform` | the plan's lines are Windows's | do what the message lists, by that platform's own means |
+| `not ready  listener  nothing answers at …` | no server listens on that address | run the plan `--listen` prints |
+| `not ready  listener  … listens on more than …` | the server answers on loopback too | confine its listen address, then start it again |
+| `nothing answers on port … here, so there is no harness to hand over` | `--join` was run with the harness down | add `--start` |
+| `The connection ended (255)` straight away | the client was refused: an unknown host key, a key not authorised, or a port something else holds | connect once by hand and read what the client says |
+| a machine stays `away` after it joined | what answers on its port is not a harness of the declared port | read `uv run qm orchestrator` on that machine |
+
+## What this has not been run against
+
+No machine has dialled in to another. `--join` has dialled no server, and no server has read the plan's lines or the key options. The two handoff pages carry that state and the steps that close it: [for the orchestrating machine](https://github.com/quaternionmedia/qm/blob/main/handbook/handoffs/a-machine-that-orchestrates-others.md) and [for an arriving one](https://github.com/quaternionmedia/qm/blob/main/handbook/handoffs/a-machine-that-is-orchestrated.md).
