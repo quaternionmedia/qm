@@ -1,0 +1,323 @@
+# What a machine needs to orchestrate others, and what one needs to be
+# orchestrated: the requirements `ci/orchestrator.py` holds, read out of the
+# code and written down under one version.
+#
+#   uv run qm orchestrator --requirements    # check this file and print the tally
+#
+# Each requirement says which role needs it, whose it is to supply, what checks
+# it, and what it rests on. The kinds are the four of
+# `records/DRAFT-a-service-is-declared-in-its-own-repository.md` §3:
+#
+#   stated    a file says so        carries: the path, and a name found in it
+#   derived   it follows            carries: what it follows from
+#   measured  someone ran it        carries: the command, the commit, the class of machine
+#   unknown   nothing establishes   carries: the measurement that would
+#
+# A `stated` requirement in another repository names it in `repo`, and is
+# checked only where that clone sits beside this one.
+#
+# `checked_by` is a row of the report, `cookbook`, or `nothing`. A requirement
+# nothing checks is one a person supplies and no command reads back.
+#
+# `version` names this set. `seal` is a digest of the requirements below; the
+# command refuses a file whose requirements differ from its seal, and prints
+# the seal they would carry. A change to a requirement is a new version and a
+# new seal, written together.
+#
+# The event log `ci/orchestrator.py` writes carries this version in every
+# line, so a reader of the log knows which set an interaction was held to.
+
+version: 0.0.1
+seal: 6d8443e79509
+
+roles:
+  orchestrating: the machine that listens, expects machines and watches them
+  arriving: a machine that dials in and hands over its harness while it stays
+
+requirements:
+  # ---- the software either machine runs
+  - id: uv-on-the-path
+    roles: [orchestrating, arriving]
+    needs: "`uv` on the path; every command here is `uv run`"
+    whose: person
+    checked_by: model
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: '["uv", "run", "qmcp", "localmodel", "check"]'}
+
+  - id: python-for-qm
+    roles: [orchestrating, arriving]
+    needs: a Python this corpus's tools accept
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: pyproject.toml, name: "requires-python"}
+
+  - id: python-for-the-harness
+    roles: [orchestrating, arriving]
+    needs: a Python the harness accepts, which is newer than the corpus asks
+    whose: person
+    checked_by: harness
+    kind: stated
+    carries: {repo: qmcp, path: pyproject.toml, name: "requires-python"}
+
+  - id: clones-side-by-side
+    roles: [orchestrating, arriving]
+    needs: the harness's clone beside this one, or one directory above
+    whose: session
+    checked_by: model
+    kind: stated
+    carries: {path: ci/dashboard.py, name: "def repo_of"}
+
+  - id: harness-environment
+    roles: [orchestrating, arriving]
+    needs: an environment in the harness's clone, with every extra
+    whose: session
+    checked_by: harness
+    kind: stated
+    carries: {path: ci/dashboard.py, name: "def unprepared"}
+
+  # ---- the harness either machine runs
+  - id: harness-on-loopback
+    roles: [orchestrating, arriving]
+    needs: the harness healthy on its declared port, on loopback, saying it is that port's
+    whose: session
+    checked_by: harness
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def harness_row"}
+
+  - id: harness-port
+    roles: [orchestrating, arriving]
+    needs: the harness's declared port free for it
+    whose: session
+    checked_by: harness
+    kind: stated
+    carries: {path: ci/dashboard.py, name: 'name="harness"'}
+
+  - id: tools-marked
+    roles: [orchestrating, arriving]
+    needs: tools published, each saying whether it only reads
+    whose: session
+    checked_by: tools
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def tools_row"}
+
+  - id: queue-readable
+    roles: [orchestrating, arriving]
+    needs: the human queue readable as a list
+    whose: session
+    checked_by: queue
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def queue_row"}
+
+  - id: inbox-readable
+    roles: [orchestrating, arriving]
+    needs: the instruction inbox readable
+    whose: session
+    checked_by: inbox
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def inbox_row"}
+
+  - id: a-person-at-the-queue
+    roles: [orchestrating, arriving]
+    needs: a person who reads the machine's queue and answers its consents
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: handbook/handoffs/a-machine-that-is-orchestrated.md, name: "The person at this machine approves what runs on it"}
+
+  - id: harness-processor-and-memory
+    roles: [orchestrating, arriving]
+    needs: the processor and memory a harness takes while it carries one instruction to an act
+    whose: person
+    checked_by: nothing
+    kind: unknown
+    carries: {measurement: "peak resident memory and processor time of the harness's process across one instruction recorded, approved and acted on, with the class of machine it was read on"}
+
+  # ---- a local model, where work is given to one
+  - id: local-model-served
+    roles: [orchestrating]
+    needs: a local model served, where work is to be given to one
+    whose: person
+    checked_by: model
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def model_row"}
+
+  - id: local-model-graphics-memory
+    roles: [orchestrating]
+    needs: the graphics memory that model takes while it answers
+    whose: person
+    checked_by: nothing
+    kind: unknown
+    carries: {measurement: "peak graphics memory while the served model answers one instruction through the harness, with the class of machine and the model's name"}
+
+  # ---- the listener
+  - id: private-address-with-prefix
+    roles: [orchestrating]
+    needs: an address on the private network, given with the network's prefix
+    whose: person
+    checked_by: listener
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def listening_at"}
+
+  - id: secure-shell-server-confined
+    roles: [orchestrating]
+    needs: a secure shell server answering on that address and not on loopback
+    whose: person
+    checked_by: listener
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def listener_row"}
+
+  - id: secure-shell-port
+    roles: [orchestrating]
+    needs: the secure shell server on its usual port
+    whose: person
+    checked_by: listener
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "SSH_PORT = 22"}
+
+  - id: keys-only
+    roles: [orchestrating]
+    needs: the server accepting keys and no password
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "PasswordAuthentication no"}
+
+  - id: firewall-from-the-network-alone
+    roles: [orchestrating]
+    needs: the firewall passing the server's port from the private network's addresses alone
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "-RemoteAddress {at.network}"}
+
+  - id: a-plan-for-the-platform
+    roles: [orchestrating]
+    needs: Windows, for the plan's lines; any other platform does the same by its own means
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: 'if platform != "win32"'}
+
+  - id: remote-forwards-on-loopback
+    roles: [orchestrating]
+    needs: the server binding a dialled-in machine's port to loopback and no other address
+    whose: person
+    checked_by: nothing
+    kind: derived
+    carries: {from: "the plan writes no gateway option, and the server it installs binds a forward to loopback unless one is written"}
+
+  # ---- each machine expected
+  - id: expected-in-the-file
+    roles: [orchestrating]
+    needs: the machine's name against a loopback port, in the file of expected machines
+    whose: session
+    checked_by: cookbook
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def expect("}
+
+  - id: a-port-of-its-own
+    roles: [orchestrating]
+    needs: a loopback port no other expected machine holds, kept for as long as the name is
+    whose: session
+    checked_by: cookbook
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "while port in known.values()"}
+
+  - id: key-confined-to-its-port
+    roles: [orchestrating]
+    needs: the machine's public key authorised behind options that confine it to its own port
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "restrict,port-forwarding,permitlisten"}
+
+  - id: member-of-the-network
+    roles: [arriving]
+    needs: the machine enrolled on the private network and let in at the other end
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: handbook/handoffs/a-machine-that-is-orchestrated.md, name: "Enrol the machine on the ZeroTier network"}
+
+  # ---- dialling in
+  - id: secure-shell-client
+    roles: [arriving]
+    needs: a secure shell client on the path
+    whose: person
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def join"}
+
+  - id: a-key-that-asks-nothing
+    roles: [arriving]
+    needs: a key the client can use without asking anything
+    whose: person
+    checked_by: nothing
+    kind: derived
+    carries: {from: "`join` runs the client with BatchMode=yes, which answers no prompt"}
+
+  - id: host-key-known
+    roles: [arriving]
+    needs: the orchestrating machine's host key already accepted
+    whose: person
+    checked_by: nothing
+    kind: derived
+    carries: {from: "`join` runs the client with BatchMode=yes, which refuses a host it has not seen"}
+
+  - id: harness-up-before-joining
+    roles: [arriving]
+    needs: the harness answering before the machine dials in
+    whose: session
+    checked_by: nothing
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "so there is no harness to hand"}
+
+  - id: forward-or-nothing
+    roles: [arriving]
+    needs: the port it was given free at the other end, or the connection ends
+    whose: session
+    checked_by: nothing
+    kind: derived
+    carries: {from: "`join` runs the client with ExitOnForwardFailure=yes"}
+
+  - id: a-dead-connection-ends
+    roles: [arriving]
+    needs: a connection that carries nothing ended by the client, within its keepalive
+    whose: session
+    checked_by: nothing
+    kind: derived
+    carries: {from: "`join` runs the client with ServerAliveInterval and ServerAliveCountMax"}
+
+  - id: reachable-through-the-firewalls
+    roles: [orchestrating, arriving]
+    needs: the orchestrating machine's server reachable from the arriving machine over the private network
+    whose: person
+    checked_by: nothing
+    kind: unknown
+    carries: {measurement: "one machine dialled in and reported `arrived`, with each machine's platform and how its firewall classes the network's adapter"}
+
+  # ---- watching
+  - id: answers-in-time
+    roles: [arriving]
+    needs: its harness answering one question within the time a watch allows
+    whose: session
+    checked_by: cookbook
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "ANSWERS_WITHIN = 3.0"}
+
+  - id: the-harness-it-says-it-is
+    roles: [arriving]
+    needs: what answers on its port saying it is a healthy harness of the declared port
+    whose: session
+    checked_by: cookbook
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def here"}
+
+  - id: a-start-time-that-changes
+    roles: [arriving]
+    needs: its harness saying when it started, so a restart between two questions is seen
+    whose: session
+    checked_by: cookbook
+    kind: stated
+    carries: {path: ci/orchestrator.py, name: "def changed"}

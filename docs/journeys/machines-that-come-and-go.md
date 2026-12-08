@@ -13,6 +13,7 @@ The machine that listens is the **orchestrating** machine. A machine that dials 
 |---|---|---|
 | see the whole thing work, with no second machine | either | `uv run qm orchestrator --cookbook` |
 | know whether this machine is ready | either | `uv run qm orchestrator --start` |
+| read what each machine needs, and what nothing checks | either | `uv run qm orchestrator --requirements` |
 | say where machines dial in, and get the plan | orchestrating | `uv run qm orchestrator --listen ADDRESS/PREFIX` |
 | expect a machine | orchestrating | `uv run qm orchestrator --expect NAME` |
 | see who arrives and who leaves | orchestrating | `uv run qm orchestrator --watch` |
@@ -95,6 +96,35 @@ It lists every expected machine as `here` or `away`, then asks each every ten se
 
 Work is then given on the arriving machine's own harness, and approved by the person at that machine: an instruction recorded there, a consent answered there. Nothing relays either from one harness to another.
 
+## 6. What each machine needs
+
+```sh
+uv run qm orchestrator --requirements
+```
+
+The requirements the command holds are written down in [`ci/orchestration.yaml`](https://github.com/quaternionmedia/qm/blob/main/ci/orchestration.yaml) under one version. Each says which machine needs it, whether a person or a session supplies it, which row of the report checks it, and what it rests on: a file that says so, something it follows from, a measurement, or nothing yet. The command checks the file and prints the tally, with the requirements nothing checks and the measurements nobody has taken listed by name.
+
+The set is sealed. A requirement changed without a new version and seal is a finding, and the command prints the seal the changed set would carry.
+
+## 7. The log of interactions
+
+Every interaction is appended to `~/.qm/orchestrator-events.jsonl` as one line of JSON; `--events PATH` writes another file. A line looks like this:
+
+```json
+{"at": "2026-12-08T12:40:57+00:00", "by": "cookbook", "detail": {"stand_in": true, "started_at": "the first start"}, "kind": "arrived", "machine": "stand-in", "version": "0.0.1"}
+```
+
+| Field | Holds |
+|---|---|
+| `at` | when, in UTC |
+| `version` | the requirements' version the interaction was held to |
+| `by` | the option that wrote it: `report`, `listen`, `expect`, `watch`, `join` or `cookbook` |
+| `kind` | `ready` and `not-ready` for a report's rows; `listening`; `expected`; `here` and `away` when a watch starts; `arrived`, `left` and `restarted`; `joining`, `not-joined`, `left-by-hand` and `connection-ended` on an arriving machine; `walked` when a cookbook ends |
+| `machine` | the expected machine's name, where the event has one |
+| `detail` | what that kind adds; a cookbook's lines carry `stand_in` |
+
+The command only appends to the log. A window that shows the interactions reads it.
+
 ## When a step does not work
 
 | What you see | What it means | What to do |
@@ -105,6 +135,8 @@ Work is then given on the arriving machine's own harness, and approved by the pe
 | `not ready  listener  … listens on more than …` | the server answers on loopback too | confine its listen address, then start it again |
 | `nothing answers on port … here, so there is no harness to hand over` | `--join` was run with the harness down | add `--start` |
 | `The connection ended (255)` straight away | the client was refused: an unknown host key, a key not authorised, or a port something else holds | connect once by hand and read what the client says |
+| `FINDING  the requirements do not match their seal` | a requirement was changed under the same version | give the file a new `version` and the `seal` the finding prints |
+| `the event log is not written` | the log's folder cannot be written | pass `--events` a path that can |
 | a machine stays `away` after it joined | what answers on its port is not a harness of the declared port | read `uv run qm orchestrator` on that machine |
 
 ## What this has not been run against

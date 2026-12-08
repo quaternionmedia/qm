@@ -1,6 +1,6 @@
 # Handoff — a machine that orchestrates sessions, agents and other machines
 
-**Stamped 2026-12-07.** `qm` `main` at `fb36b09`; `qmcp` `main` at `cefa0ac`;
+**Stamped 2026-12-07.** `qm` `main` at `75aee4d`; `qmcp` `main` at `cefa0ac`;
 `hearth` `main` at `203b49d`. Every reading here was true at those commits, on
 the day and the machine it was taken on, and nowhere else. Re-derive each
 before acting on it: `uv run qm orchestrator` re-derives §1 in one command.
@@ -160,6 +160,11 @@ Read these before step 1, and re-derive each.
   administrator's token.
 
 ## 4. Not established
+
+`ci/orchestration.yaml` holds what each machine needs under one version, and
+`uv run qm orchestrator --requirements` names the ones nothing checks and the
+measurements nobody has taken. What follows is what this page's own steps
+leave open.
 
 - **No machine has dialled in.** `--join` has been run against no server,
   and the options `--expect` prints and the lines `--listen` prints have
