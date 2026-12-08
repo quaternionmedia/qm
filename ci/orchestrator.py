@@ -8,6 +8,8 @@
     uv run qm orchestrator --expect NAME    # give a machine that will dial in a port here
     uv run qm orchestrator --watch          # say when an expected machine arrives or leaves
     uv run qm orchestrator --join DEST --as PORT   # on that machine: dial in, until stopped
+    uv run qm orchestrator --listen ADDRESS/PREFIX # say where machines dial in, and print the plan
+    uv run qm orchestrator --cookbook       # walk a machine arriving and leaving, offline
 
 It prints one row for each thing an orchestrating machine needs, `ready` or
 `not ready` with what it would take:
@@ -47,8 +49,23 @@ or the connection ends. The report then lists every expected machine as
 `here` or `away`, and `--watch` repeats the question every `--every` seconds
 and prints a line when one arrives, leaves, or answers with a harness started
 at another time. An expected machine that is away is not a row and `--check`
-does not count it. This machine needs a secure shell server for any of it,
-and running one is a person's.
+does not count it.
+
+`--listen ADDRESS/PREFIX` names the private address machines dial in to, with
+its network's prefix, keeps it with this account's name in `~/.qm/listener.json`
+(or `--listener PATH`), and prints the plan: the lines that install a secure
+shell server on that address and no other, pass its port from that network
+alone, and make the list of authorised keys. It runs none of them; each
+changes who can reach the machine and is a person's to run. A plan is written
+for Windows and for no other platform. Once an address is kept, the report
+gains a `listener` row: a secure shell server answers on that address, and
+none answers on loopback, which one confined to the address would not.
+`--expect` then prints the join command with the account and address filled.
+
+`--cookbook` walks a machine being expected, arriving, restarting its harness
+and leaving, against a stand-in harness on this machine's loopback and a file
+of expected machines made for the run. It dials nothing, needs no server, and
+checks each line the watch prints.
 
 Local and advisory. It reads this machine and the peers named, so it says
 different things on two machines.
@@ -59,15 +76,20 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import getpass
+import ipaddress
 import json
 import shutil
 import socket
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -79,6 +101,8 @@ HARNESS = next(s for s in dashboard.SURFACES if s.name == "harness")
 ASK_SECONDS = 10.0
 CONNECTS_WITHIN = 20.0  # seconds a forwarded connection has to carry an answer
 PEERS = Path.home() / ".qm" / "peers.json"
+LISTENER = Path.home() / ".qm" / "listener.json"
+SSH_PORT = 22
 ANSWERS_WITHIN = 3.0  # seconds a machine that dialled in has to answer one question
 ENDED = ("refused", "unanswered", "done", "failed")
 """The states an instruction ends in. Any other is still open."""
@@ -333,8 +357,160 @@ def join(dest: str, port_here: int, port: int, *, client: str | None = None,
                 "-R", f"127.0.0.1:{port_here}:127.0.0.1:{port}", dest])
 
 
-def invitation(name: str, port_here: int) -> list[str]:
+def listening_at(text: str) -> ipaddress.IPv4Interface:
+    """ADDRESS/PREFIX as an interface. The prefix is asked for and not
+    assumed, because the firewall rule is written from it."""
+    try:
+        if "/" not in text:
+            raise ValueError
+        return ipaddress.IPv4Interface(text)
+    except ValueError:
+        raise NotReady(f"{text!r} is not an address with its network's prefix, "
+                       "as in 10.1.2.3/24") from None
+
+
+def plan(at: ipaddress.IPv4Interface, platform: str = sys.platform) -> list[tuple[str, list[str]]]:
+    """The steps that make this machine listen at `at`, each with its lines.
+    Raises `NotReady` on a platform no plan is written for."""
+    if platform != "win32":
+        raise NotReady(
+            "no plan is written for this platform. What one has to do: a secure shell "
+            f"server listening on {at.ip} and no other address, accepting keys only; the "
+            f"firewall passing its port from {at.network} alone; and a list of authorised keys")
+    config = r"C:\ProgramData\ssh\sshd_config"
+    keys = r"C:\ProgramData\ssh\administrators_authorized_keys"
+    return [
+        ("Install the server, without starting it",
+         ["Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0"]),
+        ("Write its configuration before its first start, the three lines first: the "
+         "file it ships ends in a block that refuses a listen address written after it",
+         [f"$head = \"ListenAddress {at.ip}`nPasswordAuthentication no`n"
+          "PubkeyAuthentication yes`n\"",
+          f"Set-Content -Path '{config}' -Encoding ascii -Value ($head + (Get-Content "
+          r"'C:\Windows\System32\OpenSSH\sshd_config_default' -Raw))"]),
+        ("Remove the rule the install may add, which passes every address",
+         ["Remove-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue"]),
+        (f"Pass the server's port from {at.network} alone",
+         ["New-NetFirewallRule -Name 'sshd-private-network' -DisplayName 'Secure shell from "
+          f"the private network' -Direction Inbound -Protocol TCP -LocalPort {SSH_PORT} "
+          f"-LocalAddress {at.ip} -RemoteAddress {at.network} -Action Allow"]),
+        ("Make the list of authorised keys, for administrators and the system alone. An "
+         "administrator's account has its keys read from here, not from its own folder",
+         [f"New-Item -ItemType File -Force '{keys}'",
+          f"icacls '{keys}' /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'"]),
+        ("Start it. Its start is left manual: started with the machine, it can come up "
+         "before the private address exists, fail to listen and stop",
+         ["Start-Service sshd"]),
+    ]
+
+
+def remember(path: Path, at: ipaddress.IPv4Interface, account: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"listen": str(at), "account": account}, indent=2) + "\n",
+                    encoding="utf-8")
+
+
+def remembered(path: Path) -> dict | None:
+    """Where machines dial in, as `--listen` kept it, or None."""
+    if not path.is_file():
+        return None
+    try:
+        said = json.loads(path.read_text(encoding="utf-8"))
+        listening_at(said["listen"])
+        return {"listen": said["listen"], "account": str(said["account"])}
+    except (ValueError, KeyError, TypeError, NotReady):
+        raise NotReady(f"{path} does not say where machines dial in; "
+                       "`--listen ADDRESS/PREFIX` writes it") from None
+
+
+def greeting(address: str, port: int) -> bytes | None:
+    """What answers first at an address, or None when nothing connects."""
+    try:
+        with socket.create_connection((address, port), timeout=ANSWERS_WITHIN) as link:
+            link.settimeout(ANSWERS_WITHIN)
+            try:
+                return link.recv(64)
+            except OSError:
+                return b""
+    except OSError:
+        return None
+
+
+def listener_row(kept: dict, *, greet: Callable[[str, int], bytes | None] = greeting) -> str:
+    at = listening_at(kept["listen"])
+    said = greet(str(at.ip), SSH_PORT)
+    if said is None:
+        raise NotReady(f"nothing answers at {at.ip} port {SSH_PORT}; "
+                       f"`uv run qm orchestrator --listen {at}` prints what a person runs")
+    if not said.startswith(b"SSH-"):
+        raise NotReady(f"what answers at {at.ip} port {SSH_PORT} is not a secure shell server")
+    if greet("127.0.0.1", SSH_PORT) is not None:
+        raise NotReady(f"a server answers on loopback port {SSH_PORT} too, so it listens on "
+                       f"more than {at.ip}")
+    return f"a secure shell server answers at {at.ip} and not on loopback"
+
+
+@contextlib.contextmanager
+def stand_in(port_here: int, port: int, said: dict) -> Iterator[None]:
+    """A loopback server that answers a harness's health route with `said`."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            sent = json.dumps({"status": "healthy", "port": port, **said}).encode("utf-8")
+            self.send_response(200 if self.path == "/health" else 404)
+            self.send_header("Content-Length", str(len(sent)))
+            self.end_headers()
+            self.wfile.write(sent)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", port_here), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+COOKED = ("away", "arrived", "restarted", "left")
+
+
+def cookbook(say: Callable[[str], None] = print) -> int:
+    """Walk one machine through being expected, arriving, restarting its
+    harness and leaving, and check what the watch says at each. Returns 0 when
+    every line was the one the step calls for."""
+    did = ["expected, and not yet dialled in",
+           "its harness answers on its port here",
+           "its harness answers with another start time",
+           "nothing answers on its port here"]
+    with tempfile.TemporaryDirectory() as made, contextlib.ExitStack() as held:
+        path = Path(made) / "peers.json"
+        port_here = expect("stand-in", path)
+        said: dict = {"started_at": "the first start"}
+        heard: list[str] = []
+        steps = iter([
+            lambda: held.enter_context(stand_in(port_here, HARNESS.port, said)),
+            lambda: said.update(started_at="the second start"),
+            held.close,
+        ])
+        watch(path, HARNESS.port, 0, passes=len(COOKED), sleep=lambda _: next(steps)(),
+              say=heard.append)
+    ok = len(heard) == len(COOKED)
+    for number, (step, want) in enumerate(zip(did, COOKED), start=1):
+        line = heard[number - 1] if number <= len(heard) else "(the watch said nothing)"
+        good = want in line and "stand-in" in line
+        ok = ok and good
+        say(f"  step {number}: {step}")
+        say(f"  [{'ok' if good else 'NOT OK'}]   {' '.join(line.split())}")
+    return 0 if ok else 1
+
+
+def invitation(name: str, port_here: int, dest: str = "ACCOUNT@ADDRESS") -> list[str]:
     """What a person and the arriving machine each need, with the port filled in."""
+    whose = ("with this machine's account and private address" if dest == "ACCOUNT@ADDRESS"
+             else "after one connection by hand to accept this machine's host key")
     return [
         f"{name} dials in to port {port_here} on this machine's loopback.",
         "",
@@ -342,8 +518,8 @@ def invitation(name: str, port_here: int) -> list[str]:
         f'  restrict,port-forwarding,permitlisten="127.0.0.1:{port_here}",'
         f'permitopen="127.0.0.1:{port_here}",command="exit"',
         "",
-        f"On {name}, in its qm clone, with this machine's account and private address:",
-        f"  uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as {port_here}",
+        f"On {name}, in its qm clone, {whose}:",
+        f"  uv run qm orchestrator --start --join {dest} --as {port_here}",
     ]
 
 
@@ -401,7 +577,38 @@ def main(argv: list[str] | None = None) -> int:
                         help="with --join: the port --expect gave this machine")
     parser.add_argument("--peers", type=Path, default=PEERS, metavar="PATH",
                         help="the file of expected machines (default ~/.qm/peers.json)")
+    parser.add_argument("--listen", metavar="ADDRESS/PREFIX",
+                        help="the private address machines dial in to; keep it, and print "
+                             "the plan a person runs")
+    parser.add_argument("--listener", type=Path, default=LISTENER, metavar="PATH",
+                        help="the file --listen keeps (default ~/.qm/listener.json)")
+    parser.add_argument("--cookbook", action="store_true",
+                        help="walk a machine arriving and leaving against a stand-in, offline")
     args = parser.parse_args(argv)
+    if args.cookbook:
+        print("A MACHINE THAT COMES AND GOES, AGAINST A STAND-IN")
+        print("=" * 64)
+        return cookbook()
+    if args.listen:
+        try:
+            at = listening_at(args.listen)
+            steps = plan(at)
+        except NotReady as why:
+            print(f"no plan: {why}", file=sys.stderr)
+            return 1
+        remember(args.listener, at, getpass.getuser())
+        print(f"Machines dial in to {at.ip}, kept in {args.listener}.")
+        print("None of these was run. Each is a person's, in an elevated shell, in order:")
+        for number, (what, lines) in enumerate(steps, start=1):
+            print(f"\n{number}. {what}.")
+            for line in lines:
+                print(f"   {line}")
+        return 0
+    try:
+        kept = remembered(args.listener)
+    except NotReady as why:
+        print(f"not read: {why}", file=sys.stderr)
+        return 1
     if bool(args.join) != (args.port_there is not None):
         parser.error("--join and --as are given together")
 
@@ -411,7 +618,9 @@ def main(argv: list[str] | None = None) -> int:
         except NotReady as why:
             print(f"not written: {why}", file=sys.stderr)
             return 1
-        print("\n".join(invitation(args.expect, given)))
+        dest = (f"{kept['account']}@{listening_at(kept['listen']).ip}" if kept
+                else "ACCOUNT@ADDRESS")
+        print("\n".join(invitation(args.expect, given, dest)))
         return 0
 
     url = f"http://127.0.0.1:{HARNESS.port}"
@@ -443,6 +652,11 @@ def main(argv: list[str] | None = None) -> int:
             pass
         return 0
     found = rows(url, HARNESS.port, dashboard.repo_of(HARNESS), args.peer)
+    if kept:
+        try:
+            found.append({"row": "listener", "ready": True, "verdict": listener_row(kept)})
+        except NotReady as why:
+            found.append({"row": "listener", "ready": False, "verdict": str(why)})
     print("THIS MACHINE, AS AN ORCHESTRATOR")
     print("=" * 64)
     for line in render(found):

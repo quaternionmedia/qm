@@ -1,6 +1,6 @@
 # Handoff — a machine that orchestrates sessions, agents and other machines
 
-**Stamped 2026-12-07.** `qm` `main` at `4592369`; `qmcp` `main` at `cefa0ac`;
+**Stamped 2026-12-07.** `qm` `main` at `fb36b09`; `qmcp` `main` at `cefa0ac`;
 `hearth` `main` at `203b49d`. Every reading here was true at those commits, on
 the day and the machine it was taken on, and nowhere else. Re-derive each
 before acting on it: `uv run qm orchestrator` re-derives §1 in one command.
@@ -89,8 +89,12 @@ on carries this. A person's.
 
 ### Once, on the orchestrating machine
 
-Each of these changes who can reach the machine, so a person runs each. A
-session states the step and what it exposes, and waits.
+`uv run qm orchestrator --listen ADDRESS/PREFIX` keeps the address and prints
+the lines for all three, and runs none. Each changes who can reach the
+machine, so a person runs each. Afterwards the report's `listener` row says
+whether a server answers on that address and on no other.
+`docs/journeys/machines-that-come-and-go.md` is the recipes, one command
+each, and `--cookbook` walks them against a stand-in.
 
 1. **A secure shell server**, listening on the machine's address on that
    network and on no other.
@@ -158,7 +162,8 @@ Read these before step 1, and re-derive each.
 ## 4. Not established
 
 - **No machine has dialled in.** `--join` has been run against no server,
-  and the options `--expect` prints have been read by no server. `--watch`
+  and the options `--expect` prints and the lines `--listen` prints have
+  been read by no server. `--watch`
   and the list of expected machines have been run against stand-ins and
   against this machine's own harness. `--peer` has been run against a name
   the client did not know and a stand-in client.

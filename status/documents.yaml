@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-08T00:14:21Z'
+generated_at: '2026-12-08T01:34:10Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -123,13 +123,13 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 331
+  documents: 332
   by_state:
     dated: 2
     draft: 3
     generated: 57
     proposed: 46
-    standing: 94
+    standing: 95
     transient: 28
     unreviewed: 101
   disagreements: 0
@@ -316,6 +316,15 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/journeys/index.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/journeys/machines-that-come-and-go.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null

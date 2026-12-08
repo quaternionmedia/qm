@@ -1,6 +1,6 @@
 # Handoff — a machine that is orchestrated
 
-**Stamped 2026-12-07.** `qm` `main` at `4592369`; `qmcp` `main` at `cefa0ac`.
+**Stamped 2026-12-07.** `qm` `main` at `fb36b09`; `qmcp` `main` at `cefa0ac`.
 Every reading here was true at those commits. No machine has been readied by
 this page: §5 says what that leaves unknown.
 
@@ -71,8 +71,9 @@ Then, each time the machine arrives, in the `qm` clone:
 uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as PORT
 ```
 
-It starts the harness if it is down and holds the connection until it is
-stopped or the connection ends, and says which. Stopping it is how a machine
+The orchestrating machine's `--expect` prints that line with all three
+filled in. It starts the harness if it is down and holds the connection
+until it is stopped or the connection ends, and says which. Stopping it is how a machine
 leaves. Nothing redials: a connection that ends is dialled again by running
 the command again.
 

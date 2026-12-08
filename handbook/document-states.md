@@ -1,6 +1,6 @@
 # Handbook — Document States
 
-**Generated `2026-12-08T00:14:21Z`.** Quotable for 168h. **Do not edit by hand.**
+**Generated `2026-12-08T01:34:10Z`.** Quotable for 168h. **Do not edit by hand.**
 
 ## Where this corpus stands
 
@@ -28,7 +28,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 
 *This layer does not say whether the milestone is met. It puts the claim and the measurements side by side; the judgement is a human's, and one of the five requirements cannot be measured at all.* milestone, target_version and requires are what a human stated in ci/workspace.yaml. Nothing here is derived from the repository.
 
-Every governed document in this corpus: **331**, unfiltered.
+Every governed document in this corpus: **332**, unfiltered.
 
 | | |
 |---|---|
@@ -63,7 +63,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [D] `draft` | 3 |
 | [-] `unreviewed` | 101 |
 | [G] `generated` | 57 |
-| [S] `standing` | 94 |
+| [S] `standing` | 95 |
 | [T] `transient` | 28 |
 | [H] `dated` | 2 |
 
@@ -289,6 +289,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [S] | `standing` | `docs/journeys/bring-your-set-up.md` | reference | — |
 | [S] | `standing` | `docs/journeys/clone-to-first-demo.md` | reference | — |
 | [S] | `standing` | `docs/journeys/index.md` | reference | — |
+| [S] | `standing` | `docs/journeys/machines-that-come-and-go.md` | reference | — |
 | [S] | `standing` | `docs/journeys/use-a-model-with-an-application.md` | reference | — |
 | [S] | `standing` | `docs/ref/addresses.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/demos.md` | reference | — |

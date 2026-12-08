@@ -201,7 +201,7 @@ def test_the_command_exits_non_zero_only_when_asked_to_check(monkeypatch, capsys
     monkeypatch.setattr(orchestrator, "rows", lambda *a, **k: [
         {"row": "harness", "ready": False, "verdict": "nothing answers"}])
 
-    nobody = ["--peers", str(tmp_path / "none.json")]
+    nobody = ["--peers", str(tmp_path / "none.json"), "--listener", str(tmp_path / "no.json")]
     assert orchestrator.main(nobody) == 0
     assert orchestrator.main([*nobody, "--check"]) == 1
     said = capsys.readouterr().out
@@ -310,13 +310,112 @@ def test_the_report_lists_expected_machines_without_counting_one_that_is_away(
     path = tmp_path / "peers.json"
     path.write_text('{"stage-left": 9}', encoding="utf-8")
 
-    assert orchestrator.main(["--peers", str(path), "--check"]) == 0
+    alone = ["--listener", str(tmp_path / "no.json"), "--peers", str(path)]
+    assert orchestrator.main([*alone, "--check"]) == 0
     said = capsys.readouterr().out
     assert "MACHINES EXPECTED TO DIAL IN\n  away  stage-left     port 9 here" in said
     assert "no peer was named" not in said
 
-    assert orchestrator.main(["--peers", str(path), "--expect", "stage-left"]) == 0
+    assert orchestrator.main([*alone, "--expect", "stage-left"]) == 0
     invited = capsys.readouterr().out
-    assert 'permitlisten="127.0.0.1:9"' in invited and "--as 9" in invited
+    assert 'permitlisten="127.0.0.1:9"' in invited
+    assert "--join ACCOUNT@ADDRESS --as 9" in invited
     with pytest.raises(SystemExit):
-        orchestrator.main(["--join", "conductor"])
+        orchestrator.main([*alone, "--join", "conductor"])
+
+
+AT = "10.9.8.7/24"
+
+
+def test_a_plan_confines_the_server_to_the_address_and_its_network():
+    """Mutation seen red: the prefix assumed -- an address given with no prefix
+    was planned as a network of one address, and its firewall rule passed
+    nobody."""
+    steps = orchestrator.plan(orchestrator.listening_at(AT), "win32")
+    lines = [line for _, each in steps for line in each]
+    said = "\n".join(lines)
+
+    assert "ListenAddress 10.9.8.7`n" in said and "PasswordAuthentication no" in said
+    assert "-LocalAddress 10.9.8.7 -RemoteAddress 10.9.8.0/24 " in said
+    written = next(i for i, line in enumerate(lines) if "Set-Content" in line)
+    started = next(i for i, line in enumerate(lines) if "Start-Service" in line)
+    assert written < started
+    with pytest.raises(NotReady, match="with its network's prefix"):
+        orchestrator.listening_at("10.9.8.7")
+    with pytest.raises(NotReady, match=r"no plan is written.*10\.9\.8\.7.*10\.9\.8\.0/24"):
+        orchestrator.plan(orchestrator.listening_at(AT), "linux")
+
+
+@pytest.mark.parametrize(("there", "loopback", "wanted"), [
+    (b"SSH-2.0-a server", None, None),
+    (None, None, "nothing answers at 10.9.8.7 port 22"),
+    (b"HTTP/1.1 400", None, "is not a secure shell server"),
+    (b"SSH-2.0-a server", b"SSH-2.0-a server", "listens on more than 10.9.8.7"),
+])
+def test_a_listener_is_ready_only_on_its_address_and_nowhere_else(there, loopback, wanted):
+    """Mutation seen red: loopback not asked -- a server listening on every
+    address was reported as confined to the private one."""
+    def greet(address, port):
+        assert port == 22
+        return {"10.9.8.7": there, "127.0.0.1": loopback}[address]
+
+    kept = {"listen": AT, "account": "somebody"}
+    if wanted is None:
+        assert orchestrator.listener_row(kept, greet=greet) == (
+            "a secure shell server answers at 10.9.8.7 and not on loopback")
+    else:
+        with pytest.raises(NotReady, match=wanted):
+            orchestrator.listener_row(kept, greet=greet)
+
+
+def test_the_cookbook_walks_a_machine_through_and_fails_on_a_line_it_did_not_call_for(
+        monkeypatch):
+    """Mutation seen red: the cookbook's lines not compared -- a watch that
+    said something else at every step was walked as passing."""
+    said: list[str] = []
+    assert orchestrator.cookbook(said.append) == 0
+    assert [line.split("]")[0].strip() for line in said[1::2]] == ["[ok"] * 4
+    assert "arrived stand-in" in said[3] and "left stand-in" in said[7]
+
+    monkeypatch.setattr(orchestrator, "changes", lambda before, now: ["nothing to see"])
+    said.clear()
+    assert orchestrator.cookbook(said.append) == 1
+    assert "[NOT OK]" in said[3]
+
+
+def test_listen_keeps_the_address_prints_the_plan_and_runs_none_of_it(
+        monkeypatch, capsys, tmp_path):
+    """Mutation seen red: a listener that does not answer left out of --check
+    -- a machine whose server was never installed was reported ready to be
+    dialled in to."""
+    def refuse(*args, **kwargs):
+        raise AssertionError(f"a command was run: {args}")
+
+    for name in ("run", "call", "Popen"):
+        monkeypatch.setattr(orchestrator.subprocess, name, refuse)
+    monkeypatch.setattr(orchestrator.sys, "platform", "win32")
+    monkeypatch.setattr(orchestrator, "plan",
+                        lambda at, platform="win32", _plan=orchestrator.plan: _plan(at, "win32"))
+    kept = tmp_path / "deep" / "listener.json"
+
+    assert orchestrator.main(["--listener", str(kept), "--listen", AT]) == 0
+    printed = capsys.readouterr().out
+    assert "None of these was run." in printed and "ListenAddress 10.9.8.7" in printed
+    assert orchestrator.remembered(kept)["listen"] == AT
+
+    monkeypatch.setattr(orchestrator, "rows", lambda *a, **k: [
+        {"row": "harness", "ready": True, "verdict": "answers"}])
+    monkeypatch.setattr(orchestrator, "greeting", lambda address, port: None)
+    monkeypatch.setattr(orchestrator, "listener_row",
+                        lambda kept, _row=orchestrator.listener_row: _row(
+                            kept, greet=orchestrator.greeting))
+    here = ["--listener", str(kept), "--peers", str(tmp_path / "peers.json")]
+    assert orchestrator.main([*here, "--check"]) == 1
+    assert "not ready  listener       nothing answers at 10.9.8.7 port 22" in capsys.readouterr().out
+
+    assert orchestrator.main([*here, "--expect", "stage-left"]) == 0
+    assert "@10.9.8.7 --as " in capsys.readouterr().out
+
+    kept.write_text('{"listen": "10.9.8.7"}', encoding="utf-8")
+    assert orchestrator.main(here) == 1
+    assert orchestrator.main(["--listener", str(kept), "--listen", "10.9.8.7"]) == 1
