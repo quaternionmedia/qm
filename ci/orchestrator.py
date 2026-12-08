@@ -11,6 +11,8 @@
     uv run qm orchestrator --listen ADDRESS/PREFIX # say where machines dial in, and print the plan
     uv run qm orchestrator --cookbook       # walk a machine arriving and leaving, offline
     uv run qm orchestrator --requirements   # check the versioned requirements and tally them
+    uv run qm orchestrator --window NAME    # open a web window on an expected machine's harness
+    uv run qm orchestrator --close NAME     # stop that window
 
 It prints one row for each thing an orchestrating machine needs, `ready` or
 `not ready` with what it would take:
@@ -74,6 +76,15 @@ kind calls for, that a name a `stated` one cites is in the file it cites, and
 that the set matches its seal; then it prints the tally by role, by kind, by
 whose each is and by what checks it. It exits non-zero on any finding.
 
+`--window NAME` starts the web front end on a port the machine picks, reading
+the harness of the expected machine NAME through its port here, and prints
+where to look. The window on this machine's own harness is `qm dashboard
+--start web`; this is one more beside it for each machine watched, so each
+harness's interactions are read in a window of their own and never mixed.
+`--from PATH` runs the front end from another checkout. `--close NAME` stops
+it, by the pid recorded when it started. A window started for a machine that
+is away says the harness does not answer, and reads it once it does.
+
 Every interaction is also written as one line of JSON to the event log
 (`~/.qm/orchestrator-events.jsonl`, or `--events PATH`): a machine expected,
 an address kept, a report, each machine a watch finds here or away, each
@@ -92,11 +103,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import datetime
 import getpass
 import hashlib
 import ipaddress
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -661,6 +674,30 @@ def cookbook(say: Callable[[str], None] = print, tell: Callable[..., None] = sil
     return 0 if ok else 1
 
 
+def window(name: str, port_here: int, checkout: Path, *,
+           pick: Callable[[], int] = free_port,
+           start: Callable[..., tuple[bool, str]] = dashboard.start) -> tuple[bool, str, int]:
+    """Start a web front end that reads the harness behind `port_here`, on a
+    port of its own. Returns whether it answers, what the start said, and its
+    port. The harness's address reaches the front end through its environment
+    and is put back here whatever the start does."""
+    web = dashboard.BY_NAME["web"]
+    port = pick()
+    one = dataclasses.replace(
+        web, name=f"web-{name}", port=port,
+        command=tuple(str(port) if part == str(web.port) else part for part in web.command))
+    kept = os.environ.get("QMCP_URL")
+    os.environ["QMCP_URL"] = f"http://127.0.0.1:{port_here}"
+    try:
+        ok, said = start(one, checkout)
+    finally:
+        if kept is None:
+            os.environ.pop("QMCP_URL", None)
+        else:
+            os.environ["QMCP_URL"] = kept
+    return ok, said, port
+
+
 def invitation(name: str, port_here: int, dest: str = "ACCOUNT@ADDRESS") -> list[str]:
     """What a person and the arriving machine each need, with the port filled in."""
     whose = ("with this machine's account and private address" if dest == "ACCOUNT@ADDRESS"
@@ -736,6 +773,12 @@ def main(argv: list[str] | None = None) -> int:
                              "the plan a person runs")
     parser.add_argument("--listener", type=Path, default=LISTENER, metavar="PATH",
                         help="the file --listen keeps (default ~/.qm/listener.json)")
+    parser.add_argument("--window", metavar="NAME",
+                        help="start a web window reading an expected machine's harness")
+    parser.add_argument("--close", metavar="NAME", help="stop the window --window started")
+    parser.add_argument("--from", dest="checkout", type=Path, metavar="PATH",
+                        help="with --window: the front end's checkout, in place of the clone "
+                             "beside this one")
     parser.add_argument("--requirements", action="store_true",
                         help="check ci/orchestration.yaml and print its tally")
     parser.add_argument("--events", type=Path, default=EVENTS, metavar="PATH",
@@ -768,6 +811,39 @@ def main(argv: list[str] | None = None) -> int:
         print("A MACHINE THAT COMES AND GOES, AGAINST A STAND-IN")
         print("=" * 64)
         return cookbook(tell=events("cookbook"))
+    if args.close:
+        ok, said = dashboard.stop(f"web-{args.close}")
+        print(f"web-{args.close}: {said}")
+        events("window")("closed" if ok else "not-closed", args.close, said=said)
+        return 0 if ok else 1
+    if args.window:
+        try:
+            known = expected(args.peers)
+        except NotReady as why:
+            print(f"not opened: {why}", file=sys.stderr)
+            return 1
+        if args.window not in known:
+            print(f"not opened: {args.window} is not an expected machine; "
+                  f"`--expect {args.window}` gives it a port here", file=sys.stderr)
+            return 1
+        checkout = args.checkout or dashboard.repo_of(dashboard.BY_NAME["web"])
+        if checkout is None or not (checkout / "pyproject.toml").is_file():
+            print("not opened: the web front end's clone is not beside this one; "
+                  "`--from PATH` names a checkout", file=sys.stderr)
+            return 1
+        ok, said, port = window(args.window, known[args.window], checkout.resolve())
+        print(f"web-{args.window}: {said}")
+        events("window")("opened" if ok else "not-opened", args.window, port=port,
+                         port_here=known[args.window])
+        if not ok:
+            return 1
+        print(f"\n  http://127.0.0.1:{port}/app reads {args.window}'s harness, through port "
+              f"{known[args.window]} here.")
+        print("  Its Estate panel says which harness answers. Where the checkout carries the "
+              "Interactions\n  panel, that panel lists each instruction, question and answer, "
+              "and reads again every few seconds.")
+        print(f"  Stop it with `uv run qm orchestrator --close {args.window}`.")
+        return 0
     if args.listen:
         try:
             at = listening_at(args.listen)
