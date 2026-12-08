@@ -83,7 +83,10 @@ where to look. The window on this machine's own harness is `qm dashboard
 harness's interactions are read in a window of their own and never mixed.
 `--from PATH` runs the front end from another checkout. `--close NAME` stops
 it, by the pid recorded when it started. A window started for a machine that
-is away says the harness does not answer, and reads it once it does.
+is away says the harness does not answer, and reads it once it does. The
+window is also handed the event log this command writes, `--events` or the
+default, so a front end that reads it shows that machine expected, arriving
+and leaving beside its harness's rows.
 
 Every interaction is also written as one line of JSON to the event log
 (`~/.qm/orchestrator-events.jsonl`, or `--events PATH`): a machine expected,
@@ -674,27 +677,37 @@ def cookbook(say: Callable[[str], None] = print, tell: Callable[..., None] = sil
     return 0 if ok else 1
 
 
-def window(name: str, port_here: int, checkout: Path, *,
+HARNESS_ENV, EVENTS_ENV = "QMCP_URL", "QM_ORCHESTRATOR_EVENTS"
+"""What the web front end reads its harness's address and the event log's
+path from."""
+
+
+def window(name: str, port_here: int, checkout: Path, *, log: Path | None = None,
            pick: Callable[[], int] = free_port,
            start: Callable[..., tuple[bool, str]] = dashboard.start) -> tuple[bool, str, int]:
     """Start a web front end that reads the harness behind `port_here`, on a
     port of its own. Returns whether it answers, what the start said, and its
-    port. The harness's address reaches the front end through its environment
-    and is put back here whatever the start does."""
+    port. The harness's address, and the event log's path when `log` names
+    one, reach the front end through its environment and are put back here
+    whatever the start does."""
     web = dashboard.BY_NAME["web"]
     port = pick()
     one = dataclasses.replace(
         web, name=f"web-{name}", port=port,
         command=tuple(str(port) if part == str(web.port) else part for part in web.command))
-    kept = os.environ.get("QMCP_URL")
-    os.environ["QMCP_URL"] = f"http://127.0.0.1:{port_here}"
+    handed = {HARNESS_ENV: f"http://127.0.0.1:{port_here}"}
+    if log is not None:
+        handed[EVENTS_ENV] = str(log)
+    kept = {key: os.environ.get(key) for key in handed}
+    os.environ.update(handed)
     try:
         ok, said = start(one, checkout)
     finally:
-        if kept is None:
-            os.environ.pop("QMCP_URL", None)
-        else:
-            os.environ["QMCP_URL"] = kept
+        for key, value in kept.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     return ok, said, port
 
 
@@ -831,7 +844,8 @@ def main(argv: list[str] | None = None) -> int:
             print("not opened: the web front end's clone is not beside this one; "
                   "`--from PATH` names a checkout", file=sys.stderr)
             return 1
-        ok, said, port = window(args.window, known[args.window], checkout.resolve())
+        ok, said, port = window(args.window, known[args.window], checkout.resolve(),
+                                log=args.events.resolve())
         print(f"web-{args.window}: {said}")
         events("window")("opened" if ok else "not-opened", args.window, port=port,
                          port_here=known[args.window])
@@ -841,7 +855,8 @@ def main(argv: list[str] | None = None) -> int:
               f"{known[args.window]} here.")
         print("  Its Estate panel says which harness answers. Where the checkout carries the "
               "Interactions\n  panel, that panel lists each instruction, question and answer, "
-              "and reads again every few seconds.")
+              "and reads again every few seconds.\n  Where it reads the event log, the panel "
+              f"and its graph show {args.window} expected, arriving and leaving.")
         print(f"  Stop it with `uv run qm orchestrator --close {args.window}`.")
         return 0
     if args.listen:
