@@ -37,6 +37,8 @@ codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
 codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace`,
 codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa`,
 codecartographer#192 at `a5b3973` and codecartographer#193 at `42ba926`.
+Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
+`feat/sharing-the-family` `252f1ac`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -505,9 +507,11 @@ each pull request into it is behind its base until brought level.
   merged branch is deleted, marked ready, and merged by a person. Two sibling worktrees of
   codecartographer, `lean-reader` and `edges-follow`, hold the two branches;
   each goes when its pull request lands.
-- **alfred#169, the shared family** (2026-11-25), is ready on `feat/who-spoke`
-  beside alfred#157 to alfred#167, and merges after alfred#156 in the stack's
-  order, once alfred's `main` takes approved merges. It rebuilds alfred#168,
+- **alfred#169, the shared family** (2026-12-08), is ready on `feat/labeller`
+  at the top of one line: the pull requests stacked on `feat/who-spoke`,
+  alfred#157 up, are each based on the one before, each branch carrying its
+  base by a merge, and alfred#169 merges last in the stack's order, once
+  alfred's `main` takes approved merges. It rebuilds alfred#168,
   closed, whose `feat/family-share` branch differs from it only in one commit's
   author and can be deleted once alfred#169 lands. Done is alfred#169 merged.
   What it leaves, each its own piece of work:
