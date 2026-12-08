@@ -1,6 +1,6 @@
 # Handoff — a machine that is orchestrated
 
-**Stamped 2026-12-07.** `qm` `main` at `fb36b09`; `qmcp` `main` at `cefa0ac`.
+**Stamped 2026-12-07.** `qm` `main` at `75aee4d`; `qmcp` `main` at `cefa0ac`.
 Every reading here was true at those commits. No machine has been readied by
 this page: §5 says what that leaves unknown.
 

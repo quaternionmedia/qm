@@ -10,6 +10,7 @@
     uv run qm orchestrator --join DEST --as PORT   # on that machine: dial in, until stopped
     uv run qm orchestrator --listen ADDRESS/PREFIX # say where machines dial in, and print the plan
     uv run qm orchestrator --cookbook       # walk a machine arriving and leaving, offline
+    uv run qm orchestrator --requirements   # check the versioned requirements and tally them
 
 It prints one row for each thing an orchestrating machine needs, `ready` or
 `not ready` with what it would take:
@@ -67,6 +68,22 @@ and leaving, against a stand-in harness on this machine's loopback and a file
 of expected machines made for the run. It dials nothing, needs no server, and
 checks each line the watch prints.
 
+`--requirements` reads `ci/orchestration.yaml`, the requirements this command
+holds, written down under one version. It checks that each rests on what its
+kind calls for, that a name a `stated` one cites is in the file it cites, and
+that the set matches its seal; then it prints the tally by role, by kind, by
+whose each is and by what checks it. It exits non-zero on any finding.
+
+Every interaction is also written as one line of JSON to the event log
+(`~/.qm/orchestrator-events.jsonl`, or `--events PATH`): a machine expected,
+an address kept, a report, each machine a watch finds here or away, each
+arrival, departure and restart, a join and its end, and each step of the
+cookbook. A line carries the time, the requirements' version, which option
+wrote it, the kind of event, the machine where there is one, and the detail.
+The log is appended to and never read by this command; a window that shows
+the interactions reads it. A log that cannot be written is said once on
+standard error and stops nothing.
+
 Local and advisory. It reads this machine and the peers named, so it says
 different things on two machines.
 """
@@ -77,6 +94,7 @@ import argparse
 import contextlib
 import datetime
 import getpass
+import hashlib
 import ipaddress
 import json
 import shutil
@@ -101,6 +119,11 @@ HARNESS = next(s for s in dashboard.SURFACES if s.name == "harness")
 ASK_SECONDS = 10.0
 CONNECTS_WITHIN = 20.0  # seconds a forwarded connection has to carry an answer
 PEERS = Path.home() / ".qm" / "peers.json"
+EVENTS = Path.home() / ".qm" / "orchestrator-events.jsonl"
+REQUIREMENTS = Path(__file__).resolve().parent / "orchestration.yaml"
+KINDS = {"stated": ("path", "name"), "derived": ("from",),
+         "measured": ("command", "commit", "machine"), "unknown": ("measurement",)}
+"""What each kind of requirement carries."""
 LISTENER = Path.home() / ".qm" / "listener.json"
 SSH_PORT = 22
 ANSWERS_WITHIN = 3.0  # seconds a machine that dialled in has to answer one question
@@ -110,6 +133,122 @@ ENDED = ("refused", "unanswered", "done", "failed")
 
 class NotReady(Exception):
     """A row is not ready; the message is what it would take."""
+
+
+def requirements(path: Path = REQUIREMENTS) -> dict:
+    import yaml
+
+    said = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(said, dict) or not isinstance(said.get("requirements"), list):
+        raise NotReady(f"{path} holds no list of requirements")
+    return said
+
+
+def version(path: Path = REQUIREMENTS) -> str:
+    """The version the requirements carry, or `unknown` when they cannot be read."""
+    try:
+        return str(requirements(path).get("version", "unknown"))
+    except (OSError, ValueError, NotReady):
+        return "unknown"
+
+
+def seal(said: dict) -> str:
+    """A digest of the requirements themselves, apart from the version and seal."""
+    body = json.dumps(said["requirements"], sort_keys=True, ensure_ascii=True)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
+
+
+def findings(said: dict, root: Path, siblings: Callable[[str], Path | None]) -> list[str]:
+    """What is wrong with a set of requirements. Empty when nothing is."""
+    found, seen = [], set()
+    roles = set(said.get("roles") or {})
+    for each in said["requirements"]:
+        name = each.get("id", "(no id)")
+        if name in seen:
+            found.append(f"{name}: the id is used twice")
+        seen.add(name)
+        for key in ("needs", "whose", "checked_by"):
+            if not each.get(key):
+                found.append(f"{name}: says no `{key}`")
+        if not each.get("roles") or not set(each["roles"]) <= roles:
+            found.append(f"{name}: names a role the file does not define")
+        if each.get("whose") not in ("person", "session"):
+            found.append(f"{name}: is neither a person's nor a session's")
+        kind, carries = each.get("kind"), each.get("carries") or {}
+        if kind not in KINDS:
+            found.append(f"{name}: has no kind; an empty one is `unknown`, with its measurement")
+            continue
+        missing = [key for key in KINDS[kind] if not carries.get(key)]
+        if missing:
+            found.append(f"{name}: is `{kind}` and carries no {', '.join(missing)}")
+        elif kind == "stated":
+            base = siblings(carries["repo"]) if carries.get("repo") else root
+            if base is None:
+                continue
+            cited = base / carries["path"]
+            if not cited.is_file():
+                found.append(f"{name}: cites {carries['path']}, which is not there")
+            elif carries["name"] not in cited.read_text(encoding="utf-8", errors="replace"):
+                found.append(f"{name}: cites `{carries['name']}`, which {carries['path']} "
+                             "does not hold")
+    if said.get("seal") != seal(said):
+        found.append(f"the requirements do not match their seal: under a new version they "
+                     f"carry `seal: {seal(said)}`")
+    return found
+
+
+def tally(said: dict) -> list[str]:
+    """The requirements counted by role, kind, whose and what checks each."""
+    each = said["requirements"]
+
+    def count(of: Callable[[dict], list[str]]) -> str:
+        counted: dict[str, int] = {}
+        for one in each:
+            for key in of(one):
+                counted[key] = counted.get(key, 0) + 1
+        return ", ".join(f"{key} {n}" for key, n in sorted(counted.items()))
+
+    unchecked = [one["id"] for one in each if one.get("checked_by") == "nothing"]
+    unknown = [one["id"] for one in each if one.get("kind") == "unknown"]
+    return [
+        f"  requirements  {len(each)}, under version {said.get('version')}",
+        f"  by role       {count(lambda one: one.get('roles') or [])}",
+        f"  by kind       {count(lambda one: [one.get('kind') or 'none'])}",
+        f"  whose         {count(lambda one: [one.get('whose') or 'nobody'])}",
+        f"  checked by    {count(lambda one: [one.get('checked_by') or 'nothing'])}",
+        "",
+        "  Nothing checks: " + ", ".join(unchecked),
+        "",
+        "  Unknown, each with the measurement that would establish it:",
+        *[f"    {one['id']}: {one['carries'].get('measurement', '(none written)')}"
+          for one in each if one["id"] in unknown],
+    ]
+
+
+class Events:
+    """The log of interactions, appended to one line at a time."""
+
+    def __init__(self, path: Path | None, by: str, of: str) -> None:
+        self.path, self.by, self.of, self.said = path, by, of, False
+
+    def __call__(self, kind: str, machine: str | None = None, **detail: Any) -> None:
+        if self.path is None:
+            return
+        line = {"at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                "version": self.of, "by": self.by, "kind": kind, "machine": machine,
+                "detail": detail}
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a", encoding="utf-8") as log:
+                log.write(json.dumps(line, sort_keys=True) + "\n")
+        except OSError as why:
+            if not self.said:
+                print(f"the event log is not written: {why}", file=sys.stderr)
+            self.said = True
+
+
+def silent(kind: str, machine: str | None = None, **detail: Any) -> None:
+    """An event nobody is told."""
 
 
 def fetch(url: str, timeout: float = ASK_SECONDS) -> Any:
@@ -300,15 +439,20 @@ def present(known: dict[str, int], port: int, *,
     return {name: started for name, started in found.items() if started is not None}
 
 
-def changes(before: dict[str, str], now: dict[str, str]) -> list[str]:
-    """One line for each machine that arrived, left, or answers with a harness
-    started at another time."""
-    said = [f"arrived    {name}, its harness started {now[name]}"
-            for name in sorted(now.keys() - before.keys())]
-    said += [f"left       {name}" for name in sorted(before.keys() - now.keys())]
-    said += [f"restarted  {name}, its harness started {now[name]}"
+def changed(before: dict[str, str], now: dict[str, str]) -> list[tuple[str, str, str | None]]:
+    """Each machine that arrived, left, or answers with a harness started at
+    another time: what happened, its name, and the start time it now says."""
+    said = [("arrived", name, now[name]) for name in sorted(now.keys() - before.keys())]
+    said += [("left", name, None) for name in sorted(before.keys() - now.keys())]
+    said += [("restarted", name, now[name])
              for name in sorted(now.keys() & before.keys()) if now[name] != before[name]]
     return said
+
+
+def changes(before: dict[str, str], now: dict[str, str]) -> list[str]:
+    """One line for each of those."""
+    return [f"{what:10} {name}" + (f", its harness started {started}" if started else "")
+            for what, name, started in changed(before, now)]
 
 
 def standing(known: dict[str, int], now: dict[str, str]) -> list[str]:
@@ -319,10 +463,11 @@ def standing(known: dict[str, int], now: dict[str, str]) -> list[str]:
 
 def watch(path: Path, port: int, every: float, *, passes: int | None = None,
           sleep: Callable[[float], None] = time.sleep, say: Callable[[str], None] = print,
-          ask: Callable[[int, int], str | None] = here) -> None:
+          ask: Callable[[int, int], str | None] = here,
+          tell: Callable[..., None] = silent) -> None:
     """Ask every expected machine each `every` seconds, and say what changed.
     The file is read on every pass, so a machine expected while this runs is
-    asked from the next one."""
+    asked from the next one. `tell` is told each thing said, as an event."""
     before: dict[str, str] | None = None
     done = 0
     while passes is None or done < passes:
@@ -335,10 +480,15 @@ def watch(path: Path, port: int, every: float, *, passes: int | None = None,
         if before is None:
             for line in standing(known, now) or ["  no machine is expected: `--expect NAME`"]:
                 say(line)
+            for name in sorted(known):
+                tell("here" if name in now else "away", name, port_here=known[name],
+                     started_at=now.get(name))
         else:
             stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
             for line in changes(before, now):
                 say(f"{stamp}  {line}")
+            for what, name, started in changed(before, now):
+                tell(what, name, started_at=started)
         before, done = now, done + 1
         if passes is None or done < passes:
             sleep(every)
@@ -477,7 +627,7 @@ def stand_in(port_here: int, port: int, said: dict) -> Iterator[None]:
 COOKED = ("away", "arrived", "restarted", "left")
 
 
-def cookbook(say: Callable[[str], None] = print) -> int:
+def cookbook(say: Callable[[str], None] = print, tell: Callable[..., None] = silent) -> int:
     """Walk one machine through being expected, arriving, restarting its
     harness and leaving, and check what the watch says at each. Returns 0 when
     every line was the one the step calls for."""
@@ -488,6 +638,7 @@ def cookbook(say: Callable[[str], None] = print) -> int:
     with tempfile.TemporaryDirectory() as made, contextlib.ExitStack() as held:
         path = Path(made) / "peers.json"
         port_here = expect("stand-in", path)
+        tell("expected", "stand-in", port_here=port_here, stand_in=True)
         said: dict = {"started_at": "the first start"}
         heard: list[str] = []
         steps = iter([
@@ -496,7 +647,9 @@ def cookbook(say: Callable[[str], None] = print) -> int:
             held.close,
         ])
         watch(path, HARNESS.port, 0, passes=len(COOKED), sleep=lambda _: next(steps)(),
-              say=heard.append)
+              say=heard.append,
+              tell=lambda kind, machine=None, **detail: tell(kind, machine, stand_in=True,
+                                                             **detail))
     ok = len(heard) == len(COOKED)
     for number, (step, want) in enumerate(zip(did, COOKED), start=1):
         line = heard[number - 1] if number <= len(heard) else "(the watch said nothing)"
@@ -504,6 +657,7 @@ def cookbook(say: Callable[[str], None] = print) -> int:
         ok = ok and good
         say(f"  step {number}: {step}")
         say(f"  [{'ok' if good else 'NOT OK'}]   {' '.join(line.split())}")
+    tell("walked", "stand-in", ok=ok, stand_in=True)
     return 0 if ok else 1
 
 
@@ -582,13 +736,38 @@ def main(argv: list[str] | None = None) -> int:
                              "the plan a person runs")
     parser.add_argument("--listener", type=Path, default=LISTENER, metavar="PATH",
                         help="the file --listen keeps (default ~/.qm/listener.json)")
+    parser.add_argument("--requirements", action="store_true",
+                        help="check ci/orchestration.yaml and print its tally")
+    parser.add_argument("--events", type=Path, default=EVENTS, metavar="PATH",
+                        help="the log each interaction is appended to "
+                             "(default ~/.qm/orchestrator-events.jsonl)")
     parser.add_argument("--cookbook", action="store_true",
                         help="walk a machine arriving and leaving against a stand-in, offline")
     args = parser.parse_args(argv)
+    if args.requirements:
+        try:
+            said = requirements()
+        except (OSError, ValueError, NotReady) as why:
+            print(f"not read: {why}", file=sys.stderr)
+            return 1
+        wrong = findings(said, REQUIREMENTS.parent.parent,
+                         lambda repo: next((base / repo for base in (
+                             dashboard.SIBLINGS, dashboard.SIBLINGS.parent)
+                             if (base / repo / "pyproject.toml").is_file()), None))
+        print("WHAT ORCHESTRATION NEEDS")
+        print("=" * 64)
+        print("\n".join(tally(said)))
+        for line in wrong:
+            print(f"  FINDING  {line}")
+        return 1 if wrong else 0
+
+    def events(by: str) -> Events:
+        return Events(args.events, by, version())
+
     if args.cookbook:
         print("A MACHINE THAT COMES AND GOES, AGAINST A STAND-IN")
         print("=" * 64)
-        return cookbook()
+        return cookbook(tell=events("cookbook"))
     if args.listen:
         try:
             at = listening_at(args.listen)
@@ -597,6 +776,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"no plan: {why}", file=sys.stderr)
             return 1
         remember(args.listener, at, getpass.getuser())
+        events("listen")("listening", None, address=str(at.ip), network=str(at.network))
         print(f"Machines dial in to {at.ip}, kept in {args.listener}.")
         print("None of these was run. Each is a person's, in an elevated shell, in order:")
         for number, (what, lines) in enumerate(steps, start=1):
@@ -618,6 +798,7 @@ def main(argv: list[str] | None = None) -> int:
         except NotReady as why:
             print(f"not written: {why}", file=sys.stderr)
             return 1
+        events("expect")("expected", args.expect, port_here=given)
         dest = (f"{kept['account']}@{listening_at(kept['listen']).ip}" if kept
                 else "ACCOUNT@ADDRESS")
         print("\n".join(invitation(args.expect, given, dest)))
@@ -633,21 +814,26 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"Dialling in to {args.join}; this machine's harness is port {args.port_there} "
               "there until this is stopped.")
+        tell = events("join")
+        tell("joining", None, port_there=args.port_there)
         try:
             ended = join(args.join, args.port_there, HARNESS.port)
         except NotReady as why:
             print(f"not joined: {why}", file=sys.stderr)
+            tell("not-joined", None, why=str(why))
             return 1
         except KeyboardInterrupt:
             print("Left.")
+            tell("left-by-hand", None)
             return 0
         print(f"The connection ended ({ended}).")
+        tell("connection-ended", None, status=ended)
         return ended
     if args.watch:
         print("MACHINES EXPECTED TO DIAL IN")
         print("=" * 64)
         try:
-            watch(args.peers, HARNESS.port, args.every)
+            watch(args.peers, HARNESS.port, args.every, tell=events("watch"))
         except KeyboardInterrupt:
             pass
         return 0
@@ -657,6 +843,10 @@ def main(argv: list[str] | None = None) -> int:
             found.append({"row": "listener", "ready": True, "verdict": listener_row(kept)})
         except NotReady as why:
             found.append({"row": "listener", "ready": False, "verdict": str(why)})
+    tell = events("report")
+    for row in found:
+        tell("ready" if row["ready"] else "not-ready", None, row=row["row"],
+             verdict=row["verdict"])
     print("THIS MACHINE, AS AN ORCHESTRATOR")
     print("=" * 64)
     for line in render(found):

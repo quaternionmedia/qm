@@ -27,6 +27,13 @@ import orchestrator  # noqa: E402
 from orchestrator import NotReady  # noqa: E402
 
 PORT = 3141
+
+
+@pytest.fixture(autouse=True)
+def a_log_of_its_own(monkeypatch, tmp_path):
+    """No test writes the machine's own event log."""
+    monkeypatch.setattr(orchestrator, "EVENTS", tmp_path / "events.jsonl")
+    return tmp_path / "events.jsonl"
 ANSWERS = {
     "/health": {"status": "healthy", "port": PORT, "started_at": "2026-12-07T20:00:00+00:00"},
     "/v1/tools": {"tools": [{"name": "family_identity", "reads_only": True},
@@ -419,3 +426,97 @@ def test_listen_keeps_the_address_prints_the_plan_and_runs_none_of_it(
     kept.write_text('{"listen": "10.9.8.7"}', encoding="utf-8")
     assert orchestrator.main(here) == 1
     assert orchestrator.main(["--listener", str(kept), "--listen", "10.9.8.7"]) == 1
+
+
+def tampered(change):
+    said = orchestrator.requirements()
+    change(said)
+    return orchestrator.findings(said, CI_DIR.parent, lambda repo: None)
+
+
+def test_the_committed_requirements_rest_on_what_their_kinds_call_for():
+    """Mutations seen red: the seal not compared -- a requirement reworded
+    under the same version passed; a cited name not looked for -- a
+    requirement citing a function that had gone passed; what a kind carries
+    not asked for -- an unknown with no measurement passed."""
+    said = orchestrator.requirements()
+    assert orchestrator.findings(said, CI_DIR.parent, lambda repo: None) == []
+    assert said["version"] == orchestrator.version()
+
+    def reword(said):
+        said["requirements"][0]["needs"] += " and more"
+
+    def cite_nothing(said):
+        said["requirements"][0]["carries"]["name"] = "def a_function_that_is_not_there"
+        said["seal"] = orchestrator.seal(said)
+
+    def carry_nothing(said):
+        one = next(each for each in said["requirements"] if each["kind"] == "unknown")
+        one["carries"] = {}
+        said["seal"] = orchestrator.seal(said)
+
+    def no_kind(said):
+        said["requirements"][0]["kind"] = ""
+        said["seal"] = orchestrator.seal(said)
+
+    assert "do not match their seal" in tampered(reword)[0]
+    assert "does not hold" in tampered(cite_nothing)[0]
+    assert "carries no measurement" in tampered(carry_nothing)[0]
+    assert "an empty one is `unknown`" in tampered(no_kind)[0]
+
+
+def test_the_tally_counts_each_requirement_once_for_each_role_it_names():
+    said = {"version": "9.9.9", "requirements": [
+        {"id": "a", "roles": ["x", "y"], "kind": "stated", "whose": "person",
+         "checked_by": "nothing", "carries": {}},
+        {"id": "b", "roles": ["x"], "kind": "unknown", "whose": "session",
+         "checked_by": "harness", "carries": {"measurement": "run it"}}]}
+
+    lines = orchestrator.tally(said)
+
+    assert lines[0] == "  requirements  2, under version 9.9.9"
+    assert lines[1] == "  by role       x 2, y 1"
+    assert lines[2] == "  by kind       stated 1, unknown 1"
+    assert "  Nothing checks: a" in lines and "    b: run it" in lines
+
+
+def test_each_interaction_is_one_line_of_the_log_under_the_requirements_version(
+        monkeypatch, capsys, tmp_path, a_log_of_its_own):
+    """Mutation seen red: a restart not told -- the log held a machine's
+    arrival and departure and never that its harness had been started again."""
+    monkeypatch.setattr(orchestrator, "rows", lambda *a, **k: [
+        {"row": "harness", "ready": False, "verdict": "nothing answers"}])
+    here = ["--listener", str(tmp_path / "no.json"), "--peers", str(tmp_path / "peers.json")]
+    assert orchestrator.main(here) == 0
+    assert orchestrator.main([*here, "--expect", "stage-left"]) == 0
+    assert orchestrator.main([*here, "--cookbook"]) == 0
+    capsys.readouterr()
+
+    lines = [json.loads(line) for line in a_log_of_its_own.read_text("utf-8").splitlines()]
+
+    assert {line["version"] for line in lines} == {orchestrator.version()}
+    assert [(line["by"], line["kind"], line["machine"]) for line in lines] == [
+        ("report", "not-ready", None),
+        ("expect", "expected", "stage-left"),
+        ("cookbook", "expected", "stand-in"),
+        ("cookbook", "away", "stand-in"),
+        ("cookbook", "arrived", "stand-in"),
+        ("cookbook", "restarted", "stand-in"),
+        ("cookbook", "left", "stand-in"),
+        ("cookbook", "walked", "stand-in"),
+    ]
+    assert lines[0]["detail"] == {"row": "harness", "verdict": "nothing answers"}
+    assert all(line["detail"]["stand_in"] for line in lines[2:])
+
+
+def test_a_log_that_cannot_be_written_stops_nothing(monkeypatch, capsys, tmp_path):
+    held = tmp_path / "a-file"
+    held.write_text("", encoding="utf-8")
+    tell = orchestrator.Events(held / "under-a-file" / "events.jsonl", "watch", "0.0.0")
+
+    tell("arrived", "stage-left")
+    tell("left", "stage-left")
+
+    assert capsys.readouterr().err.count("the event log is not written") == 1
+    assert orchestrator.main(["--requirements"]) == 0
+    assert "under version" in capsys.readouterr().out
