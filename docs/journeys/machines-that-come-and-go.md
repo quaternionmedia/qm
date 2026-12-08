@@ -17,6 +17,7 @@ The machine that listens is the **orchestrating** machine. A machine that dials 
 | say where machines dial in, and get the plan | orchestrating | `uv run qm orchestrator --listen ADDRESS/PREFIX` |
 | expect a machine | orchestrating | `uv run qm orchestrator --expect NAME` |
 | see who arrives and who leaves | orchestrating | `uv run qm orchestrator --watch` |
+| read a machine's interactions as they happen | orchestrating | `uv run qm orchestrator --window NAME` |
 | arrive | arriving | `uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as PORT` |
 | leave | arriving | stop that command |
 
@@ -96,7 +97,27 @@ It lists every expected machine as `here` or `away`, then asks each every ten se
 
 Work is then given on the arriving machine's own harness, and approved by the person at that machine: an instruction recorded there, a consent answered there. Nothing relays either from one harness to another.
 
-## 6. What each machine needs
+## 6. Read a machine's interactions as they happen
+
+```sh
+uv run qm orchestrator --window stage-left
+```
+
+It starts the web front end, `codecartographer`, on a port the machine picks, reading `stage-left`'s harness through its port here, and prints the address to open. Each machine watched gets a window of its own, so no window mixes two harnesses; the window on this machine's own harness is `uv run qm dashboard --start web`.
+
+In the window, the **Estate** panel says which harness answered. The **Interactions** panel lists each instruction, the question it raised and who answered, names the harness it read by its process, port and start time, and reads again every few seconds while it is open. **Draw as a graph** puts the rows on the canvas, and with *follow the harness* ticked the graph is drawn again when the rows change. So an instruction recorded on that machine arrives in the window without a reload.
+
+The Interactions panel is on `codecartographer`'s open pull requests and not on its default branch. `--from PATH` runs the window from a checkout that carries it:
+
+```sh
+uv run qm orchestrator --window stage-left --from ../codecartographer.worktrees/<checkout>
+```
+
+`uv run qm orchestrator --close stage-left` stops the window. A window opened on a machine that is away says the harness does not answer, and reads it once the machine arrives.
+
+What the window does not show: a machine arriving or leaving. Those are the watch's lines and the log's, in section 8.
+
+## 7. What each machine needs
 
 ```sh
 uv run qm orchestrator --requirements
@@ -106,7 +127,7 @@ The requirements the command holds are written down in [`ci/orchestration.yaml`]
 
 The set is sealed. A requirement changed without a new version and seal is a finding, and the command prints the seal the changed set would carry.
 
-## 7. The log of interactions
+## 8. The log of interactions
 
 Every interaction is appended to `~/.qm/orchestrator-events.jsonl` as one line of JSON; `--events PATH` writes another file. A line looks like this:
 
@@ -118,8 +139,8 @@ Every interaction is appended to `~/.qm/orchestrator-events.jsonl` as one line o
 |---|---|
 | `at` | when, in UTC |
 | `version` | the requirements' version the interaction was held to |
-| `by` | the option that wrote it: `report`, `listen`, `expect`, `watch`, `join` or `cookbook` |
-| `kind` | `ready` and `not-ready` for a report's rows; `listening`; `expected`; `here` and `away` when a watch starts; `arrived`, `left` and `restarted`; `joining`, `not-joined`, `left-by-hand` and `connection-ended` on an arriving machine; `walked` when a cookbook ends |
+| `by` | the option that wrote it: `report`, `listen`, `expect`, `watch`, `join`, `window` or `cookbook` |
+| `kind` | `ready` and `not-ready` for a report's rows; `listening`; `expected`; `here` and `away` when a watch starts; `arrived`, `left` and `restarted`; `joining`, `not-joined`, `left-by-hand` and `connection-ended` on an arriving machine; `opened`, `not-opened`, `closed` and `not-closed` for a window; `walked` when a cookbook ends |
 | `machine` | the expected machine's name, where the event has one |
 | `detail` | what that kind adds; a cookbook's lines carry `stand_in` |
 
@@ -137,6 +158,8 @@ The command only appends to the log. A window that shows the interactions reads 
 | `The connection ended (255)` straight away | the client was refused: an unknown host key, a key not authorised, or a port something else holds | connect once by hand and read what the client says |
 | `FINDING  the requirements do not match their seal` | a requirement was changed under the same version | give the file a new `version` and the `seal` the finding prints |
 | `the event log is not written` | the log's folder cannot be written | pass `--events` a path that can |
+| `not opened: … is not an expected machine` | a window is opened on a name in the file of expected machines | `--expect` it first |
+| the window has no Interactions panel | the front end's checkout predates it | `--from` a checkout that carries it |
 | a machine stays `away` after it joined | what answers on its port is not a harness of the declared port | read `uv run qm orchestrator` on that machine |
 
 ## What this has not been run against
