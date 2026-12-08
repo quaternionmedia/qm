@@ -196,12 +196,127 @@ def test_a_machine_with_no_client_says_so(monkeypatch):
             pass
 
 
-def test_the_command_exits_non_zero_only_when_asked_to_check(monkeypatch, capsys):
+def test_the_command_exits_non_zero_only_when_asked_to_check(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(orchestrator, "PEERS", tmp_path / "none.json")
     monkeypatch.setattr(orchestrator, "rows", lambda *a, **k: [
         {"row": "harness", "ready": False, "verdict": "nothing answers"}])
 
-    assert orchestrator.main([]) == 0
-    assert orchestrator.main(["--check"]) == 1
+    nobody = ["--peers", str(tmp_path / "none.json")]
+    assert orchestrator.main(nobody) == 0
+    assert orchestrator.main([*nobody, "--check"]) == 1
     said = capsys.readouterr().out
     assert "  not ready  harness        nothing answers" in said
-    assert "No peer was named" in said
+    assert "No machine is expected and no peer was named" in said
+
+
+def test_an_expected_machine_keeps_the_port_it_was_given(tmp_path):
+    """Mutation seen red: a name already in the file given a new port -- the
+    port a person had put beside the machine's key stopped being its port."""
+    path = tmp_path / "deep" / "peers.json"
+    picks = iter([5001, 5001, 5002, 5003])
+
+    first = orchestrator.expect("stage-left", path, pick=lambda: next(picks))
+    second = orchestrator.expect("stage-right", path, pick=lambda: next(picks))
+    again = orchestrator.expect("stage-left", path, pick=lambda: next(picks))
+
+    assert (first, second, again) == (5001, 5002, 5001)
+    assert orchestrator.expected(path) == {"stage-left": 5001, "stage-right": 5002}
+    assert orchestrator.expected(tmp_path / "absent.json") == {}
+    path.write_text('{"stage-left": "5001"}', encoding="utf-8")
+    with pytest.raises(NotReady, match="names against ports"):
+        orchestrator.expected(path)
+
+
+def test_only_a_harness_of_the_port_asked_for_counts_as_here():
+    """Mutation seen red: the port a dialled-in harness says it serves left
+    unread -- whatever answered on a machine's port here was called that
+    machine."""
+    with harness() as (url, asked):
+        port_here = int(url.rsplit(":", 1)[1])
+        assert orchestrator.here(port_here, PORT) == "2026-12-07T20:00:00+00:00"
+        assert orchestrator.here(port_here, 4000) is None
+        assert asked == ["/health", "/health"]
+    assert orchestrator.here(port_here, PORT) is None
+
+
+def test_a_watch_says_who_arrived_left_and_restarted_and_nothing_else():
+    """Mutation seen red: a harness started at another time not compared -- a
+    machine that left and came back between two passes was never mentioned."""
+    passes = iter([
+        {"a": "t1", "b": "t1"},
+        {"a": "t1", "b": "t1"},
+        {"a": "t2", "c": "t1"},
+        {},
+    ])
+    seen = {}
+
+    def ask(port_here, port):
+        return seen.get(port_here)
+
+    said: list[str] = []
+    known = {"a": 1, "b": 2, "c": 3}
+
+    def sleep(seconds):
+        assert seconds == 7
+        seen.clear()
+        seen.update({known[name]: at for name, at in next(passes).items()})
+
+    seen.update({known[name]: at for name, at in next(passes).items()})
+
+    class Path_:
+        def is_file(self):
+            return True
+
+        def read_text(self, encoding):
+            return json.dumps(known)
+
+    orchestrator.watch(Path_(), PORT, 7, passes=4, sleep=sleep, say=said.append, ask=ask)
+
+    assert said[:3] == ["  here  a              port 1 here, its harness started t1",
+                        "  here  b              port 2 here, its harness started t1",
+                        "  away  c              port 3 here"]
+    assert [line.split("  ", 1)[1] for line in said[3:]] == [
+        "arrived    c, its harness started t1",
+        "left       b",
+        "restarted  a, its harness started t2",
+        "left       a",
+        "left       c",
+    ]
+
+
+def test_joining_hands_this_machines_harness_port_back_and_nothing_else():
+    """Mutation seen red: the forward bound to every address there -- the
+    harness, which asks for no account, was open to the private network."""
+    ran: list[list[str]] = []
+
+    def run(command):
+        ran.append(command)
+        return 255
+
+    assert orchestrator.join("conductor", 5001, PORT, client="ssh", run=run) == 255
+    command = ran[0]
+    assert command[:2] == ["ssh", "-N"] and command[-1] == "conductor"
+    assert command[command.index("-R") + 1] == f"127.0.0.1:5001:127.0.0.1:{PORT}"
+    assert "BatchMode=yes" in command and "ExitOnForwardFailure=yes" in command
+    assert "-L" not in command
+
+
+def test_the_report_lists_expected_machines_without_counting_one_that_is_away(
+        monkeypatch, capsys, tmp_path):
+    """Mutation seen red: an expected machine that is away counted by --check
+    -- a machine that had gone home made the orchestrating machine not ready."""
+    monkeypatch.setattr(orchestrator, "rows", lambda *a, **k: [
+        {"row": "harness", "ready": True, "verdict": "answers"}])
+    path = tmp_path / "peers.json"
+    path.write_text('{"stage-left": 9}', encoding="utf-8")
+
+    assert orchestrator.main(["--peers", str(path), "--check"]) == 0
+    said = capsys.readouterr().out
+    assert "MACHINES EXPECTED TO DIAL IN\n  away  stage-left     port 9 here" in said
+    assert "no peer was named" not in said
+
+    assert orchestrator.main(["--peers", str(path), "--expect", "stage-left"]) == 0
+    invited = capsys.readouterr().out
+    assert 'permitlisten="127.0.0.1:9"' in invited and "--as 9" in invited
+    with pytest.raises(SystemExit):
+        orchestrator.main(["--join", "conductor"])

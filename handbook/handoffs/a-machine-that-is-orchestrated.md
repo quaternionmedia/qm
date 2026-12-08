@@ -1,13 +1,13 @@
 # Handoff — a machine that is orchestrated
 
-**Stamped 2026-12-07.** `qm` `main` at `3cf6ef1`; `qmcp` `main` at `cefa0ac`.
+**Stamped 2026-12-07.** `qm` `main` at `4592369`; `qmcp` `main` at `cefa0ac`.
 Every reading here was true at those commits. No machine has been readied by
 this page: §5 says what that leaves unknown.
 
 An orchestrated machine is one another machine gives work to. It runs a
 harness of its own, on its own loopback, with a queue a person at it reads;
-the orchestrating machine asks that harness questions through a login the
-orchestrated machine grants.
+it dials in to the orchestrating machine over ZeroTier and hands its
+harness's loopback port over for as long as it stays.
 [`a-machine-that-orchestrates-others.md`](a-machine-that-orchestrates-others.md)
 is the other side, and its §3 lists the same steps from there. This page is
 read on the machine being readied, by the person at it and by a session
@@ -22,7 +22,7 @@ names.
 | A Python the harness accepts | `qmcp`'s `pyproject.toml` states it, and it is newer than the one `qm` asks; `uv` fetches one when none is installed | a person, since it is a download |
 | Clones of `qm` and `qmcp`, side by side | `qm orchestrator` finds the harness's clone beside its own, or one directory above | the session, once a person has signed the host's client in |
 | An environment in `qmcp` | `uv sync --all-extras` there, as its CI does; a plain `uv sync` leaves out the extras its runtimes import | the session |
-| A secure shell server | the orchestrating machine's only way in | a person: §3 |
+| A secure shell client and a key pair | it dials in with them, and runs no server | a person: §3 |
 | A local model, if work is to be given to one | `uv run qmcp localmodel plan` in `qmcp` prints what to run | a person: a model service and a model are downloads |
 
 A machine that only takes work for sessions a person opens on it needs no
@@ -41,53 +41,67 @@ The same command readies both kinds of machine: it starts the harness if it
 is down and prints a row for each thing the machine has. The other page's §1
 says what each row means and who acts on one that is not ready. On an
 orchestrated machine the rows that matter are `harness`, `tools`, `queue` and
-`inbox`, because those are what the orchestrating machine's `peer` row and its
-later questions read.
+`inbox`, because those are what the orchestrating machine reads once this one
+has dialled in.
 
 The harness stops when its process does. Nothing here starts it when the
 machine starts; a machine that restarts answers nothing until the command is
-run again, and the orchestrating machine's row says so.
+run again, and the orchestrating machine reports it as having left.
 
-## 3. Letting the orchestrating machine in
+## 3. Dialling in
 
-Every step in this section changes who can reach the machine, so a person
-runs each. A session states the step and what it exposes, and waits.
+A person's, once:
 
-1. **Enrol the machine on the private network the two share.** Which network
-   is not decided (§3 of the other page).
-2. **Run a secure shell server that answers on the private network's address
-   and on no other**, and let the machine's firewall pass that port from that
-   network alone.
-3. **Authorise the orchestrating machine's public key**, for the account the
-   clones belong to. Accept keys only; a password is never asked for from the
-   other side, so allowing one admits nobody who should be let in.
-4. **Tell the person at the orchestrating machine the address and the
-   account.** The host entry there is theirs to write.
+1. **Enrol the machine on the ZeroTier network the orchestrating machine
+   names.** Joining is run here; a member is let in at the other end.
+2. **Make a key pair for this purpose and no other.** The client is never
+   asked anything while it dials in, so the key is one an agent holds or one
+   with no passphrase. Which is a person's choice, and the second is a file
+   that is the whole credential.
+3. **Give the person at the orchestrating machine this machine's name and its
+   public key**, and take back the account, the private address and the port
+   this machine was given.
+4. **Connect once by hand and accept the orchestrating machine's host key**,
+   after checking it with that person. A client that is asked nothing refuses
+   a host it has not seen.
 
-**What the login grants.** The harness asks for no account, and
+Then, each time the machine arrives, in the `qm` clone:
+
+```
+uv run qm orchestrator --start --join ACCOUNT@ADDRESS --as PORT
+```
+
+It starts the harness if it is down and holds the connection until it is
+stopped or the connection ends, and says which. Stopping it is how a machine
+leaves. Nothing redials: a connection that ends is dialled again by running
+the command again.
+
+**What dialling in grants.** The harness asks for no account, and
 `records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md` §2 keeps
-it off every network for that reason. A login that can forward a port reaches
-the harness whole: reading the queue and the inbox, calling a tool, and
-posting an answer to a consent. The key in step 3 is therefore the whole of
-the machine's protection for its harness. One key per orchestrating machine,
-held by a person who would be trusted at this machine's keyboard, and removed
-from the authorised list when that stops being true.
+it off every network for that reason. While the connection is held, this
+machine's harness answers on the orchestrating machine's loopback, whole, to
+anything running there: reading the queue and the inbox, calling a tool, and
+posting an answer to a consent. So a machine dials in only to an
+orchestrating machine whose every account is held by somebody who would be
+trusted at this machine's keyboard, and stops the command when that is in
+doubt. Stopping withdraws all of it.
 
-A server can narrow a key to forwarding one loopback port and running no
-command. That narrowing is the server's configuration and a person's to
-write; `qm orchestrator --peer` needs the forward and nothing else.
+**What it does not grant.** The key is confined at the other end to that one
+port, so this machine reaches nothing on the orchestrating machine, its
+harness included. That confinement is written by the person there and is not
+something this machine can check.
 
 ## 4. Taking work
 
 - **Work arrives as an instruction on this machine's own harness.** Somebody
-  with the login records it here: `uv run qmcp instruct "<text>" --project
+  at either machine records it here: `uv run qmcp instruct "<text>" --project
   <name>` in `qmcp`. Recording runs nothing. Nothing relays an instruction or
   a consent from one machine's harness to another's.
 - **The person at this machine approves what runs on it.** An act asks a
   consent on this machine's queue, and `uv run qmcp human list` and `respond`
   here are that person's commands. A session on either machine never answers
-  one. The forward makes an answer from the other machine possible; that it
-  is possible does not make it a session's to give.
+  one. The connection makes an answer from the other machine possible; that
+  it is possible does not make it a session's to give.
 - **A session opened here opens as `AGENTS.md` says**, reads this machine's
   clones and nobody else's, and follows the other page's §2 under the
   harness.
@@ -102,23 +116,19 @@ write; `qm orchestrator --peer` needs the forward and nothing else.
 
 - **This page has readied no machine.** Each step in §1 and §3 is written
   from what the commands and the harness's code say, and none has been run on
-  a second machine.
-- **Whether a secure shell server on the private network's address is
-  reachable through each machine's firewall.**
+  a second machine. `--join` has dialled no server.
+- **Whether the orchestrating machine's server is reachable over the private
+  network through its firewall.**
   [`share-connection-test.md`](share-connection-test.md) leaves the same
-  question open for the share, and records that one host's firewall classed
-  the network's adapter as a public network.
+  question open for the share.
 - **Which operating systems an orchestrated machine may run.** The harness
   and `qm orchestrator` have been run on one.
-- **Whether a key narrowed to one forward satisfies `--peer`.** The client
-  is run with no command and one forward, which is what such a key allows; it
-  has not been tried.
 - **How a harness on this machine is kept up across a restart.**
 
 ## 6. Done, and what follows
 
-Done is the orchestrating machine's `peer` row reading `ready` for this
-machine, and one instruction recorded here from there, approved here by a
+Done is the orchestrating machine reporting this machine `arrived`, and one
+instruction recorded here from there, approved here by a
 person, and acted on by a session here. Then §1 and §3 move to `handbook/` as
 the method beside the other page's §3, and both pages are deleted.
 
