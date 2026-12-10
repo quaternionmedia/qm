@@ -1,0 +1,310 @@
+{
+  "area": "producer",
+  "objective_fit": "A producer gets drafts out of a transcribed recording in seconds without touching the timeline, and each draft opens as a project and leads back to its source. The drafts list then stops helping: names repeat, titles can name a word the draft does not contain, scores carry no explanation, and each new run removes the earlier drafts' marks from the source timeline.",
+  "metrics": {
+    "journeys_attempted": 2,
+    "journeys_completed": 1,
+    "steps_scripted": 62,
+    "console_errors": 59,
+    "failed_requests": 77
+  },
+  "verdict": "From a long recording was walked end to end in the producer's own projects (bring in media, sculpt, read drafts, open, back, copy and save a recipe, run a labeller recipe, drop, open in looksatwords); From a form was walked to the preview and render, which failed on this machine's known text-template limit, so it is not counted complete. The run itself is fast and says what it did. What it leaves cannot be read without the docs: 'dialogue 1.00, spikes 0.00, label 0.20' has no hint on the page, three drafts carry the identical name 'Today 1', a draft titled 'Today' holds no such word, asking for 25 and getting 2 is not explained, and a second run wipes the first run's cues while keeping its drafts. The recipe editor opens a copied built-in with every step's operation shown as 'windows'. At 1920x1080 the Drafts panel shows three and a half rows and the Recipes panel one recipe. Of the console errors, 57 are one repeated 422 for the sound of clips with no sound track; of the failed requests, 18 are media fetches aborted when a script closed its page and are not the app's.",
+  "findings": [
+    {
+      "id": "run-replaces-earlier-drafts-cues",
+      "title": "A sculpt run that makes drafts removes every earlier draft's cue from the source, while the earlier drafts stay listed",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "From a long recording",
+      "severity": "high",
+      "evidence": "Project producer-talk-mxhnmnrt (6b1ab790abcc188748dd6d22). Run 1 (Highlights 8-12 s) left drafts 'Laptop 1' and 'Today 2' with cues 0:02.4-0:13.1 and 0:15.2-0:26.2 (s09.js; s09-02-done.png). Run 2 (six built-ins, run.js tag s12) left 13 drafts listed but the Cues lane held only the 12 cues of run 2; the two run-1 cues were gone, also after a reload (s13.js output 'CUES after reload'). Run 3 (own labeller recipe, run.js tag s17) left 15 drafts listed and 2 cues. A run that made 0 drafts (s11) left the cues alone. Source: alfred/core/utils/drafts.py mark_source keeps only cues whose source is not alfred-drafts, then writes the new run's. Other cause considered: another user's run on this project; ruled out, the project is this persona's and the drafts list kept every draft.",
+      "impact": "The Cues lane is the only place that shows where in the recording each draft came from. After a second recipe is tried, earlier drafts have no mark, so the producer cannot see which stretches are already taken or compare runs.",
+      "recommendation": "Rebuild the alfred-drafts cues from every draft the source still holds, not from the latest run alone; a drop already removes a draft's own cues.",
+      "files": [
+        "alfred/core/utils/drafts.py"
+      ],
+      "risk": "A source with many runs gets many overlapping cues in a lane that draws them in one row.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "draft-names-repeat",
+      "title": "Drafts of one source carry identical names",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "From a long recording",
+      "severity": "high",
+      "evidence": "After three runs the Drafts panel lists 'producer-talk-mxhnmnrt – Today 1' three times (Highlights 5 s, Chapters 26 s, Excerpts 20 s), 'Laptop 1' twice and 'Today 2' twice, and run 1's 'Today 2' sits above run 2's 'Today 1': s21-02-ticked.png. The same names appear in the Projects panel under the source (s13-07-source-projects-expanded.png). Scripts: run.js (tags s12, s17), s21.js. Numbering restarts at 1 in each recipe of each run. Other cause considered: the list showing one draft more than once; ruled out, lengths and recipes differ per row.",
+      "impact": "A producer picking a draft from the Projects list, the Deliver list or a render's row cannot tell which 'Today 1' it is. The number reads as part of the title and its meaning (order along the timeline within one recipe of one run) is not on the page.",
+      "recommendation": "Make the name unique within the source: carry the recipe label when a topic title is used ('Highlights – Today 1'), and continue numbering across runs or add the span's start time.",
+      "files": [
+        "alfred/core/utils/drafts.py"
+      ],
+      "risk": "Tests and docs that assert the '<source> – <title> <n>' form.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "recipe-editor-shows-windows-on-every-step",
+      "title": "Copy on a built-in recipe opens the editor with every step's operation shown as 'windows'",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Sculpt, Recipes, Copy on Highlights, as the first editor opened after a page load. All six selects read 'windows' while the descriptions under them are those of windows, dialogue, spikes, top, label, compose: s14-03-editor.png. s15.js read each select's value and selectedIndex: 'windows'/0 for all six, unchanged three seconds later. s16.js: Check and Save as mine sent the right operations (request body logged), and Edit on the saved recipe, the second editor opened in that page, showed the right six. Seen in s14, s15 and s16 (s16-01-check-bad.png). Other cause considered: screenshot taken before options loaded; ruled out by the read three seconds later.",
+      "impact": "The page shows a recipe of six 'windows' steps. A producer who trusts it either gives up or re-chooses each operation, which resets that step's parameters.",
+      "recommendation": "Set the select's value after its options exist (or mark the matching option selected) in the step view.",
+      "files": [
+        "website/src/panels/Sculpt.js"
+      ],
+      "risk": "Low; the model already holds the right operation.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "fewer-drafts-than-asked-is-not-explained",
+      "title": "Asking for 25 and getting 2, or 0, is reported as a green 'Done' with the reason last or absent",
+      "kind": "simplify",
+      "category": "feedback",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "36 s source, Highlights at its defaults (8, 12, 25): 'Done: 2 drafts made.' followed by three sentences about demo clips whose sound was not measured, nothing about why 2 and not 25 (s09-02-done.png). With shortest 60 and longest 90 on the same source: 'Done: 0 drafts made.' in green, then the same three sound notes, then 'highlights: no stretch of the source was found to keep' as the last words of one run-on paragraph: s11-05-end.png (run.js tag s11). The page never says the recording is shorter than the shortest clip asked for, or that windows may not overlap.",
+      "impact": "With too little material the producer cannot tell whether the recipe failed, the knobs were wrong or the recording is too short, and the one sentence that matters is buried behind notes about other files.",
+      "recommendation": "Put each note on its own line, the recipe's own outcome first; when fewer drafts are made than asked, say how many candidates there were and what bounded them (source length against shortest, no overlap). Draw a zero-draft run as a warning, not as done.",
+      "files": [
+        "website/src/panels/Sculpt.js",
+        "alfred/core/utils/drafts.py"
+      ],
+      "risk": "sculpt.spec.js asserts on the line's text.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "scores-unreadable-without-docs",
+      "title": "A draft's numbers carry no explanation on the page",
+      "kind": "document",
+      "category": "discoverability",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Rows read '11 s  Highlights  dialogue 1.00, spikes 0.00' and '11 s  Producer sorted  origin  dialogue 0.94, spikes 0.00, label 0.30' (s21-02-ticked.png). The only title attribute in a row is 'Open this draft on Edit' (s13.js output 'draft titles'). docs/drafts.md is needed to learn that dialogue is words a second scaled so the most talkative candidate is 1, that spikes needs both sound and moving picture, and that 'label' is the labeller's 0-10 answer to how well the stretch stands alone, scaled to 0-1. Every draft showed spikes 0.00 because the speech is a sound file with no picture; the page does not connect the two. Length is understandable; the recipe name is understandable; the category is understandable only because this persona typed the categories. The knob values a draft ran with are not shown, so run 1 (8-12 s) and run 2 (3-5 s) Highlights drafts differ only by length.",
+      "impact": "The producer cannot rank drafts by the numbers shown, and reads 'label 0.20' as a fault or as nothing.",
+      "recommendation": "Name the scores in words ('talk', 'energy', 'stands alone 2/10'), give each a title attribute with one sentence, drop a score that could not be measured in place of 0.00, and show the knob values in the row's hint.",
+      "files": [
+        "website/src/panels/Sculpt.js"
+      ],
+      "risk": "None beyond the spec's text assertions.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "title-names-a-word-not-in-the-draft",
+      "title": "A draft's title can be a topic word the draft does not contain, and an untitled draft is not marked as such",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Draft 'Today 2' covers 0:15-0:26 of the source (cue title, s10.js output), whose words are 'um, nobody expected it to work. And what happened next? The first film won a prize in Berlin...' (the same span opened in Teaser 1, s13.js output). 'today' is said once, in the first two seconds of the source (Transcript, s18-01-transcript-source.png). The 26 s chapter and the 20 s excerpt are both 'Today 1'; a 7 s quote is 'Nobody 1'. Drafts with no topic fall back to the recipe label ('Highlights 2', 'Quotes 3') with nothing saying no title was read. Other cause considered: the language engine being down; ruled out, /health reported it ok and the Transcript panel listed eight topics.",
+      "impact": "The title is the only words on a draft's row. A one-word topic that was live earlier in the recording sends the producer to open each draft to learn what it says.",
+      "recommendation": "Title a draft from a topic first said inside its span, or from its opening words; show the first words of the draft under the name; mark a fallback title as untitled.",
+      "files": [
+        "alfred/core/utils/drafts.py"
+      ],
+      "risk": "Changes names that other tools may group by.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "labeller-run-shows-no-progress",
+      "title": "A recipe that asks the labeller sits on one sentence for a minute and a half for two drafts",
+      "kind": "speed-up",
+      "category": "feedback",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Own copy of Highlights with categories 'origin, award, thanks' and score true, two candidates. The line read 'Running the recipes over the timeline…' from 3.2 s to 96.7 s with the button on 'Sculpting…', then 'Done: 2 drafts made.' (run.js tag s17; s17-04-t3.png and s17-05-t97.png). It finished inside the two-minute limit, with category and label score on both drafts. No count of candidates asked, no elapsed time, no way to stop. At that rate the default count of 25 is about twenty minutes (inferred, not run). The built-in recipes without the labeller finished in under four seconds.",
+      "impact": "The producer cannot tell a slow run from a stalled one, and cannot start another recipe meanwhile.",
+      "recommendation": "Report 'labelling 1 of 2' with elapsed time in the job line, and warn before a run how many candidates the labeller will be asked.",
+      "files": [
+        "website/src/panels/Sculpt.js",
+        "alfred/core/utils/labeller.py"
+      ],
+      "risk": "Job document gains a progress field the worker must write.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "tall-draft-previews-wide",
+      "title": "A Quotes draft renders 1080x1920 but opens in a 16:9 viewer",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Opened 'Quotes 3' from Drafts: the viewer's Frame menus read 16:9 and 1080p and the caption is drawn across a wide frame (s13-03-open-Quotes-3.png), while the Render tab reads 1080 by 1920, 'The size this project last rendered at' (s14-01-quotes-render.png) and the Projects row says 1080×1920. Scripts s13.js, s14.js. The draft has never been rendered, so that sentence is also untrue.",
+      "impact": "The recipe promises 'a tall short with its words drawn in'; the producer checks caption placement in a frame of the wrong shape.",
+      "recommendation": "Open a project whose render size is set at that shape in the viewer, and say 'the size its recipe set' on the Render tab.",
+      "files": [
+        "website/src/panels/Viewer.js",
+        "website/src/panels/Render.js"
+      ],
+      "risk": "The viewer's frame is a per-browser choice today; following the project changes that for every project.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "sculpt-panels-too-small-at-1080p",
+      "title": "At 1920x1080 the Drafts panel shows three and a half drafts and the Recipes panel one recipe",
+      "kind": "simplify",
+      "category": "layout",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Sculpt stage, default layout: Drafts shows 3.5 of 13 rows in a 290-pixel panel; Recipes shows the job note and the first recipe's name, its knobs below the fold, with five more recipes beneath (s12-05-end.png). The job note's six lines push the knobs further down. The Cues lane draws all cues in one row, so three 'Today 1' cues and a teaser sit behind 'Tight cut 1'. Each panel's maximise control shows everything (s21-02-ticked.png, s14-02-recipes-max.png) but hides the timeline and the other panel. The viewer and the right column keep their Edit-stage size.",
+      "impact": "Reading a run's result means scrolling two small panels or maximising one and losing the other.",
+      "recommendation": "On Sculpt give Recipes and Drafts the left column's full height (or the centre), and stack overlapping cues in rows.",
+      "files": [
+        "website/src/layout",
+        "website/src/lanes"
+      ],
+      "risk": "workspace.spec.js and saved layouts.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "transcribe-is-hidden-behind-go-to-edit",
+      "title": "Sculpt sends an untranscribed project to Edit, where no Transcribe control is in view",
+      "kind": "simplify",
+      "category": "discoverability",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Project producer-long-mxhnkbj8, Sculpt: 'Transcribe the timeline first, on Edit: the recipes read its words.' with 'Go to Edit'. On Edit the line reads 'Arrange, trim and title the clips. It saves itself.' and no visible button mentions transcribing (s04.js output; s04-01-edit.png). 'Transcribe timeline' is on the Transcript and Captions tabs, behind Template settings and Render (s05-01-captions-transcript.png). On a timeline with no sound track, transcription fails with a clear sentence and Sculpt goes on saying 'Transcribe the timeline first' (s06.js).",
+      "impact": "The first step of the journey costs a search through tabs; a silent recording is told to do something that cannot succeed.",
+      "recommendation": "Put a 'Transcribe timeline' button on the Sculpt line and in the Recipes panel beside the reason; when the last transcription failed for want of sound, say that there.",
+      "files": [
+        "website/src/NextStep.js",
+        "website/src/panels/Sculpt.js"
+      ],
+      "risk": "journeys.spec.js asserts the line's text.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "drop-has-no-way-back",
+      "title": "Drop deletes the ticked drafts at once, with no confirmation and no undo",
+      "kind": "harden",
+      "category": "data-safety",
+      "journey": "From a long recording",
+      "severity": "medium",
+      "evidence": "Ticked 'Highlights 3' and 'Quotes 2', pressed 'Drop 2': the heading went from 15 to 13 with no dialog (the script logs any dialog and logged none) and no message offering to restore (s21.js; s21-03-dropped.png). 'All' sits beside 'Drop'. A draft is a project that may have been edited; this walk dropped only unedited ones, so whether an edited draft is treated differently was not established.",
+      "impact": "All then Drop removes every draft of a source, hand edits included, in two presses.",
+      "recommendation": "Offer Undo in the line that reports the drop, or confirm when a ticked draft's timeline differs from what the recipe cut.",
+      "files": [
+        "website/src/panels/Sculpt.js"
+      ],
+      "risk": "An undo needs the server to keep the dropped project for a while.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "form-preview-control-is-a-text-field",
+      "title": "The form's preview control is a text field, and the form's last rows collide",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "From a form",
+      "severity": "medium",
+      "evidence": "Announcement on Render: the control named preview is an input with no type, so it is drawn as a text box holding the word 'preview' and takes typing (s19.js output 'INPUT:preview:text=preview'; s20-02-previewed.png). 'Background', 'Text' and 'Resolution' run on one line with the Resolution menu on the next. The form is half out of view in the bottom-right panel at 1920x1080 (s19-02-form.png). The failure toast covers the render button and the slider. The preview itself answered 422 for want of the text renderer, a known limit of this machine, and the toast said so. After the render failed for the same reason, the line under the rail offered 'Go to Edit' on a project that is made from its form.",
+      "impact": "The producer does not recognise preview as a button, and after a failed render is pointed at an empty timeline.",
+      "recommendation": "Give preview type button; lay each field on its own row; bring the Render panel forward at full height for a form project; point a failed form render back to Render.",
+      "files": [
+        "website/src/ProjectForm.js",
+        "website/src/Form.js",
+        "website/src/NextStep.js"
+      ],
+      "risk": "editor-render.spec.js selects the control by name.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "opened-draft-does-not-say-which",
+      "title": "A draft open on Edit does not show its own name, span or scores",
+      "kind": "simplify",
+      "category": "feedback",
+      "journey": "From a long recording",
+      "severity": "low",
+      "evidence": "Opened 'Laptop 1': the Drafts panel reads 'This is a draft of producer-talk-mxhnmnrt. Open the source', the line under the rail reads 'Arrange, trim and title the clips', the tab title is 'Alfred' (s10.js, s13.js; s10-02-draft-transcript.png). The name is only on the Projects tab, which is behind Drafts.",
+      "impact": "With several drafts of the same name, the producer cannot tell which one is open.",
+      "recommendation": "Say 'This is <draft name>, 0:02-0:13 of <source>, made by <recipe>' in that panel and put the project's name in the line under the rail.",
+      "files": [
+        "website/src/panels/Sculpt.js"
+      ],
+      "risk": "None.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "durations-printed-as-raw-floats",
+      "title": "The Projects panel prints a draft's length as 21.740000000000002s",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "From a long recording",
+      "severity": "low",
+      "evidence": "Projects panel, drafts under the source: 'Teaser 1  draft  2 clips  21.740000000000002s' (s13.js output; s13-07-source-projects-expanded.png). Another user's draft reads '7.800000000000001s' (s01.js output). The Drafts panel shows the same draft as '22 s'.",
+      "impact": "One draft has two lengths on two panels, one of them unreadable.",
+      "recommendation": "Format the Projects panel's duration as the Drafts panel does.",
+      "files": [
+        "website/src/panels/Projects.js"
+      ],
+      "risk": "None.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "deleted-recipe-leaves-draft-row-unnamed",
+      "title": "After a recipe is deleted its drafts show no recipe, where the docs say they keep naming it",
+      "kind": "document",
+      "category": "documentation",
+      "journey": "From a long recording",
+      "severity": "low",
+      "evidence": "Before Delete the rows read '11 s  Producer sorted  origin …'; after Delete on that recipe they read '11 s  origin …' (s21.js output 'drafts naming it'). docs/drafts.md and the Delete button's title say 'a draft it made keeps naming it'.",
+      "impact": "The category now sits where the recipe was and reads as the recipe.",
+      "recommendation": "Show the stored recipe name on the row when the recipe is gone, or change the sentence.",
+      "files": [
+        "website/src/panels/Sculpt.js",
+        "docs/drafts.md"
+      ],
+      "risk": "None.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "silent-clip-sound-asked-on-every-load",
+      "title": "Every load of a project with a silent clip logs a 422 for that clip's sound",
+      "kind": "harden",
+      "category": "error-handling",
+      "journey": "From a long recording",
+      "severity": "low",
+      "evidence": "events.log in the scratch directory: 57 lines of 'GET /media/videos/demo-*.mp4/audio?features=peaks,silences' answered 422, three per page load, each a console error. The Audio lane draws nothing under those clips and says nothing.",
+      "impact": "None the producer sees, except an empty lane with no reason; the console noise hides real errors.",
+      "recommendation": "Answer 'no sound track' as a result the lane can draw, not as a refusal.",
+      "files": [
+        "website/src/lanes"
+      ],
+      "risk": "Callers that rely on the 422.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "docs-where-the-run-line-and-the-cookbook-are",
+      "title": "The journey places things where the page does not, and the cookbook is not about recipes",
+      "kind": "document",
+      "category": "documentation",
+      "journey": "From a long recording",
+      "severity": "low",
+      "evidence": "docs/journeys.md step 2: 'The line under the recipes follows the run'; the line is above the recipe list, under the Sculpt button (s09-02-done.png), and docs/drafts.md says 'a line under the button'. Step 1 says Source offers Next: Sculpt once transcribed and does not say that adding a file already heard brings its words with it, which is what happened (s07-01-added.png). docs/cookbook.md is the browser test suite's index, where 'recipes' means recorded walkthroughs; a reader looking for sculpt recipes finds a table of spec files.",
+      "impact": "A producer following the page looks in the wrong place for the run's result.",
+      "recommendation": "Correct the sentence in journeys.md, add the words-come-with-the-file case, and open cookbook.md with one line pointing to drafts.md for sculpt recipes.",
+      "files": [
+        "docs/journeys.md",
+        "website/e2e/cookbook.js"
+      ],
+      "risk": "cookbook.md is generated; the line goes in the generator.",
+      "confidence": "seen once"
+    }
+  ],
+  "keep": [
+    "Adding a file that was already heard puts its words on the timeline at once, and the line under the rail says 'transcribed' and offers Next: Sculpt.",
+    "Transcribing a timeline with no sound fails in two seconds with 'none of the timeline's clips has a sound track, so there is nothing to transcribe'.",
+    "The Sculpt button is disabled with its reason as its title and in the panel while there is no transcript.",
+    "Built-in recipes finish in under four seconds, and the job line goes Queued, Running, Done with a count.",
+    "A draft opens on Edit as a project with its captions and words moved into it; 'Open the source' and the browser's back button both return to the source on Sculpt.",
+    "The cue's title on the timeline gives the span, the topic, the category and the scores in one hover.",
+    "Check in the recipe editor shows the server's refusal beside the step it names ('step 2 (dialogue): weight: 99.0 is above 10') and 'Checked: the recipe can run.' when it can.",
+    "Each step in the recipe editor carries a one-sentence description, and each parameter's placeholder and title give its default and its range.",
+    "Save as mine lists the recipe, ticks it and unticks the rest, so the next Sculpt runs what was just written.",
+    "The Drop button counts what is ticked ('Drop 2') and its title says the cues go too.",
+    "The Projects panel groups a source's drafts under it, collapsed, with a count.",
+    "'Open in looksatwords' on the Transcript panel opens the same reading in a new tab, and the topic chips play from the first moment a topic is live.",
+    "A form project says 'Announcement is made from its form' with Go to Render, and a failed preview or render says why in the page."
+  ]
+}
