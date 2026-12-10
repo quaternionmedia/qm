@@ -1,0 +1,173 @@
+{
+  "area": "captioner",
+  "objective_fit": "Cutting by words, undo and the caption follow-through are exact and fast once a transcript exists: every cut landed on the words selected, every undo restored timeline, words and captions together. The daily work around it is slowed by the default 1440x900 layout (transcript below the fold, caption text fields about 45 px wide), by a drag that grabs a line too many while the hint is in view, and by caption corrections that a later cut silently discards.",
+  "metrics": {
+    "journeys_attempted": 1,
+    "journeys_completed": 1,
+    "steps_scripted": 64,
+    "console_errors": 1,
+    "failed_requests": 15
+  },
+  "verdict": "The arithmetic is right and the page is honest about it: selection, struck-through words, Cut's count, the cut itself, Ctrl+Z, the Undo button and the Captions tab agreed at every step I checked (five cuts, four undos, one reload). The earlier run's 'three selected where two were dragged' is real and worse than reported: with the hint paragraph in view, starting a drag swaps the hint for a shorter one, the words jump up 18 px under the pointer, and a two-word drag selects eleven (reproduced three times, 31 words once); with the hint scrolled out of view the same drag selects exactly two. A captioner loses typed caption corrections whenever a word inside that caption is cut, with no notice. Naming speakers by the sound reports 55 words named and leaves three of four paragraphs reading Unknown. A silent file is refused in two seconds with a plain reason. The demo files have no sound track at all, so I made a 27 s two-voice WAV with the workstation's speech synthesiser and uploaded it as captioner-interview.wav; transcription of it took 18 s. Left behind in the shared app: projects captioner-silent and captioner-interview, and the library file captioner-interview.wav; captioner-interview ends with its first clip trimmed 0.08 s over the second. Ruled out as my scaffolding, not reported: a drag that starts with the caret at the end of a word selects nothing, which a bare three-span page in the same headless Chromium does too (s12.js control); my first reveal attempt pressed outside the timeline's visible width (s15.js). The Captions tab's 'No renderer is running' matched /health (workers 0) at that moment on a shared machine and is not reported.",
+  "findings": [
+    {
+      "id": "drag-hint-swap-shifts-words",
+      "title": "Starting a drag swaps the hint for a shorter one, the words jump 18 px, and the drag selects a line too many",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Captions and cutting by words",
+      "severity": "high",
+      "evidence": "s07.js part A, 1440x900, project captioner-interview, Transcript tab scrolled by wheel to scrollTop 140 so the hint (#transcript-hint, y 195, height 51, three lines) and the paragraph 'Of course. We began three years ago…' are both in view. Mouse down at (1317.6, 429.7), the middle of 'three'; move along y 429.7 to (1363.8, 429.7), the middle of 'years'. Step log: step 1 word18.y=420.7 hintH=51 under-pointer='three'; step 2 word18.y=402.7 hintH=34 under-pointer='and'; steps 3-8 stay at 402.7. Result: Cut reads 'Cut 11 words, 3.88 s', struck through are words 18-28 'three … and', native selection 'ee years ago in a small garage, with two laptops an'. Before: s07-01-A-before.png; after: s07-02-A-after.png. Same result in s05.js (s05-02-before-drag.png, s05-03-after-drag-mid-mid.png) and s07.js B3 round 1; s07.js B6 round 1 gave 31 words for a two-word drag on the second line. Control: with the hint scrolled out of view (s06.js D1-D6, D10; s08.js; s10.js 27 of 29 neighbour drags) the same drag selects exactly 2 and the words do not move (y 252.7 throughout). Cause read in source: panels/Transcript.js lines 430-434 swap the hint text on Transcript.selection, 3 lines to 2 at this panel width; captions.scss line 69 already records the same fault for the Cut label and moved that to its own row. Other explanation considered: the language-engine reading arriving late; ruled out by waiting for data-state=read before dragging in s07.js.",
+      "impact": "On a freshly opened transcript the hint is always in view, so the first drag of a session over-selects by a line. The highlight and Cut's count are truthful, so it is visible, but a fast editor pressing Delete on reflex cuts seconds they did not mean to, and every careful drag needs a second attempt.",
+      "recommendation": "Keep the hint's box the same height in both states (reserve the taller height, or put the selection hint elsewhere, such as Cut's title or the status line), and keep everything above #transcript-text from changing size while a pointer is down. Add a browser test that drags with the hint in view and asserts the word's y before and after.",
+      "files": [
+        "website/src/panels/Transcript.js",
+        "website/src/captions/captions.scss"
+      ],
+      "risk": "A fixed-height hint costs a line of an already short panel; moving the hint changes what transcript.spec.js reads.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "caption-correction-lost-on-cut",
+      "title": "A caption's typed correction is discarded without notice when a word inside it is cut",
+      "kind": "harden",
+      "category": "data-safety",
+      "journey": "Captions and cutting by words",
+      "severity": "high",
+      "evidence": "s13.js then s14.js: Captions tab, caption 5 retyped as 'Honestly, nobody expected it to work!' and saved; Transcript tab, double-click 'um,' and Delete; caption 5 then reads 'Honestly, nobody expected it to work.' (the '!' gone). s16.js: caption 5 retyped as 'HONESTLY, erm, nobody expected it to work!' and saved; cut 'um,'; caption 5 reads 'Honestly, nobody expected it to work.'; the only line shown is 'Cut 1 word: the timeline is 0.22 s shorter. Save to keep it.' Screenshot: s16-03-correction-lost.png. Ctrl+Z restores the corrected text. docs/editing-by-text.md 'A caption's words' states the rule ('a correction typed into it goes with the rest of its old text'); the page does not. Other explanation considered: my Save not having landed; ruled out, the corrected text was read back from the Captions tab before the cut.",
+      "impact": "Corrections are the captioner's work product: spellings, names, punctuation. Any later tightening by words reverts the touched caption to the engine's hearing, and nothing on screen says so; it is found in the render or not at all.",
+      "recommendation": "When a cut rewrites a caption whose text differs from its words, say so in the cut's status line ('1 caption's typed text was replaced by its remaining words') and name the caption; better, keep the typed text and drop only the cut words where they can be matched, falling back to the rewrite when they cannot.",
+      "files": [
+        "website/src/captions/transcript.js",
+        "website/src/ClipWindow.js"
+      ],
+      "risk": "Matching typed text to words is fuzzy; a wrong match leaves a cut word's text in a caption.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "caption-text-field-too-narrow",
+      "title": "At 1440x900 each caption's text field is about 45 px wide and shows four letters a line",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Captions and cutting by words",
+      "severity": "high",
+      "evidence": "s13.js, default layout, Captions tab: the row is play, start, set-start, end, set-end, text, delete in a 400 px panel; the text area shows 'Than / k yo', 'Coul / d', 'Of / cour', and the delete button sits over its corner. Screenshots: s13-06-bad-caption.png and s13-04-styled-unsaved.png. Seen on every load of the tab (s12, s13). Other explanation considered: a panel width I changed; I never resized a panel.",
+      "impact": "Reading and correcting caption text, step 3 of the journey, cannot be done in the row as laid out; the editor must maximise or drag the panel wider first, every session.",
+      "recommendation": "Put the text on its own full-width line under the times in a narrow panel (a container query on the panel's width), and keep delete outside the text area.",
+      "files": [
+        "website/src/captions/captions.scss",
+        "website/src/panels/Captions.js"
+      ],
+      "risk": "Taller rows show fewer captions at once.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "transcript-below-the-fold",
+      "title": "After transcription the Transcript tab shows no transcript: the words start under five blocks of notes",
+      "kind": "simplify",
+      "category": "layout",
+      "journey": "Captions and cutting by words",
+      "severity": "medium",
+      "evidence": "s04.js at 1440x900: when the job finishes, the 276 px panel shows heading, Cut and Undo, the job line, 'Name speakers by the sound', the three-line hint, the reading and its chips; the first word is at y 390 of a panel ending at 450, behind the chips (scrollHeight 481, clientHeight 276 in s05.js). Screenshot: s04-04-transcribed.png; again in s13-02-named-by-sound.png.",
+      "impact": "The step after 'Transcribe timeline' is to read the words, and none are on screen; the editor scrolls first every time, and the scroll position is what decides whether the drag fault above bites.",
+      "recommendation": "Give the words the panel: collapse the job line, the naming button and the reading into one line or a disclosure once the transcript exists, and drop the hint after the first selection of a session.",
+      "files": [
+        "website/src/panels/Transcript.js"
+      ],
+      "risk": "Hiding the reading makes the topic chips harder to find.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "named-by-sound-still-unknown",
+      "title": "'Named 55 words by the sound: A 15, B 40' leaves three of four paragraphs labelled Unknown",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "Captions and cutting by words",
+      "severity": "medium",
+      "evidence": "s13.js: pressed 'Name speakers by the sound' on the 60-word, two-voice transcript; nine seconds later the line read 'Named 55 words by the sound: A 15, B 40.' and the labels read Unknown / Unknown / B / Unknown. Screenshot: s13-02-named-by-sound.png. Pressing a label then prompts 'Who said this paragraph?' with an empty default. Cause read in source: Paragraph takes its label from the first word of the run alone (panels/Transcript.js line 84), and the five words left unnamed are paragraph openers. A paragraph is one engine segment, so 'Honestly, um, nobody expected it to work. And what happened next?' (two voices in the recording) is one paragraph with one label. Other explanation considered: the naming not having saved; ruled out, the count line came from the server's answer and the B label persisted over a reload.",
+      "impact": "The editor is told the voices were told apart and sees nothing for it, then names every paragraph by hand anyway; a change of speaker inside a paragraph cannot be shown or named.",
+      "recommendation": "Label a paragraph by the speaker most of its words carry, and break a paragraph where the speaker changes; offer the current label as the prompt's default.",
+      "files": [
+        "website/src/panels/Transcript.js"
+      ],
+      "risk": "Breaking paragraphs on speaker changes the runs that naming by hand writes to.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "revealed-word-splits-paragraph",
+      "title": "A word brought back by trimming the clip longer returns as its own Unknown paragraph",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "Captions and cutting by words",
+      "severity": "low",
+      "evidence": "s16.js: after 'um,' was cut and the page reloaded (no undo left), Trim tool, timeline zoomed out twice, dragged the first clip's end from (798.2, 663.2) 6 px right; the clip became 0-15.481, the heading went from 59 to 60 words, and the transcript read 'B Honestly, / Unknown um, / B nobody expected it to work. And what happened next?'. Screenshot: s16-02-after-reveal.png. Other explanation considered: my drag overshot the cut by 0.08 s, so the revealed stretch is not exactly the cut one; that could change which words return, not their speaker or paragraph.",
+      "impact": "Getting a word back without undo works, and leaves the paragraph in three pieces with a label to redo.",
+      "recommendation": "Give a revealed word the segment and speaker of the neighbours it lands between when they agree.",
+      "files": [
+        "website/src/captions/transcript.js",
+        "website/src/ClipWindow.js"
+      ],
+      "risk": "A revealed word from another speaker would be mislabelled.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "save-to-keep-it",
+      "title": "After a cut the panel says 'Save to keep it.' beside a 'Saved' indicator, in a panel with no Save",
+      "kind": "simplify",
+      "category": "feedback",
+      "journey": "Captions and cutting by words",
+      "severity": "low",
+      "evidence": "s12.js, s14.js, s16.js, after each of five cuts: '#transcript-last' reads 'Cut 1 word: the timeline is 0.22 s shorter. Save to keep it.' while '#transcript-save-state' reads 'Saved'; about two seconds later the sentence is gone and the cut has saved itself. Screenshot: s12-03-um-cut.png.",
+      "impact": "For a second the editor is told to do something the panel has no control for.",
+      "recommendation": "Drop the sentence; the indicator already goes Saving… then Saved.",
+      "files": [
+        "website/src/panels/Transcript.js"
+      ],
+      "risk": "None seen; the Captions panel's own Save is elsewhere.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "orphan-caption-no-merge",
+      "title": "Transcription leaves a two-word, 0.7 s caption and the Captions tab has no way to join it to its neighbour",
+      "kind": "simplify",
+      "category": "discoverability",
+      "journey": "Captions and cutting by words",
+      "severity": "low",
+      "evidence": "s12.js, captions as transcribed: '5.8-12.42 Of course. We began three years ago in a small garage, with two laptops and one very' then '12.42-13.12 old camera.'. The row offers play, times, text and delete; joining means retyping one row and deleting the other. The Cut tool on the Text lane splits a caption (docs/lanes.md); nothing joins two. Screenshot: s12-01-captions-before.png.",
+      "impact": "A caption on screen for 0.7 s is unreadable; fixing each one is several edits.",
+      "recommendation": "Prefer a break at a comma or sentence end within the 84-character bound, and add 'join with next' to a caption row.",
+      "files": [],
+      "risk": "A different break rule changes every stored fixture of transcribed captions.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "zoom-buttons-unnamed",
+      "title": "The timeline's zoom buttons have no title or label",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Captions and cutting by words",
+      "severity": "low",
+      "evidence": "s16.js: the element at (349, 752) is '<i class=\"material-icons\">zoom_out</i>' in a button with no title and no aria-label, where the seven tools above it each have a title. Needed here because a 27 s clip's end is outside the 549 px timeline at the opening zoom (s15-02-after-reveal.png).",
+      "impact": "No tooltip; a screen reader reads the icon's ligature text.",
+      "recommendation": "Title and aria-label both buttons as the tools are.",
+      "files": [
+        "website/src/panels/Tools.js"
+      ],
+      "risk": "None seen.",
+      "confidence": "seen once"
+    }
+  ],
+  "keep": [
+    "A file with no sound track is refused in two seconds, in both panels, in words: 'Transcription failed: none of the timeline's clips has a sound track, so there is nothing to transcribe' (s03-04-after-transcribe.png). A file with a sound track and no speech was not tried.",
+    "With the layout still, a drag selects exactly the words dragged across, forwards, backwards and across paragraphs; struck-through words, Cut's count and the cut always agreed (s06.js, s08.js, s10.js, s12.js).",
+    "Cut's label says how many words and how long before anything is cut; Delete, Backspace and the Cut button all do the same thing.",
+    "Ctrl+Z and Undo restore timeline, words and captions together, re-select the words, and work after the cut has saved itself; two cuts were undone in order (s12.js).",
+    "Captions follow a cut exactly: text rewritten, later captions moved up by the cut's length, and back again on undo (s12.js).",
+    "Double-click selects one word, click then shift-click a run, triple-click a paragraph, Ctrl+A everything, Escape lets go; a plain click moves the playhead to the word.",
+    "Upload of a WAV and its transcription (18 s for 27 s of speech) need no explanation; the job line says how many segments were heard.",
+    "The style controls redraw the caption over the viewer at once (size, position, alignment, colour), and Save stays unavailable with 'Fix the captions marked in red first' while a caption 'Ends before it starts'.",
+    "The Trim tool on the Text lane shortens a caption and the Captions tab shows the new end at once (1.66 to 1.26, s15.js).",
+    "Trimming a clip longer brings its cut words back from the source project's words (59 to 60, s16.js).",
+    "Names typed on a paragraph's label are saved, coloured, counted in the reading, and survive a reload."
+  ]
+}
