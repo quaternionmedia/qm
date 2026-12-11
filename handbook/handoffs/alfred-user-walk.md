@@ -80,7 +80,6 @@ workstream that touches it waits on the answer.
 
 | Decision | Today | Met as |
 |---|---|---|
-| Whether the editor is to be usable without a pointer | `docs/tools.md` gives each edit tool no keys of its own | `keyboard:edit-tools-need-a-pointer` |
 | Whether a project can be renamed and deleted from the page | neither | `newcomer:no-rename-no-delete-project` |
 
 Decided, and waiting only on its pull request:
@@ -90,6 +89,7 @@ Decided, and waiting only on its pull request:
 | A later sculpt run keeps earlier runs' cues | every draft still listed keeps its cue on the source; a cue goes when its draft is dropped | `producer:run-replaces-earlier-drafts-cues` |
 | A cut rewrites a caption from the words it has left | the page says how many captions a cut rewrote and how many it removed; undo puts the typed text back | `captioner:caption-correction-lost-on-cut` |
 | A save from an older copy of a project is refused, with an override | a save names the revision it read; the server leaves a project saved since as it is, and the page offers the saved timeline or saving over it | `keyboard:two-tabs-last-write-wins-silently` |
+| Every timeline tool is worked from the keyboard | the chosen tool acts on the clip under the playhead by two keys, a short drag left or right; Move reorders and removes; `docs/tools.md` lists the keys | `keyboard:edit-tools-need-a-pointer` |
 
 ## 4. Order
 
