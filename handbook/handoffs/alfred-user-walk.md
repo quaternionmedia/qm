@@ -80,11 +80,16 @@ workstream that touches it waits on the answer.
 
 | Decision | Today | Met as |
 |---|---|---|
-| Whether a later sculpt run keeps earlier runs' cues | `mark_source` replaces them; its docstring says so | `producer:run-replaces-earlier-drafts-cues` |
 | Whether a cut keeps a caption's typed correction | the caption is rewritten from its remaining words; `docs/editing-by-text.md` says so and the page does not | `captioner:caption-correction-lost-on-cut` |
 | What two tabs on one project do | the last write wins, silently | `keyboard:two-tabs-last-write-wins-silently` |
 | Whether the editor is to be usable without a pointer | `docs/tools.md` gives each edit tool no keys of its own | `keyboard:edit-tools-need-a-pointer` |
 | Whether a project can be renamed and deleted from the page | neither | `newcomer:no-rename-no-delete-project` |
+
+Decided, and waiting only on its pull request:
+
+| Decision | Rule | Finding |
+|---|---|---|
+| A later sculpt run keeps earlier runs' cues | every draft still listed keeps its cue on the source; a cue goes when its draft is dropped | `producer:run-replaces-earlier-drafts-cues` |
 
 ## 4. Order
 
