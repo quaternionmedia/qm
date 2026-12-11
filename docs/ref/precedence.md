@@ -14,6 +14,10 @@
 
 If a project genuinely needs an exception, the path is an amendment to the [QM record](../ref/glossary.md#qm-record){ .glossary-term }, ratified at the org level — never a project-level workaround.
 
+## The rule that comes first
+
+One org record wins where another standing rule pulls the other way: [The logic lives in the product](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-the-logic-lives-in-the-product.md). It is also the first principle in the charter.
+
 ## Adoption by reference
 
 Each project's `adr/` directory lives on that project's own branch of this repository, created from `main`. The branch's ancestry is the pin: there is no separate version hash to maintain. Org ratifications reach the project when `main` is merged into its branch — a reviewed commit, not an ambient change.

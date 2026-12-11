@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-08T15:03:30Z'
+generated_at: '2026-12-11T16:52:32Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -41,17 +41,17 @@ states:
 reading_load:
   documents:
   - path: AGENTS.md
-    lines: 318
+    lines: 341
   - path: PRINCIPLES.md
-    lines: 493
+    lines: 520
   - path: handbook/async-contract.md
     lines: 273
   - path: handbook/handoffs/README.md
     lines: 153
-  total_lines: 1237
+  total_lines: 1287
   budget_lines: 1200
   within_budget: false
-  headroom_lines: -37
+  headroom_lines: -87
   budget_source: records/DRAFT-governance-arrives-as-a-mechanism.md 4
   the_budget_is_a_ratchet: It is lowered as prose is deleted, never raised on contact.
     Raising it is an amendment to that record, argued in the open.
@@ -106,12 +106,12 @@ readiness:
     in ci/workspace.yaml. Nothing here is derived from the repository.
   measured:
     records:
-      total: 49
+      total: 50
       ratified: 0
       proposed: 46
     documents_in_unknown_state: 0
     reading_within_budget: false
-    reading_total_lines: 1237
+    reading_total_lines: 1287
     reading_budget_lines: 1200
     gates:
       unknown: held in status/gates.yaml, which this generator does not read -- one
@@ -123,10 +123,10 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 332
+  documents: 333
   by_state:
     dated: 2
-    draft: 3
+    draft: 4
     generated: 57
     proposed: 46
     standing: 95
@@ -2773,6 +2773,13 @@ documents:
   state_from_status_row: proposed
   state_from_filename: draft
   state: proposed
+- path: records/DRAFT-the-logic-lives-in-the-product.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Draft
+  state_from_status_row: draft
+  state_from_filename: draft
+  state: draft
 - path: records/DRAFT-the-read-document-governs.md
   class: record
   class_reason: an org decision record

@@ -24,6 +24,18 @@
 schema: 1
 
 policies:
+  - id: the-logic-lives-in-the-product
+    invariant: "Whatever a working session works out goes into the program's own code, and a person runs the next case by hand, through the program's own interface"
+    source: records/DRAFT-the-logic-lives-in-the-product.md
+    detectable: false
+    undetectable_because: >
+      A choice left in a conversation leaves no artifact, and a pull request
+      body that names the steps taken by hand does not show that anybody took
+      them. A product's own tests can show that one input gives one output
+      twice, and its walkthrough that the case on the page still works.
+      Neither sees a case it was never given.
+    preventers: []
+
   - id: commits-are-signed
     invariant: "Every commit a branch adds carries a verifiable signature"
     source: records/DRAFT-human-only-contributorship.md

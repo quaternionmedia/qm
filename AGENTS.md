@@ -1,5 +1,28 @@
 # AGENTS.md — Quaternion Media Constitution
 
+## The first rule: the logic lives in the product
+
+**Whatever a working session works out (the steps, the choices, the numbers)
+goes into the program's own code, deterministically: the same input gives the
+same output.** A person then runs the next case by hand, through the program's
+own interface, with no assistant, script or command line.
+
+- **Work that takes the session again to repeat it is not finished.** Whoever
+  did it says which part still does.
+- **The test is one more case.** Before work is called done, someone takes one
+  more case, which the work was not prepared on, through the interface by
+  hand, start to finish. The pull request's verification section names those
+  steps.
+- It covers work whose next instance a person will want. A pinned trained
+  model inside a product is allowed, and a one-off repository chore is not
+  covered.
+- **Where another standing rule or habit pulls the other way, this one wins.**
+
+Charter `the-logic-lives-in-the-product`, record
+`records/DRAFT-the-logic-lives-in-the-product.md`.
+
+## What this repository is
+
 This repository **is** the QM constitution: the org-level decision corpus
 every QM project adopts by reference. If you are an AI coding agent opening
 this repo with no other briefing, read this file fully before your first
