@@ -75,14 +75,8 @@ from the source while its drafts stay listed; `mark_source` in
 
 ## 3. Decisions a person takes
 
-Each is a rule the code follows today and a persona met as a loss. The
-workstream that touches it waits on the answer.
-
-| Decision | Today | Met as |
-|---|---|---|
-| Whether a project can be renamed and deleted from the page | neither | `newcomer:no-rename-no-delete-project` |
-
-Decided, and waiting only on its pull request:
+Each is a rule a persona met as a loss. All are decided, and each waits only
+on its pull request:
 
 | Decision | Rule | Finding |
 |---|---|---|
@@ -90,6 +84,7 @@ Decided, and waiting only on its pull request:
 | A cut rewrites a caption from the words it has left | the page says how many captions a cut rewrote and how many it removed; undo puts the typed text back | `captioner:caption-correction-lost-on-cut` |
 | A save from an older copy of a project is refused, with an override | a save names the revision it read; the server leaves a project saved since as it is, and the page offers the saved timeline or saving over it | `keyboard:two-tabs-last-write-wins-silently` |
 | Every timeline tool is worked from the keyboard | the chosen tool acts on the clip under the playhead by two keys, a short drag left or right; Move reorders and removes; `docs/tools.md` lists the keys | `keyboard:edit-tools-need-a-pointer` |
+| A project is renamed and deleted from the page | one button on its row opens its name to retype, and a delete that asks first; a rename writes the name alone, and a delete leaves the project's drafts and renders | `newcomer:no-rename-no-delete-project` |
 
 ## 4. Order
 
