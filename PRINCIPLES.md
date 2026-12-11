@@ -30,6 +30,33 @@ teeth is not still `earned` because it once was.
 
 ---
 
+## the-logic-lives-in-the-product — The logic lives in the product
+
+Whatever a working session works out (the steps, the choices, the numbers)
+goes into the program's own code, deterministically: the same input gives the
+same output. A person then runs the next case by hand, through the program's
+own interface, with no assistant, script or command line. Work that takes the
+session again to repeat it is not finished, and whoever did it says which part
+still does.
+
+The test is one more case, which the work was not prepared on, taken through
+the interface by hand, start to finish. The rule covers work whose next
+instance a person will want: a pinned trained model inside a product is
+allowed, and a one-off repository chore is not covered.
+
+**This is the first rule.** Where another standing rule or habit pulls the
+other way, this one wins. `typing-schedules-interface-work` lets a change be
+made by typing and records the missing interface as a proposal; work this rule
+covers stays unfinished until the interface is there.
+
+→ Org record: **The logic lives in the product**
+(`records/DRAFT-the-logic-lives-in-the-product.md`). Its teeth are the
+verification section of a pull request, which names the steps taken by hand,
+and the executable walkthrough, which runs them wherever a test can drive the
+interface. No gate checks the rule itself.
+
+↔ Edges: orders typing-schedules-interface-work, shares-teeth show-it-by-running-it
+
 ## ownership-is-the-deliverable — Ownership is the deliverable
 
 What QM sells — to clients and to itself — is independence: systems that
@@ -243,7 +270,7 @@ fails when an artifact it names is absent; a skip is not a pass; and the check
 is satisfied by a job's run of a commit the default branch carries, not by a
 workflow file that would have run.
 
-↔ Edges: bears a-check-is-evidence-after-it-fails
+↔ Edges: bears a-check-is-evidence-after-it-fails, shares-teeth the-logic-lives-in-the-product
 
 ## interrupted-only-by-a-decision — A person is interrupted only by a decision
 
@@ -329,7 +356,7 @@ rather than removed, and no state is carried by colour alone.
 four rules above about what the interface owes are stated in §1–§4 of that
 record and summarised here only as a pointer.
 
-↔ Edges: completes interrupted-only-by-a-decision
+↔ Edges: completes interrupted-only-by-a-decision, ordered-by the-logic-lives-in-the-product
 
 ## a-loop-is-not-a-knot — A loop is not a knot, and the layer's mathematics is sought on purpose
 

@@ -24,19 +24,20 @@ Projects adopt the [corpus](../ref/glossary.md#corpus){ .glossary-term } **by re
 
 ## The charter
 
-[PRINCIPLES.md](https://github.com/quaternionmedia/qm/blob/main/PRINCIPLES.md) states the principles. Some of them, in brief:
+[PRINCIPLES.md](https://github.com/quaternionmedia/qm/blob/main/PRINCIPLES.md) states the principles. The first wins where another pulls the other way. Some of them, in brief:
 
-1. **Ownership is the deliverable** — systems must keep working if every vendor and upstream disappears.
-2. **Commons-first economics** — capability gaps are closed upstream; sponsorship is a first-class budget line.
-3. **Seams on standard protocols** — third-party components connect only through protocols with multiple independent implementations.
-4. **Build the [seam](../ref/glossary.md#seam){ .glossary-term }, buy the engines** — custom code goes in the small control plane; engines are selected, not written.
-5. **One house stack, deeply known** — QM's own repositories use one stack; contributions use the target community's stack.
-6. **Decisions are documented or they didn't happen** — a decision that lives only in a chat log is not owned by the organization.
-7. **Public by default** — work ships in the open unless a specific, named reason requires otherwise.
-8. **Systems over heroics** — operations are declarative, automated, and observable; nothing depends on one person's late-night effort.
-9. **Minimal, legible deliverables** — legibility is respect for the reader and the future maintainer.
-10. **Credit tracks accountability, not output** — authorship names people who can answer for a change, never tools.
-11. **Governance finds the reader, not the reverse** — governance is placed in the files a reader already opens.
+1. **The logic lives in the product** — whatever a working session works out goes into the program's own code, and a person runs the next case by hand, through its interface.
+2. **Ownership is the deliverable** — systems must keep working if every vendor and upstream disappears.
+3. **Commons-first economics** — capability gaps are closed upstream; sponsorship is a first-class budget line.
+4. **Seams on standard protocols** — third-party components connect only through protocols with multiple independent implementations.
+5. **Build the [seam](../ref/glossary.md#seam){ .glossary-term }, buy the engines** — custom code goes in the small control plane; engines are selected, not written.
+6. **One house stack, deeply known** — QM's own repositories use one stack; contributions use the target community's stack.
+7. **Decisions are documented or they didn't happen** — a decision that lives only in a chat log is not owned by the organization.
+8. **Public by default** — work ships in the open unless a specific, named reason requires otherwise.
+9. **Systems over heroics** — operations are declarative, automated, and observable; nothing depends on one person's late-night effort.
+10. **Minimal, legible deliverables** — legibility is respect for the reader and the future maintainer.
+11. **Credit tracks accountability, not output** — authorship names people who can answer for a change, never tools.
+12. **Governance finds the reader, not the reverse** — governance is placed in the files a reader already opens.
 
 Each principle names its enforcement mechanism. Read the full charter for the rest of them and for the reasoning.
 

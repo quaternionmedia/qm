@@ -160,6 +160,7 @@ qm/
 | — | [A family's hub is fired over a route, by a caller on its own machine](records/DRAFT-a-hub-is-fired-over-a-route.md) | Proposed | 2026-12-07 |
 | — | [A service is declared in its own repository](records/DRAFT-a-service-is-declared-in-its-own-repository.md) | Proposed | 2026-12-07 |
 | — | [A service reports itself in one shape](records/DRAFT-a-service-reports-itself-in-one-shape.md) | Proposed | 2026-12-07 |
+| — | [The logic lives in the product](records/DRAFT-the-logic-lives-in-the-product.md) | Draft | 2026-12-11 |
 
 No record is ratified, because ratification requires a second active code owner. GitHub does not count a PR author's own approval, so an approval its own author can supply would not be a real gate. See [handbook/governance-rollout.md](handbook/governance-rollout.md) for what is enforced today and what waits.
 

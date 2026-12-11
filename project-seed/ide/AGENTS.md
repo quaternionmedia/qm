@@ -12,6 +12,29 @@
      branch that does not exist. -->
 # AGENTS.md
 
+## The first rule: the logic lives in the product
+
+**Whatever a working session works out (the steps, the choices, the numbers)
+goes into the program's own code, deterministically: the same input gives the
+same output.** A person then runs the next case by hand, through the program's
+own interface, with no assistant, script or command line.
+
+- **Work that takes the session again to repeat it is not finished.** Whoever
+  did it says which part still does.
+- **The test is one more case.** Before work is called done, someone takes one
+  more case, which the work was not prepared on, through the interface by
+  hand, start to finish. The pull request's verification section names those
+  steps.
+- It covers work whose next instance a person will want. A pinned trained
+  model inside a product is allowed, and a one-off repository chore is not
+  covered.
+- **Where another standing rule or habit pulls the other way, this one wins.**
+
+Charter `the-logic-lives-in-the-product`, record
+`governance/qm/records/DRAFT-the-logic-lives-in-the-product.md`.
+
+## How this project is governed
+
 This project is governed by the Quaternion Media constitution, vendored at
 `governance/qm` (a submodule pinned to this project's `project/<name>`
 branch of that repo). If you are an AI coding agent opening this repo with
