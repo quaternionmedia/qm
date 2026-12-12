@@ -86,7 +86,7 @@ on its pull request:
 | Every timeline tool is worked from the keyboard | the chosen tool acts on the clip under the playhead by two keys, a short drag left or right; Move reorders and removes; `docs/tools.md` lists the keys | `keyboard:edit-tools-need-a-pointer` |
 | A project is renamed and deleted from the page | one button on its row opens its name to retype, and a delete that asks first; a rename writes the name alone, and a delete leaves the project's drafts and renders | `newcomer:no-rename-no-delete-project` |
 | Drop asks first, and a dropped draft is made again | Drop names how many drafts go and waits for a yes; the source lists what it keeps of each dropped draft, and Make again cuts one from the same spans under its name and id, without the edits made to it | `producer:drop-has-no-way-back` |
-| A later run numbers its drafts on | a draft's number follows the highest its source's drafts of the same title carry, held or dropped, so no two drafts of one source share a name | `producer:draft-names-repeat` |
+| A later run numbers its drafts on | each title counts on its own, on from the highest number its source's drafts of that title carry, held or dropped, so no two drafts of one source share a name and a title's numbers run without a gap | `producer:draft-names-repeat` |
 | A topic titles a draft only when the draft says it | the strongest topic over a stretch whose every word is spoken there is its title; a stretch that says none keeps its recipe's name | `producer:title-names-a-word-not-in-the-draft` |
 
 ## 4. Order
