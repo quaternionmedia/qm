@@ -69,8 +69,9 @@ import family_stage as fs  # noqa: E402
 
 # --- member pages, each one the member's own walkthrough already uses -----------
 
-# joe: the results panel's toggle, its Fetch Latest button and what it shows.
-JOE_RESULTS_TOGGLE = "[data-testid=results-toggle]"
+# joe: its Library window's button, and the Library's Results section: its
+# Fetch Latest button and what it shows.
+JOE_LIBRARY_TOGGLE = "[data-testid=capture-toggle]"
 JOE_FETCH = "[data-testid=fetch-latest]"
 JOE_META = "[data-testid=results-meta]"
 
@@ -319,7 +320,7 @@ class Sessions:
         page = self.page("joe")
         page.goto(url)
         page.wait_for_selector(JOE_FETCH, state="attached", timeout=30000)
-        page.click(JOE_RESULTS_TOGGLE)
+        page.click(JOE_LIBRARY_TOGGLE)
 
     def refresh_joe(self, answer) -> None:
         """When joe's own state names a new take, fetch it in the stage's session."""
