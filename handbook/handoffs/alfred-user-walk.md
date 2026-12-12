@@ -85,6 +85,7 @@ on its pull request:
 | A save from an older copy of a project is refused, with an override | a save names the revision it read; the server leaves a project saved since as it is, and the page offers the saved timeline or saving over it | `keyboard:two-tabs-last-write-wins-silently` |
 | Every timeline tool is worked from the keyboard | the chosen tool acts on the clip under the playhead by two keys, a short drag left or right; Move reorders and removes; `docs/tools.md` lists the keys | `keyboard:edit-tools-need-a-pointer` |
 | A project is renamed and deleted from the page | one button on its row opens its name to retype, and a delete that asks first; a rename writes the name alone, and a delete leaves the project's drafts and renders | `newcomer:no-rename-no-delete-project` |
+| Drop asks first, and a dropped draft is made again | Drop names how many drafts go and waits for a yes; the source lists what it keeps of each dropped draft, and Make again cuts one from the same spans under its name and id, without the edits made to it | `producer:drop-has-no-way-back` |
 
 ## 4. Order
 
