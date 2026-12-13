@@ -30,8 +30,8 @@ phone's size.
 | `newcomer` | 1366 by 768 | The editor in one look; A first video; Your own footage; Arrange and title; Coming back; Saving. Guessed each step from the page before reading it |
 | `captioner` | 1440 by 900 | Captions and cutting by words, on a two-voice recording made for the walk, since alfred's demo files carry no sound track |
 | `producer` | 1920 by 1080 | From a long recording; From a form |
-| `phone` | 375 by 812 by touch, then rotated, then 768 by 1024 | On a phone; The editor in one look; Coming back; Saving, with every control measured |
-| `keyboard` | 1280 by 800, no pointer | Arrange and title and Render and deliver by keys alone, with the accessibility tree read; then When something goes wrong, by the mistakes a person makes |
+| `phone` | 375 by 812 by touch, then rotated, then 768 by 1024 | On a phone, with Captions and cutting by words and Arrange and title reached from it; The editor in one look; Coming back; Saving; When something goes wrong; with every control measured |
+| `keyboard` | 1280 by 800, no pointer | Your own footage, Arrange and title, Saving, and Render and deliver by keys alone, with the accessibility tree read; then When something goes wrong, by the mistakes a person makes |
 
 Each persona's whole return is beside this page, one file each, in
 [`alfred-user-walk/`](alfred-user-walk/): `objective_fit`, `metrics`, a
