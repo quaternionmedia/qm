@@ -39,9 +39,9 @@ codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa`,
 codecartographer#192 at `a5b3973` and codecartographer#193 at `42ba926`.
 Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
 `feat/sharing-the-family` `252f1ac`. Those that name 2026-12-13 were
-re-derived at `qm` `ff53d42` and `alfred` `feat/sharing-the-family`
-`784eedb2`, with qm#423 at `fd7f799` and `alfred`'s unpushed
-`fix/the-walks-findings` at `fb379710`.
+re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
+`784eedb2`, with `alfred`'s unpushed `fix/the-walks-findings` at
+`fb379710`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -243,17 +243,6 @@ each pull request into it is behind its base until brought level.
 
 ## 3. Blocked on a person
 
-- **qm#423, alfred walked by its users** (2026-12-13), is ready into `main`
-  and merges only once a person has walked its page,
-  `alfred-user-walk.md` on its branch, section by
-  section with the session that carries it. The opening and §1 are walked,
-  and §1's correction is on the branch. §2 is read, and one sentence waits on
-  the person's answer: it says the line under the rail named the right next
-  step for every persona, and the captioner's return does not mention the
-  line; the proposed wording is "every persona but the captioner, whose
-  return does not mention it". §3 to §6 are not walked. Done is every section
-  walked, the remaining corrections in one commit on the branch, and the pull
-  request merged.
 - **qmcp's control-plane record**, `adr/DRAFT-control-plane-and-engine-boundary.md`
   on `project/qmcp` (2026-10-25), is `Proposed` and pends on two inputs: (a)
   whether the clients `qmcp` ships beside its seam, the cookbook's flows and
@@ -543,7 +532,8 @@ each pull request into it is behind its base until brought level.
   in one clone, unpushed and with no pull request: a person keeps it local
   while it is tested (§6). It holds one commit per fix, which
   `git log feat/sharing-the-family..fix/the-walks-findings` lists, each
-  answering a finding of `alfred-user-walk.md` §6 or a decision of its §3;
+  answering a finding of [`alfred-user-walk.md`](alfred-user-walk.md) §6 or
+  a decision of its §3;
   which rows it answers is read from those commits. Among the findings it
   does not answer are `producer:tall-draft-previews-wide`,
   `producer:transcribe-is-hidden-behind-go-to-edit`,
