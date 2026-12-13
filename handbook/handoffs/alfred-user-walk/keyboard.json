@@ -1,0 +1,328 @@
+{
+  "area": "keyboard",
+  "objective_fit": "A keyboard-only user can create a project, add media and a title, split, set a title's text and length, render and reach Download. They cannot move, trim, slip, slide, roll, delete or select a media clip, zoom, or use the transport buttons, and every action drops focus to the page body behind a tab order of over a hundred stops.",
+  "metrics": {
+    "journeys_attempted": 4,
+    "journeys_completed": 3,
+    "steps_scripted": 140,
+    "console_errors": 60,
+    "failed_requests": 6
+  },
+  "verdict": "The editor is operable by keyboard only up to the point where editing starts. Source, Render and Deliver work with Tab and Enter; the Edit stage's tools are buttons that can be chosen and then do nothing without a pointer, and the documentation says so tool by tool ('Keys: none of its own'). The clips are not in the accessibility tree as anything but paragraphs, the transport, zoom and timeline-render controls are bare <i> elements with no role and no tab stop, and focus falls to <body> after create, queue render, close, maximise, delete, keep, restore. Failure handling is uneven: reload mid-edit is handled well, a double render press is absorbed, markup in names is escaped; but upload errors and the replace question are written below the fold of the Media panel with no live region, a text file renamed .mp4 is accepted and put on the timeline as five seconds of black, two tabs overwrite each other silently, a failed render prints a raw exception with the server's disk path, and deleting a file that is on the open timeline answers 500 and the page calls it 'no answer'. Console errors counted are almost all the 422s this machine gives for audio features and title previews; the six failed requests exclude those.",
+  "notes": [
+    "Scripts s02, s06 and the first run of s07 pressed Enter on controls that were not mine after a Tab search ran past its target: other users' projects (Announcement, Demo, producer-talk-*, captioner-*) were opened, not edited, and Enter was pressed once on 'Delete newcomer-colour.mp4 from the library', which opened the in-page question and was never confirmed; the file was checked present afterwards. From s07 on every action key is refused unless the focused control's name matches (lib.js press()).",
+    "Left behind, because the pages offer no way to delete a project: keyboard-mxhnkx4j, keyboard-b-mxhnqoe5, keyboard-c-mxhntdb6 (its timeline names two library files since deleted), a project named with markup, one with a 614-character name starting keyboard-long-, one starting keyboard- with a right-to-left override and an emoji. Every library file uploaded (keyboard-*.mp4) was deleted through the page; videos/ holds none.",
+    "All paths below are under  . Scripts run with NODE_PATH set as the preamble says; lib.js is shared."
+  ],
+  "findings": [
+    {
+      "id": "edit-tools-need-a-pointer",
+      "title": "Move, Trim, Slip, Slide and Dual roller can be chosen by keyboard and then cannot be used; a media clip cannot be selected, shortened or removed without a pointer",
+      "kind": "rewrite",
+      "category": "accessibility",
+      "journey": "Arrange and title",
+      "severity": "critical",
+      "evidence": "s04.js: Tab to the Move button, Enter (it lights, aria-pressed), Tab to the timeline (one tab stop, div.lanes), then ArrowRight, Shift+ArrowRight, Ctrl+ArrowLeft, Alt+ArrowLeft, Enter, Space, ArrowDown, Delete, Backspace: every arrow moved the playhead 5 s, nothing else changed; clips stayed 'demo-bars.mp4|0|3|demo-testcard.mp4|0|3|Your text here'. Screenshot s04-03-move-chosen.png. docs/tools.md states for Trim, Move, Slip, Slide, Dual roller and Zoom 'Keys: none of its own'. The only keyboard edits found: S splits at the playhead, a template's Duration field (s08.js), adding to the end. Ctrl+Z did nothing after a split.",
+      "impact": "A keyboard user can only append clips in the right order first time. A clip added in the wrong place, a split made by mistake (S is a bare-letter shortcut), or a media clip that is too long cannot be fixed; the only recourse is a new project.",
+      "recommendation": "Make each clip a focusable item (roving tabindex inside the timeline, role option/listitem with name, in and out). With a clip focused: Alt+Left/Right moves it in the order, Shift+Left/Right trims its end by a frame/step, Delete removes it, and the chosen tool decides what plain arrows do. Add undo. State the keys in docs/tools.md in place of 'none of its own'.",
+      "files": [
+        "website/src/lanes/Lanes.js",
+        "website/src/Tools.js",
+        "docs/tools.md"
+      ],
+      "risk": "New key handlers on the timeline can collide with the existing arrow/Home/End/Space/S playhead keys; they need the same 'not while typing' guard.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "transport-zoom-render-icons-are-not-controls",
+      "title": "Play, start, end, back 5s, forward 5s, speed, zoom in, zoom out, the seek bar and the timeline's render icon have no role, no name and no tab stop",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Arrange and title",
+      "severity": "high",
+      "evidence": "s01.js and s03.js: the Tab walk (s01-walk.json, s03-walk.json) goes from 'Frame size' straight to the 'Timeline tools' tab and from 'Dual roller' to the 'Timeline' tab. s03-dom.json: '<div id=\"PlaybackTools\" class=\"tools toolbar\"><i class=\"material-icons\" title=\"start\">first_page</i>…<i id=\"playpause\" … title=\"play\">play_arrow</i>', '<div class=\"tools toolbar zoombar\"><i class=\"material-icons\">zoom_out</i><div id=\"scale\" class=\"slider\" min=\"1\" max=\"100\">…', '<i id=\"render-timeline\" … title=\"Render this timeline at 1920×1080\">file_upload</i>'. The accessibility tree reads them as text: 'first_page fast_rewind play_arrow fast_forward last_page slow_motion_video 1x speed' and 'zoom_out zoom_in file_upload' (s03-aria.txt).",
+      "impact": "A screen reader hears ligature names ('first underscore page') as loose text and cannot press any of them. Keyboard users have Space, arrows, Home and End for the playhead, but no way to zoom or change speed at all; the zoom icons do not even carry a title.",
+      "recommendation": "Make each a <button type=button> with aria-label (Play/Pause with aria-pressed, 'Zoom in', 'Zoom out', 'Slower', 'Faster', 'Render this timeline'), aria-hidden on the icon glyph; give the seek bar and the zoom bar role=slider with aria-valuenow and arrow keys, or make them <input type=range>.",
+      "files": [
+        "website/src/panels/Viewer.js",
+        "website/src/Scale.js",
+        "website/src/Tools.js"
+      ],
+      "risk": "Buttons take focus on click, so Space after a click would press the button rather than toggle play through the page handler; tests that select 'i#playpause' need updating.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "clips-invisible-to-assistive-technology",
+      "title": "The timeline exposes clips as bare paragraphs: no role, no selection state, no position, and the timeline itself is a focusable div with no role or name",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Arrange and title",
+      "severity": "high",
+      "evidence": "s03-aria.txt, tabpanel \"Timeline\": 'text: Time 0:00 0:02 … Clips / paragraph: demo-bars.mp4 / paragraph: \"0\" / paragraph: \"3\" / paragraph: demo-testcard.mp4 …'. Focused timeline in s04.js: tag DIV, class 'lanes tool-time', role null, tabindex attribute null; screenshot s04-01-focus-timeline.png. Which clip is under the playhead is shown only by the playhead line and, for a template, by the settings heading 'Title · clip 4' in another panel.",
+      "impact": "A screen-reader user cannot learn the order or length of the clips except as a run of names and numbers, and cannot tell which clip the playhead is on.",
+      "recommendation": "role=list (or listbox) with an aria-label on the clips lane; each clip an item named '<name>, clip n of m, starts at, plays in–out'; announce the clip under the playhead in a polite live region when it changes.",
+      "files": [
+        "website/src/lanes/Lanes.js"
+      ],
+      "risk": "A live region that speaks on every playhead tick during playback would be noise; update it only when the clip changes and not while playing.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "focus-falls-to-body",
+      "title": "Focus is dropped to the page body after most actions, and the way back is the whole tab order",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Your own footage",
+      "severity": "high",
+      "evidence": "document.activeElement was BODY after each of: Enter in the New project name (s03.js; s10.js three times); Enter on Queue render (s09.js); Enter on a panel's Close and on Maximise (s07.js); Enter on a media Delete, which replaces the button with a question (s13.js, s14.js); Enter on 'Keep it' (s13.js); Enter on 'Restore them' (s15.js); Tab on the first item of the Panels menu, which also shut the menu (s07.js second run). Counted afterwards: 54 Tab presses from the top to the first media file (s03.js), 101 to the timeline (s04.js), 118 to a title's Text field (s08.js), 81 to 'Keep it' (s13.js). There is no skip link and no shortcut to a panel.",
+      "impact": "Each step of a keyboard user's work starts again from the logo. Every project in the account adds three tab stops (open, edit, create a video) ahead of Media, Templates, the tools and the timeline, so the cost grows with use. A screen-reader user is told nothing after the control they pressed vanishes.",
+      "recommendation": "After create: focus the new project's row or the Media panel's first file. After Queue render: focus the new render's row. After Close/Maximise: focus the next panel's tab / the same button. After Delete: focus the question's Keep button; after it resolves, the neighbouring file. After Restore/Discard: focus the timeline. Add a skip link and F6 (or similar) to cycle panels; make the project list one tab stop with arrow keys between rows.",
+      "files": [
+        "website/src/panels/Projects.js",
+        "website/src/panels/Media.js",
+        "website/src/layout/workspace.js",
+        "website/src/layout/PanelsMenu.js",
+        "website/src/Draft.js"
+      ],
+      "risk": "Moving focus on stage change can scroll panels unexpectedly; a roving tabindex in the project list changes what the existing e2e Tab walks expect.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "upload-messages-below-the-fold-and-silent",
+      "title": "An upload's refusal and the 'Replace it / Keep it' question are written where the Media panel has scrolled past, with no live region",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "When something goes wrong",
+      "severity": "high",
+      "evidence": "s12.js, s13.js at 1280x800: choosing keyboard-notmedia.txt answered 422 and the page added '.stagewarn' with 'Could not upload keyboard-notmedia.txt: … is not a name the library can hold: one file name, not hidden, ending in one of .aac, .avi, …' at top=577..730 inside a scroller that ends at 582, role=null, aria-live=null. Screenshot shows no change on screen: s12-01-txt.png. Choosing the same file twice answered 409 and added '.mediaconfirm' 'keyboard-dup.mp4 is in the library already. Replace it / Keep it' at top=559..628, same scroller, no role; the earlier line 'keyboard-dup.mp4 added to the library' stayed beside it. 'Keep it' was 81 Tab presses away. The failed delete's 'Could not delete …' line was at top=133, above the scroller's top of 386 (s15.js).",
+      "impact": "The user picks a file and sees nothing happen. A screen-reader user hears nothing. The replace question waits unanswered and unseen.",
+      "recommendation": "Put upload results directly under the drop zone (which stays in view) or scroll them into view; role=alert for refusals, role=status for confirmations; move focus to 'Keep it' when the question appears; clear the previous confirmation when a new result arrives. Shorten the refusal to 'keyboard-notmedia.txt is not a video, sound or picture file' with the list of endings behind a detail.",
+      "files": [
+        "website/src/panels/Media.js",
+        "alfred/core/routes/media.py"
+      ],
+      "risk": "role=alert on a message that re-renders each redraw would be announced repeatedly; render it once per result.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "non-media-file-accepted-by-extension",
+      "title": "A text file renamed .mp4 is 'added to the library', goes on the timeline as five seconds of black, and only the render says anything",
+      "kind": "harden",
+      "category": "error-handling",
+      "journey": "When something goes wrong",
+      "severity": "medium",
+      "evidence": "s12.js, s13.js: keyboard-fake.mp4 (25 bytes of text) answered '201 POST /media {…\"kind\":\"video\",\"duration\":null,\"width\":null…}' and the page said 'keyboard-fake.mp4 added to the library'; it was listed with no length. Enter on it put 'keyboard-fake.mp4 0 5' on the timeline, viewer black, status 'Saved'; screenshot s13-02-fake-on-timeline.png. The render then failed (see raw-exception finding). Network: 404 GET /videos/keyboard-fake.mp4 and 404 GET /null (s14.js). Seen in two runs (s12, s13).",
+      "impact": "A damaged or mislabelled file looks accepted until the render fails minutes later, with every other clip's work behind it.",
+      "recommendation": "Probe the file on upload; if it has no readable stream, refuse it with 'This file could not be read as video, sound or a picture', or list it marked unreadable and refuse to place it on a timeline.",
+      "files": [
+        "alfred/core/routes/media.py",
+        "website/src/panels/Media.js"
+      ],
+      "risk": "A probe that is too strict rejects formats the renderer can in fact read; probing large uploads adds time before the confirmation.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "failed-render-shows-raw-exception-and-server-path",
+      "title": "A failed render's row prints the exception text, including the server's directory path",
+      "kind": "fix-bug",
+      "category": "error-handling",
+      "journey": "When something goes wrong",
+      "severity": "medium",
+      "evidence": "s15.js, Deliver row for keyboard-c-mxhntdb6: \"failed EdlException: clip 1 ('videos/keyboard-fake.mp4'): could not be opened: OSError: MoviePy error: failed to read the duration of file …/keyboard-fake.mp4.\" Screenshot s15-01-c-row.png. The account's existing 'Timeline demo' rows read \"EdlException: clip 1 ('title'): template 'title' could not be built: OSError: MoviePy Error: creation of None failed because of the following error:\" and stop there (s07-02-deliver-stage.png): that failure is this machine's limit, the wording is the page's. Seen once for the path; the row format is the same on every failed row in the list.",
+      "impact": "The row does 'say why' as the journeys page promises, in words meant for a developer; the fix ('change the timeline on Edit') is not derivable from it. A hosted server would show its file layout to every user.",
+      "recommendation": "Row text: 'Clip 1 (keyboard-fake.mp4) could not be read. Remove or replace it on Edit, then render again.' Keep the exception behind a 'Details' disclosure with paths made relative to the library.",
+      "files": [
+        "website/src/NextStep.js"
+      ],
+      "risk": "Mapping exceptions to sentences loses detail an operator needs; keep the original available.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "two-tabs-last-write-wins-silently",
+      "title": "Two tabs on one project overwrite each other without a word; the losing tab goes on showing its timeline as Saved",
+      "kind": "harden",
+      "category": "data-safety",
+      "journey": "Saving",
+      "severity": "medium",
+      "evidence": "s15.js 'two tabs on B': both tabs opened keyboard-b-mxhnqoe5 at 'bars|bars'. Tab 1 added demo-testcard.mp4 and showed Saved. Tab 2, not reloaded, added demo-colour.mp4: '200 PUT /project/…/timeline', Saved. Tab 1 still showed '…|demo-testcard.mp4|0|3' with 'Saved' after 2.5 s; after reload it showed '…|demo-colour.mp4|0|3'. The test-card clip was gone; neither tab said so. Screenshots s15-04-tab2.png and s15-05-tab1-reloaded.png. Another cause considered: tab 1's save not having landed; ruled out by its indicator reading Saved 2.5 s after the edit and tab 2's later PUT returning 200.",
+      "impact": "Work done in one tab is lost when an older tab makes any edit; the user finds out at the next reload or in the render.",
+      "recommendation": "Send the timeline's revision (or updated-at) with each save; on mismatch answer 409 and show 'This project was changed in another tab' with 'Load theirs' / 'Keep mine' rather than overwriting.",
+      "files": [
+        "website/src/Autosave.js"
+      ],
+      "risk": "A revision check will also fire when the server itself changes the document (captions follow the picture, render settings saved by Queue render), unless those are versioned separately.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "delete-in-use-file-500-no-answer",
+      "title": "Deleting a library file that is on the open timeline answers 500, and the page reports 'no answer' out of view",
+      "kind": "fix-bug",
+      "category": "error-handling",
+      "journey": "When something goes wrong",
+      "severity": "medium",
+      "evidence": "s14.js and s15.js, project keyboard-c with keyboard-dup.mp4 on its timeline: Delete, then the question 'It is on this timeline. Delete it? Delete / Keep', Delete: '500 DELETE /media/videos/keyboard-dup.mp4 Internal Server Error' both times. Page: '.stagewarn' 'Could not delete keyboard-dup.mp4: no answer' at top=133, scrolled out of the Media panel, no role. From another project (s16.js) the same delete answered 200, and the question there was only 'Delete it?' although keyboard-c's timeline still used the file. Likely cause, not established: on Windows the file is held open while the viewer plays it; a Linux server may not show the 500.",
+      "impact": "The user confirms a delete, sees nothing, and the file is still there. From any other project the same file goes without a warning and leaves a timeline pointing at nothing.",
+      "recommendation": "Server: answer 409 with a reason when the file cannot be removed. Page: say 'Could not delete: the file is in use; close the project that plays it and try again', in view and as an alert. The question should name every project whose timeline uses the file, not only the open one.",
+      "files": [
+        "alfred/core/routes/media.py",
+        "website/src/panels/Media.js"
+      ],
+      "risk": "Listing the projects that use a file costs a query per delete question.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "save-indicator-says-saved-before-it-saves",
+      "title": "For the first second after an edit the indicator still reads Saved",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "Saving",
+      "severity": "medium",
+      "evidence": "s04.js: 400 ms after S split a clip, #save-state read 'Saved'; the next reading, after one more key, read 'Saving…'. s15.js: 150 ms after a split it read 'Saved', the page was reloaded, no PUT had been sent, and the saved timeline came back without the split (the restore offer then appeared). docs/journeys.md Saving: 'The indicator … says Saving…, then Saved.' Another cause considered: the indicator being that of the previous save; that is the point, it is not cleared when the timeline changes.",
+      "impact": "A user who checks for Saved before closing the tab sees it and loses the edit; what is kept 'belongs to the browser tab, and goes with it'.",
+      "recommendation": "Flip the indicator to 'Not saved yet' (or 'Saving…') at the moment the timeline changes, not when the request starts.",
+      "files": [
+        "website/src/Autosave.js"
+      ],
+      "risk": "Tests that wait for data-state='saved' straight after an edit may pass earlier than the save today and would need to wait for the cycle.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "leaving-mid-upload-is-silent",
+      "title": "Reloading while a file uploads abandons it with no warning before and no trace after",
+      "kind": "harden",
+      "category": "data-safety",
+      "journey": "When something goes wrong",
+      "severity": "low",
+      "evidence": "s12.js: keyboard-big.mp4 (250 MB) chosen; at 400 ms the drop zone read 'Uploading keyboard-big.mp4… 53%' (s12-05-uploading.png); page.reload(): no beforeunload dialog fired, the Media list afterwards had no such file and no message, and videos/ held no partial file. Seen once.",
+      "impact": "A long upload lost to a stray F5 or back; the user has to notice the file is missing.",
+      "recommendation": "Register beforeunload while an upload is in flight, as browsers allow for unsaved work.",
+      "files": [
+        "website/src/panels/Media.js"
+      ],
+      "risk": "A beforeunload left registered after the upload ends would nag on every leave.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "unnamed-icon-buttons-and-identical-download-buttons",
+      "title": "Each project's two icon buttons are named 'edit' and 'video_call'; every render's buttons are named just 'Download' and 'Deliver'; the draft toggle is 'chevron_right 1 draft'",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Render and deliver",
+      "severity": "medium",
+      "evidence": "s01-aria.txt: 'button \"edit\"' and 'button \"video_call\"' after every project (title attributes 'Edit the template for this project', 'Create a video from this project', no aria-label: s02.js, s11.js). s09-deliver-aria.txt: 26 list items each with 'button \"Download\"' and 'button \"Deliver\"', the project name being loose text beside them. Media's buttons are done properly: 'Delete demo-bars.mp4 from the library'. In s02.js a search for a button starting 'Create' landed on 'Create a video from this project' of the first project, three stops after the disabled Create.",
+      "impact": "In a screen reader's list of buttons there are dozens of 'edit', 'video call', 'Download' with nothing to tell them apart.",
+      "recommendation": "aria-label='Edit the form of <project>', 'Make a video from <project>', 'Download <project> <size>', 'Deliver <project> to <destination>'; aria-hidden on the icon glyphs; aria-expanded on the draft toggle.",
+      "files": [
+        "website/src/panels/Projects.js"
+      ],
+      "risk": "Tests that find buttons by the text 'Download' with exact name matching.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "toasts-not-announced",
+      "title": "'Too close to the start or end of a clip to cut there' is a toast with no role or live region",
+      "kind": "fix-bug",
+      "category": "accessibility",
+      "journey": "Arrange and title",
+      "severity": "low",
+      "evidence": "s04.js: Home then S; toast at the bottom right, s04-05-split-at-zero.png. s16.js: its ancestors are 'DIV.ajs-message ajs-visible[role=null,live=null]' in 'DIV.alertify-notifier[role=null,live=null]'. A successful split announces nothing either; only the status line's clip count changes.",
+      "impact": "docs/tools.md says the tool 'says so'; a screen-reader user hears nothing, pressing S with no result.",
+      "recommendation": "Give the notifier container role=status aria-live=polite once at start-up.",
+      "files": [],
+      "risk": "None beyond double announcement if a message is also written to the status line.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "last-render-failed-is-not-this-projects",
+      "title": "The line under the rail says 'The last render failed; its row says why. Go to Edit' for a project that has never rendered",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "Render and deliver",
+      "severity": "low",
+      "evidence": "s07.js: project keyboard-mxhnkx4j, no render ever queued, stage Deliver: status line 'The last render failed; its row says why.' with 'Go to Edit'. The failed row at the top of the list was 'Timeline demo'. Screenshot s07-02-deliver-stage.png. Every persona here is the same development account, so the list is one account's renders; the line still speaks of another project's render. Seen once.",
+      "impact": "The user is sent to edit a timeline that has nothing wrong with it.",
+      "recommendation": "Derive the line from the open project's own latest render; with none, 'Nothing rendered yet: go to Render'.",
+      "files": [
+        "website/src/NextStep.js"
+      ],
+      "risk": "Low.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "project-name-unbounded-and-silent-when-empty",
+      "title": "A project name has no length limit, and an empty one disables Create without saying why",
+      "kind": "harden",
+      "category": "error-handling",
+      "journey": "Your own footage",
+      "severity": "low",
+      "evidence": "s10.js: a 614-character name was accepted (200 POST /project); its row measured 9517 px wide inside a 280 px panel and the status line ran off the right edge unwrapped: s10-03-long.png. Empty and three spaces: Create is disabled, Enter does nothing, no text explains; Tab skips Create to Cancel (s02.js, s10.js). Markup ('<b>bold</b><img src=x onerror=alert(1)>&amp;') was shown as typed, no dialog fired. There is no rename and no delete for a project in the pages walked.",
+      "impact": "A paste accident makes a project whose name cannot be read or corrected, in a list shared with the rest of the account.",
+      "recommendation": "maxlength on the field (and the same limit in the api), wrap or ellipsis on the status line, a hint under the field when it is empty and Enter is pressed, and a rename.",
+      "files": [
+        "website/src/panels/Projects.js"
+      ],
+      "risk": "A server limit must not reject names already stored.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "title-preview-422-blames-the-users-data",
+      "title": "When a title's preview answers 422 the page says the clip's fields are wrong",
+      "kind": "document",
+      "category": "error-handling",
+      "journey": "When something goes wrong",
+      "severity": "low",
+      "evidence": "s03.js, s04.js, s08.js: 422 GET /preview/template/title?data={\"text\":\"Your text here\"}…; viewer and Template settings (role=alert) both read 'title could not be rendered from the data supplied. Templates that take text need it; check the fields on the clip.' with Text filled in. Screenshot s04-03-move-chosen.png. The 422 is this machine's limit; the sentence is what the user gets, and it is the same sentence for a server that cannot draw text at all.",
+      "impact": "The user retypes a field that was fine. During playback the preview is requested again for every frame shown (fifteen 422s in one second of play, s04.js log).",
+      "recommendation": "Have the server tell 'bad data' from 'cannot render here' apart, and say 'This server cannot draw text templates' for the second; stop re-requesting a preview that has just failed for the same clip.",
+      "files": [
+        "alfred/core/routes/preview.py"
+      ],
+      "risk": "Low.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "invalid-duration-reverts-silently",
+      "title": "A title's Duration typed as 0, -3, empty or letters snaps back without a word; 99999 is accepted",
+      "kind": "harden",
+      "category": "feedback",
+      "journey": "Arrange and title",
+      "severity": "low",
+      "evidence": "s08.js: after typing each of '0', '-3', '', 'abc' and tabbing out the field read 2 again, aria-invalid absent, no message; '99999' stayed and the indicator read Saved (s08-04-duration-99999.png). Seen once per value.",
+      "impact": "Duration is the only way a keyboard user can trim; a refused value looks like a value that was taken until they read the field back.",
+      "recommendation": "Say 'Between 0.1 and N seconds' beside the field with aria-invalid when a value is refused; cap the upper end.",
+      "files": [],
+      "risk": "Low.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "playhead-steps-five-seconds-only",
+      "title": "The arrow keys move the playhead 5 seconds and nothing finer, so S cannot be aimed and short clips cannot be landed on",
+      "kind": "simplify",
+      "category": "accessibility",
+      "journey": "Arrange and title",
+      "severity": "medium",
+      "evidence": "s04.js: ArrowRight 0:00 to 0:05, 0:06.40 from 1.40; Shift, Ctrl and Alt with an arrow gave the same 5 s step (Alt+ArrowLeft, the browser's Back, was taken by the page as a step). s15.js: on a 3 s timeline the only way to put the playhead inside the clip was to press Space, wait, press Space; the split landed at 1.198 s. A template's settings appear only when the playhead is on it (s04.js: 'Title · clip 3' at 0:06 and 0:11), so a title shorter than 5 s between longer clips can be skipped by both arrows.",
+      "impact": "A keyboard cut is wherever playback happened to be paused. A short title may be unreachable for editing.",
+      "recommendation": "Shift+arrow one second, Alt-free: comma and full stop (or Ctrl+arrow) one frame; a key for previous/next cut; leave Alt+arrow to the browser.",
+      "files": [
+        "website/src/lanes/Lanes.js"
+      ],
+      "risk": "New keys need the same exclusion while typing in fields.",
+      "confidence": "reproduced twice"
+    }
+  ],
+  "keep": [
+    "Focus rings are visible on every control that takes focus (white ring on buttons and fields, orange on tools and panel tabs): s02-02-focus-new-project.png, s04-03-move-chosen.png.",
+    "The Panels menu: aria-haspopup/expanded, role=menu and menuitem, arrows, End, Enter, and Escape returns focus to the button; choosing a panel focuses its tab; Reset layout returns focus to the button.",
+    "Panel tab strips: one tab stop each, Left/Right between tabs, Enter or Space to show; aria-selected set.",
+    "Tool buttons have names and aria-pressed; Space straight after choosing a tool does not start playback, as docs/tools.md says.",
+    "S, arrows, Home, End and Space are not taken while typing: 'Keyboard s title' typed into a title did not split anything.",
+    "Reload mid-edit: the saved timeline shows, and a role=status line near the top offers 'Restore them' / 'Discard', ten Tab presses in; Restore put the split back and saved it.",
+    "Queue render pressed twice in 60 ms sent one POST /render; the editor moved to Deliver and the row went to rendered.",
+    "The same file chosen twice asks 'Replace it / Keep it' instead of overwriting; a file on the open timeline asks 'It is on this timeline. Delete it?' before deleting.",
+    "Markup in a project name is shown as text everywhere it appears.",
+    "The browser's back button steps through stage and project without losing edits; the address names project and stage.",
+    "Upload progress shows the file's name and a percentage in the drop zone.",
+    "The line under the rail is role=status and says where the project stands after each addition ('… 3 clips. Add more, or arrange them.')."
+  ]
+}
