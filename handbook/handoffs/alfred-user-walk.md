@@ -49,7 +49,10 @@ The parts that do arithmetic are right. A cut lands on the words selected,
 undo in the transcript restores timeline, words and captions together, a
 reload inside the save window offers the edit back, the address restores
 project and stage, and a touch drag moves and trims. The line under the rail
-named the right next step for every persona.
+named the right next step at every step for the newcomer and on the phone. It
+misled the keyboard user, with another project's failed render, and the
+producer, offering Edit for a project made from its form. The captioner's
+return does not mention it.
 
 What fails is around them, and five things were met by more than one persona
 from different directions:
@@ -94,12 +97,13 @@ on its pull request:
 By what a user loses, then by how many personas met it.
 
 1. **D**, the drag and the caption field first: the drag is a fault in work
-   that is open as pull requests now, and is the likely cause of the one
-   browser test that fails on a development machine and passes on the host.
+   that is open as pull requests now, and fails the browser test of a drag
+   across words on a development machine, where it selects a word more, while
+   CI passes it.
 2. **A**: a save the user cannot see fail.
 3. **E**, the cues and the names first.
 4. **G** and **B**.
-5. **C** and **F**, each a sweep, after the decisions in §3 that shape them.
+5. **C** and **F**, each a sweep.
 6. **H** and **I**.
 
 ## 5. What this page does not establish
@@ -109,11 +113,14 @@ By what a user loses, then by how many personas met it.
   for this page, and how; an empty cell is the persona's word alone.
 - `phone:inputs-under-16px-font` is inferred: the browser used does not zoom
   on focus, so the zoom was not seen.
+- `phone:transcript-hint-is-desktop` is inferred from the hint's words:
+  cutting words by touch was not tried.
 - `keyboard:delete-in-use-file-500-no-answer` may be a file lock on the
   stack's operating system; the cause was not established.
 - `keyboard:save-indicator-says-saved-before-it-saves` was read at fixed
-  delays after an edit; the autosave module has a waiting state the persona
-  did not name, and which the indicator shows for it was not checked.
+  delays after an edit; the indicator says Saving… while a save waits, so its
+  Saved came before the change reached the autosave or before it was drawn
+  again, and which was not established.
 - All personas shared one development account, so every list was longer than
   one user's would be. `keyboard:last-render-failed-is-not-this-projects` and
   `newcomer:coming-back-starts-from-nothing` are sharper there than for a
@@ -191,7 +198,7 @@ Files the personas named, unconfirmed unless checked: `website/src/Draft.js`, `w
 
 | Finding | What | Severity | Kind | Category | Seen | Checked here |
 |---|---|---|---|---|---|---|
-| `captioner:drag-hint-swap-shifts-words` | Starting a drag swaps the hint for a shorter one, the words jump 18 px, and the drag selects a line too many | high | fix-bug | layout | reproduced twice | source and screenshot read |
+| `captioner:drag-hint-swap-shifts-words` | Starting a drag swaps the hint for a shorter one, the words jump 18 px, and the drag selects a line too many | high | fix-bug | layout | reproduced twice | source and screenshot read; its browser test fails at the stamped tree |
 | `captioner:caption-correction-lost-on-cut` | A caption's typed correction is discarded without notice when a word inside it is cut | high | harden | data-safety | reproduced twice |  |
 | `captioner:caption-text-field-too-narrow` | At 1440x900 each caption's text field is about 45 px wide and shows four letters a line | high | fix-bug | layout | reproduced twice | source read |
 | `phone:caption-text-field-26px` | On a phone the caption text field is 26 px wide and the Delete button overlaps it | high | fix-bug | layout | reproduced twice | source and screenshot read |
