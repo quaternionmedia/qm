@@ -533,13 +533,29 @@ each pull request into it is behind its base until brought level.
   while it is tested (§6). It holds one commit per fix, which
   `git log feat/sharing-the-family..fix/the-walks-findings` lists, each
   answering a finding of [`alfred-user-walk.md`](alfred-user-walk.md) §6 or
-  a decision of its §3;
-  which rows it answers is read from those commits. Among the findings it
-  does not answer are `producer:tall-draft-previews-wide`,
-  `producer:transcribe-is-hidden-behind-go-to-edit`,
-  `producer:labeller-run-shows-no-progress`, `newcomer:move-drop-lands-second`
-  and `keyboard:invalid-duration-reverts-silently`, and the Text lane's
-  captions and words are not yet edited from the keyboard. Done is the branch
+  a decision of its §3. Read from the commits' diffs, not tested finding by
+  finding: of the workstreams F to I it answers only
+  `newcomer:failed-render-reason-truncated`,
+  `keyboard:failed-render-shows-raw-exception-and-server-path`,
+  `newcomer:no-rename-no-delete-project` and
+  `newcomer:guide-says-four-stages`. Of A to E it leaves open
+  `keyboard:save-indicator-says-saved-before-it-saves`,
+  `keyboard:leaving-mid-upload-is-silent`, `newcomer:move-drop-lands-second`,
+  `keyboard:invalid-duration-reverts-silently`,
+  `keyboard:clips-invisible-to-assistive-technology`,
+  `keyboard:focus-falls-to-body`, `keyboard:toasts-not-announced`,
+  `captioner:named-by-sound-still-unknown`,
+  `captioner:revealed-word-splits-paragraph`,
+  `captioner:orphan-caption-no-merge`, `phone:transcript-hint-is-desktop`,
+  `producer:labeller-run-shows-no-progress`,
+  `producer:tall-draft-previews-wide`,
+  `producer:transcribe-is-hidden-behind-go-to-edit` and
+  `producer:opened-draft-does-not-say-which`, and answers two in part:
+  `keyboard:unnamed-icon-buttons-and-identical-download-buttons`, whose
+  render buttons and draft toggle keep their names, and
+  `captioner:transcript-below-the-fold`, whose hint and save indicator no
+  longer sit above the words. The Text lane's captions and words are not yet
+  edited from the keyboard. Done is the branch
   split into one pull request per change, stacked on alfred#169 and each
   ready, once the person says it leaves that clone; a row of the walk's page
   comes off as its pull request lands.
@@ -1055,7 +1071,13 @@ re-checked and is re-derived before anyone acts on it.
 - *Keep everything local* is in force for one branch only: alfred's
   `fix/the-walks-findings` (§4) stays in its clone, without a pull request,
   until a person says otherwise. Its unpushed commits are deliberate.
-- Nothing else of this page's work is unpushed.
+- Besides it, `uv run qm estate` finds commits no remote holds on alfred's
+  `round/sculpting-together`, a merge of the open line made for testing; on
+  joe's `docs/manual-validation-checklist` (2026-10-31) and
+  `docs/what-the-words-are-for` (2026-11-19); on benchmark's
+  `fix/ci-empty-regions-dir`; and on holophonor's
+  `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
+  pushed, is not established. (2026-12-13)
 - `main` is never pushed directly; everything arrives by a pull request.
 - Project branches take changes in and never out: records reach them on a pull
   request based on `project/<name>`, and `main` reaches them as a
