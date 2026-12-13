@@ -38,7 +38,10 @@ codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace`,
 codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa`,
 codecartographer#192 at `a5b3973` and codecartographer#193 at `42ba926`.
 Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
-`feat/sharing-the-family` `252f1ac`.
+`feat/sharing-the-family` `252f1ac`. Those that name 2026-12-13 were
+re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
+`784eedb2`, with `alfred`'s unpushed `fix/the-walks-findings` at
+`fb379710`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -524,6 +527,38 @@ each pull request into it is behind its base until brought level.
   - looksatwords keeps its `data.json` in its clone, outside the share's
     directory, so no snapshot holds it. Done is looksatwords taking a state
     directory, as `qm family-demo`'s contract asks of a member.
+- **alfred's fixes for its walk** (2026-12-13) stand on
+  `fix/the-walks-findings`, cut from `feat/sharing-the-family` at `784eedb2`,
+  in one clone, unpushed and with no pull request: a person keeps it local
+  while it is tested (§6). It holds one commit per fix, which
+  `git log feat/sharing-the-family..fix/the-walks-findings` lists, each
+  answering a finding of [`alfred-user-walk.md`](alfred-user-walk.md) §6 or
+  a decision of its §3. Read from the commits' diffs, not tested finding by
+  finding: of the workstreams F to I it answers only
+  `newcomer:failed-render-reason-truncated`,
+  `keyboard:failed-render-shows-raw-exception-and-server-path`,
+  `newcomer:no-rename-no-delete-project` and
+  `newcomer:guide-says-four-stages`. Of A to E it leaves open
+  `keyboard:save-indicator-says-saved-before-it-saves`,
+  `keyboard:leaving-mid-upload-is-silent`, `newcomer:move-drop-lands-second`,
+  `keyboard:invalid-duration-reverts-silently`,
+  `keyboard:clips-invisible-to-assistive-technology`,
+  `keyboard:focus-falls-to-body`, `keyboard:toasts-not-announced`,
+  `captioner:named-by-sound-still-unknown`,
+  `captioner:revealed-word-splits-paragraph`,
+  `captioner:orphan-caption-no-merge`, `phone:transcript-hint-is-desktop`,
+  `producer:labeller-run-shows-no-progress`,
+  `producer:tall-draft-previews-wide`,
+  `producer:transcribe-is-hidden-behind-go-to-edit` and
+  `producer:opened-draft-does-not-say-which`, and answers two in part:
+  `keyboard:unnamed-icon-buttons-and-identical-download-buttons`, whose
+  render buttons and draft toggle keep their names, and
+  `captioner:transcript-below-the-fold`, whose hint and save indicator no
+  longer sit above the words. The Text lane's captions and words are not yet
+  edited from the keyboard. Done is the branch
+  split into one pull request per change, stacked on alfred#169 and each
+  ready, once the person says it leaves that clone; a row of the walk's page
+  comes off as its pull request lands.
 - **The tidy of the core family** (2026-11-28, at `qm` `4a6bcff`, `qmcp`
   `a331984`, `dossier` `414be1c`, `codecartographer` `0eb0b72` and
   `looksatwords` `01da481`). `uv run qm tidy` reads, per family, what each
@@ -943,6 +978,11 @@ re-checked and is re-derived before anyone acts on it.
 
 ## 5. Not verified
 
+- alfred's `fix/the-walks-findings` on alfred's own CI, which has never run
+  it. Its unit and database suites, and the browser specs its fixes touch,
+  ran on one development stack started from its clone, red only where the
+  base's runs there are red; the whole browser suite was not run at its tip.
+  (2026-12-13)
 - `qmcp`'s Agent Host Protocol client role against a host somebody else
   wrote. It has run against a stand-in host and against `qmcp`'s own host
   role, and both were read from the same type definitions. The protocol's
@@ -1028,8 +1068,16 @@ re-checked and is re-derived before anyone acts on it.
 
 ## 6. Standing constraints
 
-- *Keep everything local* is **not** in force.
-- Nothing of this page's work is unpushed.
+- *Keep everything local* is in force for one branch only: alfred's
+  `fix/the-walks-findings` (§4) stays in its clone, without a pull request,
+  until a person says otherwise. Its unpushed commits are deliberate.
+- Besides it, `uv run qm estate` finds commits no remote holds on alfred's
+  `round/sculpting-together`, a merge of the open line made for testing; on
+  joe's `docs/manual-validation-checklist` (2026-10-31) and
+  `docs/what-the-words-are-for` (2026-11-19); on benchmark's
+  `fix/ci-empty-regions-dir`; and on holophonor's
+  `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
+  pushed, is not established. (2026-12-13)
 - `main` is never pushed directly; everything arrives by a pull request.
 - Project branches take changes in and never out: records reach them on a pull
   request based on `project/<name>`, and `main` reaches them as a
