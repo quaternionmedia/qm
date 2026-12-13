@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-08T15:03:31Z",
+  "generated_at": "2026-12-13T16:22:26Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,7 +25,7 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-08T15:03:30Z"
+        "generated_at": "2026-12-13T16:21:25Z"
       },
       "gates": {
         "document": "status/gates.yaml",
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 252,
+    "loose_ends": 253,
     "by_kind": {
       "blind-spot": 21,
       "document-proposed": 46,
-      "document-unreviewed": 101,
+      "document-unreviewed": 102,
       "stalled-thread": 84
     },
-    "open": 252,
+    "open": 253,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -1318,6 +1318,14 @@
       "title": "perspectives/2026-11-27-the-harness-reached-by-another-program.md",
       "detail": "written, and no maintainer has looked at it",
       "key": "document-unreviewed:quaternionmedia/qm/doc/perspectives-2026-11-27-the-harness-reached-by-another-program",
+      "address_parses": true
+    },
+    {
+      "kind": "document-unreviewed",
+      "address": "quaternionmedia/qm/doc/perspectives-2026-12-13-what-ran-was-not-what-was-changed",
+      "title": "perspectives/2026-12-13-what-ran-was-not-what-was-changed.md",
+      "detail": "written, and no maintainer has looked at it",
+      "key": "document-unreviewed:quaternionmedia/qm/doc/perspectives-2026-12-13-what-ran-was-not-what-was-changed",
       "address_parses": true
     },
     {
