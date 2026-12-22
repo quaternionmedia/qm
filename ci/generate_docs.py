@@ -20,6 +20,13 @@ Three of these read other repositories or the host:
 network-derived fact it did not fetch, and it never leaves a stale one looking
 fresh: a document skipped is reported skipped, with its age.
 
+`--indexes` writes the page indexes alone: the documents built from this tree's
+pages and from committed documents, which any two branches that each change a
+page both rewrite. A merge that conflicts on them is settled by settling every
+other path first and running this, which overwrites the conflict markers. It
+does not read whether another path is still in conflict; `--check` reads the
+result.
+
 **Do not wire the online half into CI.** It reads other repositories, so an
 unrelated pull request would go red for a reason its author cannot fix. The
 `--check` mode is the CI-safe half: it verifies the offline documents still
@@ -28,6 +35,7 @@ describe the repository and never fetches anything.
 Usage:
     python ci/generate_docs.py               # the manual dev regeneration
     python ci/generate_docs.py --offline     # skip anything that reaches a network
+    python ci/generate_docs.py --indexes     # the page indexes alone, after a merge
     python ci/generate_docs.py --check       # CI-safe: has anything drifted?
 """
 
@@ -159,6 +167,10 @@ STEPS: list[tuple[str, list[str], str, bool, list[str] | None]] = [
     ),
 ]
 
+# The page indexes: written from the tree, in STEPS order, and in conflict
+# whenever two branches each add or change a page.
+INDEXES = ("document states", "document states view", "loose ends")
+
 # status/gates.yaml reaches the host only for its enforcement layer, and writes
 # `unknown` instead when told not to. The others have no offline mode.
 OFFLINE_FLAG = {"gate status": "--no-host"}
@@ -180,10 +192,13 @@ def digest(path: Path) -> bytes | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--offline", action="store_true",
-                        help="skip anything that reaches another repository or the host")
-    parser.add_argument("--check", action="store_true",
-                        help="CI-safe: verify the offline documents, write nothing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true",
+                      help="skip anything that reaches another repository or the host")
+    mode.add_argument("--indexes", action="store_true",
+                      help="write the page indexes alone; settles a merge that conflicts on them")
+    mode.add_argument("--check", action="store_true",
+                      help="CI-safe: verify the offline documents, write nothing")
     args = parser.parse_args(argv)
 
     if args.check:
@@ -208,11 +223,14 @@ def main(argv: list[str] | None = None) -> int:
         print("\nEvery checkable document still describes the repository.")
         return 0
 
-    print("Regenerating documents." + (" Offline: network steps are skipped.\n"
-                                       if args.offline else "\n"))
+    steps = [step for step in STEPS if not args.indexes or step[0] in INDEXES]
+    print("Regenerating documents." + (
+        " Offline: network steps are skipped.\n" if args.offline
+        else " The page indexes alone; no other document is refreshed.\n" if args.indexes
+        else "\n"))
     skipped, wrote, unchanged, failed = [], [], [], []
 
-    for label, step_argv, out, network, _ in STEPS:
+    for label, step_argv, out, network, _ in steps:
         path = ROOT / out
         if args.offline and network and label not in OFFLINE_FLAG:
             age = "absent" if not path.is_file() else "left as it was"

@@ -209,3 +209,51 @@ def test_offline_mode_is_offered_and_says_what_it_skipped():
         encoding="utf-8", errors="replace")
     assert "--offline" in done.stdout
     assert "skip anything that reaches" in done.stdout
+
+
+# --- the page indexes alone ------------------------------------------------
+
+def _ran(monkeypatch, *argv: str) -> list[str]:
+    """The scripts one invocation would run, in order, with none of them run."""
+    ran: list[str] = []
+    monkeypatch.setattr(generate_docs, "run",
+                        lambda step: (ran.append(step[0]) or (0, "")))
+    assert generate_docs.main(list(argv)) == 0
+    return ran
+
+
+def test_indexes_mode_writes_the_page_indexes_in_order_and_nothing_else(monkeypatch):
+    """Broken by dropping the filter on STEPS: every generator runs, the ones
+    that read the host included."""
+    assert _ran(monkeypatch, "--indexes") == [
+        "ci/doc_status.py", "ci/doc_dashboard.py", "ci/loose_ends.py"]
+
+
+def test_every_index_is_a_step_that_reads_no_network():
+    """A renamed step would leave its label in INDEXES matching nothing, and
+    the mode would write one document fewer and exit zero."""
+    network = {label: reaches for label, _, _, reaches, _ in generate_docs.STEPS}
+    assert [label for label in generate_docs.INDEXES if network.get(label, True)] == []
+
+
+def test_indexes_mode_overwrites_conflict_markers(tmp_path, monkeypatch):
+    """The generators read pages and not their own output, so a conflicted
+    index is replaced whole. Run on a copy; the corpus is not written."""
+    for name in subprocess.run(["git", "ls-files", "*.md", "*.yaml", "*.json", "ci/*.py"],
+                               cwd=CORPUS, capture_output=True, text=True,
+                               check=True).stdout.splitlines():
+        if name.startswith("docs/show/") or not (CORPUS / name).is_file():
+            continue
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((CORPUS / name).read_bytes())
+    outputs = [out for label, _, out, _, _ in generate_docs.STEPS
+               if label in generate_docs.INDEXES]
+    for out in outputs:
+        (tmp_path / out).write_text("<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> main\n",
+                                    encoding="utf-8")
+    monkeypatch.setattr(generate_docs, "ROOT", tmp_path)
+    assert generate_docs.main(["--indexes"]) == 0
+    for out in outputs:
+        text = (tmp_path / out).read_text(encoding="utf-8")
+        assert "<<<<<<<" not in text and len(text) > 1000, out
