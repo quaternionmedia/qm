@@ -25,6 +25,10 @@ nav = [
         "families/irl.md",
     ] },
     { "Projects" = "projects/index.md" },
+    { "Catalogue" = [
+        "catalogue/index.md",
+        "catalogue/systems-map.md",
+    ] },
     { "Journeys" = [
         "journeys/index.md",
         "journeys/clone-to-first-demo.md",
