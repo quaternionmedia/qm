@@ -350,6 +350,10 @@ uv run qm docs generate
 uv run qm docs check
 ```
 
+A branch that is only being brought level with `main` needs the page indexes
+and no more: `uv run qm docs generate --indexes` writes them from the tree,
+over any conflict markers the merge left in them.
+
 `handbook/generated-documents.md` indexes what each command touches, with the
 refresh command and the staleness budget per document. The regeneration rides
 the commit that closes the cycle, so the next session reads a document that

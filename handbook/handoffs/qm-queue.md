@@ -660,18 +660,6 @@ re-checked and is re-derived before anyone acts on it.
   holder search reads every remote branch, which should have found
   `project/qmcp`. Done is the case reproduced in a test and the census
   reading it as held. (2026-10-26)
-- **`qm docs generate` has no mode for a page's own indexes.** A pull request
-  that adds a page needs `status/documents.yaml`, `handbook/document-states.md`
-  and `loose-ends.json` regenerated; the full generator also rewrites the
-  host-sourced documents, and on 2026-10-26 ran past five minutes. Done is
-  that mode, or `handbook/consolidation-runbook.md` Step 8 naming
-  `ci/doc_status.py`, `ci/doc_dashboard.py` and `ci/loose_ends.py` for it. Until then the three steps are
-  `ci/doc_status.py --write status/documents.yaml`,
-  `ci/doc_dashboard.py status/documents.yaml --out handbook/document-states.md`
-  and `ci/loose_ends.py --write loose-ends.json`, run after taking `main`'s
-  copy of each conflicting file; every pull request that lands re-conflicts
-  every other open one on those three files, and each is brought level the
-  same way, once per landing.
 - **Only qmcp says which server it is.** `qm instances` identifies a server
   whose health answer names its pid and port; on 2026-10-29 qmcp's did, and
   codecartographer's checkout served no health route, and looksatwords'

@@ -21,8 +21,16 @@ sees:
 ```sh
 uv run qm docs generate            # all six
 uv run qm docs generate --offline  # skip the three that read other repositories
+uv run qm docs generate --indexes  # the page indexes alone, in about a second
 uv run qm docs check               # CI-safe: has anything drifted?
 ```
+
+**The page indexes conflict in most merges, and are never merged by hand.**
+`status/documents.yaml`, `handbook/document-states.md` and `loose-ends.json`
+describe every page, so two branches that each change a page both rewrite
+them. Settle every other conflict first, run `uv run qm docs generate
+--indexes`, which overwrites the conflict markers, then `git add` the three
+and commit the merge. It reads this tree and nothing else.
 
 `docs check` is also the `docs-check` gate: it runs on every pull request into
 `main` and on every push to it, with no path filter, so a committed document
