@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-13T22:26:55Z",
+  "generated_at": "2026-12-26T15:41:40Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,11 +25,11 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-13T22:26:53Z"
+        "generated_at": "2026-12-26T15:41:40Z"
       },
       "gates": {
         "document": "status/gates.yaml",
-        "generated_at": "2026-11-23T17:59:18Z"
+        "generated_at": "2026-12-26T15:40:14Z"
       }
     }
   },
@@ -164,7 +164,7 @@
       "kind": "blind-spot",
       "address": "quaternionmedia/qm/doc/gate-registries",
       "title": "registries cannot see",
-      "detail": "Whether any registry is complete. Each of these seven checks the entries that exist against their own rules; none can tell that an exemption, a policy, a ledger entry, a lane, a protocol, a curriculum unit or an address case was never written down, and a registry nobody added to is the state all seven report as clean. Nor can it see an address that is well-formed and wrong: the grammar has no idea whether the branch exists. It also cannot see whether a protocol was ever run -- that is reported by `uv run qm protocols` and deliberately never refused -- or whether a curriculum unit's prose is true of the document it cites. Nor is this gate required to merge: it is a candidate for A-main.json's required list and stays off it until it has reported green on a real pull request.",
+      "detail": "Whether any registry is complete. Each of these seven checks the entries that exist against their own rules; none can tell that an exemption, a policy, a ledger entry, a lane, a protocol, a curriculum unit or an address case was never written down, and a registry nobody added to is the state all seven report as clean. Nor can it see an address that is well-formed and wrong: the grammar has no idea whether the branch exists. It also cannot see whether a protocol was ever run -- that is reported by `uv run qm protocols` and deliberately never refused -- or whether a tool that a repository uses is missing from the credits, which `uv run qm credits` reports and never refuses, or whether a curriculum unit's prose is true of the document it cites. Nor is this gate required to merge: it is a candidate for A-main.json's required list and stays off it until it has reported green on a real pull request.",
       "key": "blind-spot:quaternionmedia/qm/doc/gate-registries",
       "address_parses": true
     },

@@ -71,3 +71,6 @@ jobs:
 
       - name: Every mathematical mapping states what it decides and has not earned
         run: python ci/check_mathematics.py --check
+
+      - name: Every credited tool is complete, and the systems map carries the list
+        run: python ci/credits.py --check

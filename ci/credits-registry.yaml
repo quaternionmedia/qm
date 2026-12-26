@@ -1,0 +1,142 @@
+# The tools Quaternion Media's work stands on, and credits.
+#
+# A person states each entry. `ci/credits.py` reads the public repositories
+# beside this one for evidence of each, and lists what they use or credit that
+# is not here. It never adds an entry: whether a tool belongs is a judgement.
+#
+# This file is the one place the list is kept. The table in
+# `docs/catalogue/systems-map.md` is written from it by
+# `uv run qm credits --write`, and `--check` refuses a table that differs.
+#
+# Per tool:
+#   id, name, url   what it is, and where it lives
+#   layer           one of `layers`, which are printed in this order
+#   open            yes      every part is under an OSI-approved licence
+#                   partly   some part, or the usual build, is not
+#                   no       it is a product or a hosted service
+#   licence         what its own repository says, or `service`
+#   basis           evidence   a repository holds a file, a dependency or a
+#                              credit that names it
+#                   stated     a person said it is in use; a repository may
+#                              hold no trace of it, and that is not a fault
+#                   suggested  a common choice, and nobody has said it is used
+#   finds           what evidence looks like: `files` are globs over paths,
+#                   `packages`, `actions` and `images` are names in manifests,
+#                   workflows and container files. `credits` are words looked
+#                   for in a credits section, beside the name and the url
+#   note            one clause the table prints, where the licence needs one
+#
+# `passed_over` holds what the scan keeps finding and the list leaves out on
+# purpose, with the reason.
+
+schema: 1
+
+layers:
+  - Operating system
+  - Editor
+  - Agent harness
+  - Local model
+  - Source and CI
+  - Languages and build
+  - Checks
+  - Documentation
+  - Parts, boards and games
+  - Containers and infrastructure
+  - Databases
+  - Hosting and release
+  - Conversation
+  - Music, video and design
+
+tools:
+  - {id: windows, name: Windows, url: "https://www.microsoft.com/windows", layer: Operating system, open: "no", licence: proprietary, basis: stated, finds: {files: ["*.ps1", "*.bat", "*.cmd"]}}
+  - {id: ubuntu, name: Ubuntu, url: "https://ubuntu.com", layer: Operating system, open: "yes", licence: several, basis: stated, finds: {files: []}}
+  - {id: linux-mint, name: Linux Mint, url: "https://linuxmint.com", layer: Operating system, open: "yes", licence: several, basis: stated, finds: {}}
+  - {id: vscode, name: VS Code, url: "https://github.com/microsoft/vscode", layer: Editor, open: partly, licence: MIT, basis: evidence, note: "the source is MIT, and the packaged build is not", finds: {files: [".vscode/*"]}}
+  - {id: android-studio, name: Android Studio, url: "https://developer.android.com/studio", layer: Editor, open: partly, licence: Apache-2.0, basis: evidence, note: "the platform is Apache-2.0, and the packaged build is a product", finds: {files: [".idea/AndroidProjectSystem.xml"]}}
+  - {id: obsidian, name: Obsidian, url: "https://obsidian.md", layer: Editor, open: "no", licence: proprietary, basis: evidence, finds: {files: [".obsidian/*"]}}
+  - {id: claude-code, name: Claude Code, url: "https://github.com/anthropics/claude-code", layer: Agent harness, open: "no", licence: proprietary, basis: evidence, finds: {files: ["CLAUDE.md", ".claude/*"], packages: ["@anthropic-ai/claude-code"]}}
+  - {id: codex, name: Codex, url: "https://github.com/openai/codex", layer: Agent harness, open: partly, licence: Apache-2.0, basis: stated, note: "the command line is Apache-2.0, and the models it calls are a service", finds: {files: [".codex/*"], packages: ["@openai/codex"]}}
+  - {id: copilot, name: GitHub Copilot, url: "https://github.com/features/copilot", layer: Agent harness, open: "no", licence: service, basis: stated, finds: {files: [".github/copilot-instructions.md"]}}
+  - {id: open-webui, name: Open WebUI, url: "https://github.com/open-webui/open-webui", layer: Agent harness, open: partly, licence: Open WebUI License, basis: stated, note: "source is available, with a branding clause that is not OSI-approved", finds: {packages: [open-webui], images: ["ghcr.io/open-webui/open-webui"]}}
+  - {id: ollama, name: Ollama, url: "https://github.com/ollama/ollama", layer: Local model, open: "yes", licence: MIT, basis: stated, finds: {packages: [ollama], images: ["ollama/ollama"]}}
+  - {id: git, name: Git, url: "https://git-scm.com", layer: Source and CI, open: "yes", licence: GPL-2.0, basis: evidence, finds: {files: [".gitignore", ".gitmodules"]}}
+  - {id: github, name: "GitHub, with Actions and Dependabot", url: "https://github.com", layer: Source and CI, open: "no", licence: service, basis: evidence, finds: {files: [".github/*"], actions: ["actions/*", "github/*"]}}
+  - {id: python, name: Python, url: "https://www.python.org", layer: Languages and build, open: "yes", licence: Python-2.0, basis: evidence, finds: {files: ["*.py", ".python-version"], images: [python]}}
+  - {id: uv, name: uv, url: "https://github.com/astral-sh/uv", layer: Languages and build, open: "yes", licence: "Apache-2.0 or MIT", basis: evidence, finds: {files: [uv.lock], actions: [astral-sh/setup-uv], images: [ghcr.io/astral-sh/uv]}}
+  - {id: pdm, name: PDM, url: "https://github.com/pdm-project/pdm", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {files: [pdm.lock], packages: [pdm], actions: [pdm-project/setup-pdm]}}
+  - {id: node, name: Node.js and npm, url: "https://nodejs.org", layer: Languages and build, open: "yes", licence: "MIT, Artistic-2.0", basis: evidence, finds: {files: [package.json, package-lock.json], images: [node]}}
+  - {id: vite, name: Vite, url: "https://github.com/vitejs/vite", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: [vite]}}
+  - {id: parcel, name: Parcel, url: "https://github.com/parcel-bundler/parcel", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: [parcel, parcel-bundler]}}
+  - {id: mithril, name: Mithril, url: "https://github.com/MithrilJS/mithril.js", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: [mithril, "@types/mithril"]}}
+  - {id: fastapi, name: FastAPI, url: "https://github.com/fastapi/fastapi", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: [fastapi], images: [tiangolo/uvicorn-gunicorn-fastapi]}}
+  - {id: meiosis, name: Meiosis, url: "https://github.com/foxdonut/meiosis", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: ["meiosis*"]}}
+  - {id: cytoscape, name: Cytoscape.js, url: "https://github.com/cytoscape/cytoscape.js", layer: Languages and build, open: "yes", licence: MIT, basis: evidence, finds: {packages: ["cytoscape*"]}}
+  - {id: gradle, name: Kotlin and Gradle, url: "https://github.com/gradle/gradle", layer: Languages and build, open: "yes", licence: Apache-2.0, basis: evidence, finds: {files: [gradlew, "*.gradle.kts"], actions: ["gradle/*"]}}
+  - {id: rust, name: Rust, url: "https://github.com/rust-lang/rust", layer: Languages and build, open: "yes", licence: "Apache-2.0 or MIT", basis: evidence, finds: {files: [Cargo.toml]}}
+  - {id: pytest, name: pytest, url: "https://github.com/pytest-dev/pytest", layer: Checks, open: "yes", licence: MIT, basis: evidence, finds: {packages: [pytest]}}
+  - {id: ruff, name: Ruff, url: "https://github.com/astral-sh/ruff", layer: Checks, open: "yes", licence: MIT, basis: evidence, finds: {packages: [ruff], actions: [astral-sh/ruff-action]}}
+  - {id: black, name: Black, url: "https://github.com/psf/black", layer: Checks, open: "yes", licence: MIT, basis: evidence, finds: {packages: [black], actions: [psf/black]}}
+  - {id: nox, name: Nox, url: "https://github.com/wntrblm/nox", layer: Checks, open: "yes", licence: Apache-2.0, basis: evidence, finds: {files: [noxfile.py], packages: [nox]}}
+  - {id: playwright, name: Playwright, url: "https://github.com/microsoft/playwright", layer: Checks, open: "yes", licence: Apache-2.0, basis: evidence, finds: {packages: [playwright, "@playwright/test", pytest-playwright]}}
+  - {id: reuse, name: REUSE, url: "https://github.com/fsfe/reuse-tool", layer: Checks, open: "yes", licence: several, basis: evidence, finds: {files: [REUSE.toml], packages: [reuse], actions: [fsfe/reuse-action]}}
+  - {id: gitleaks, name: Gitleaks, url: "https://github.com/gitleaks/gitleaks", layer: Checks, open: "yes", licence: MIT, basis: evidence, finds: {actions: ["gitleaks/*"]}}
+  - {id: codecov, name: Codecov, url: "https://about.codecov.io", layer: Checks, open: "no", licence: service, basis: evidence, finds: {actions: ["codecov/*"]}}
+  - {id: gdunit4, name: gdUnit4, url: "https://github.com/MikeSchulze/gdUnit4", layer: Checks, open: "yes", licence: MIT, basis: evidence, finds: {}}
+  - {id: zensical, name: Zensical, url: "https://github.com/zensical/zensical", layer: Documentation, open: "yes", licence: MIT, basis: evidence, finds: {files: [zensical.toml], packages: [zensical]}}
+  - {id: mkdocs, name: MkDocs and Material for MkDocs, url: "https://github.com/squidfunk/mkdocs-material", layer: Documentation, open: "yes", licence: "BSD-2-Clause, MIT", basis: evidence, finds: {files: [mkdocs.yml], packages: [mkdocs, mkdocs-material, mkdocstrings, mike, mkdocs-git-revision-date-localized-plugin]}}
+  - {id: openscad, name: OpenSCAD, url: "https://github.com/openscad/openscad", layer: "Parts, boards and games", open: "yes", licence: GPL-2.0, basis: evidence, finds: {files: ["*.scad"]}}
+  - {id: arduino, name: Arduino CLI, url: "https://github.com/arduino/arduino-cli", layer: "Parts, boards and games", open: "yes", licence: GPL-3.0, basis: evidence, finds: {files: ["*.ino"]}}
+  - {id: esphome, name: ESPHome, url: "https://github.com/esphome/esphome", layer: "Parts, boards and games", open: "yes", licence: "GPL-3.0, MIT", basis: evidence, finds: {packages: [esphome], files: ["firmware/*.yaml"]}}
+  - {id: godot, name: Godot, url: "https://github.com/godotengine/godot", layer: "Parts, boards and games", open: "yes", licence: MIT, basis: evidence, finds: {files: [project.godot]}}
+  - {id: docker, name: Docker, url: "https://github.com/moby/moby", layer: Containers and infrastructure, open: partly, licence: Apache-2.0, basis: evidence, note: "the engine is Apache-2.0, and Docker Desktop is a product", finds: {files: [Dockerfile, docker-compose.yml, docker-compose.yaml, compose.yml], actions: ["docker/*"]}}
+  - {id: helm, name: Kubernetes and Helm, url: "https://github.com/kubernetes/kubernetes", layer: Containers and infrastructure, open: "yes", licence: Apache-2.0, basis: evidence, finds: {files: [Chart.yaml], actions: ["helm/*"]}}
+  - {id: argo-cd, name: Argo CD, url: "https://github.com/argoproj/argo-cd", layer: Containers and infrastructure, open: "yes", licence: Apache-2.0, basis: evidence, finds: {files: ["charts/argo-cd/*"]}}
+  - {id: traefik, name: Traefik, url: "https://github.com/traefik/traefik", layer: Containers and infrastructure, open: "yes", licence: MIT, basis: evidence, finds: {files: ["charts/traefik/*"], images: [traefik]}}
+  - {id: opentofu, name: OpenTofu, url: "https://github.com/opentofu/opentofu", layer: Containers and infrastructure, open: "yes", licence: MPL-2.0, basis: evidence, finds: {files: ["*.tf"]}}
+  - {id: zerotier, name: ZeroTier, url: "https://github.com/zerotier/ZeroTierOne", layer: Containers and infrastructure, open: partly, licence: MPL-2.0, basis: stated, note: "some of its code is source-available", finds: {images: [zerotier/zerotier]}}
+  - {id: sqlite, name: SQLite, url: "https://sqlite.org", layer: Databases, open: "yes", licence: public domain, basis: evidence, finds: {packages: [aiosqlite, sqlmodel]}}
+  - {id: mongodb, name: MongoDB, url: "https://github.com/mongodb/mongo", layer: Databases, open: "no", licence: SSPL-1.0, basis: evidence, note: "the source is available, and the licence is not OSI-approved", finds: {packages: [pymongo, motor, beanie], images: [mongo]}}
+  - {id: github-pages, name: GitHub Pages, url: "https://pages.github.com", layer: Hosting and release, open: "no", licence: service, basis: evidence, finds: {actions: [actions/deploy-pages, JamesIves/github-pages-deploy-action, peaceiris/actions-gh-pages]}}
+  - {id: pypi, name: PyPI, url: "https://pypi.org", layer: Hosting and release, open: "no", licence: service, basis: evidence, note: "a non-profit service that runs open source software", finds: {actions: [pypa/gh-action-pypi-publish]}}
+  - {id: squarespace, name: Squarespace, url: "https://www.squarespace.com", layer: Hosting and release, open: "no", licence: service, basis: stated, finds: {}}
+  - {id: aws, name: Amazon Web Services, url: "https://aws.amazon.com", layer: Hosting and release, open: "no", licence: service, basis: stated, finds: {packages: [boto3, awscli, "@aws-sdk/client-s3"], actions: ["aws-actions/*"]}}
+  - {id: google-cloud, name: Google Cloud, url: "https://cloud.google.com", layer: Hosting and release, open: "no", licence: service, basis: stated, finds: {packages: [google-cloud-storage], actions: ["google-github-actions/*"]}}
+  - {id: vultr, name: Vultr, url: "https://www.vultr.com", layer: Hosting and release, open: "no", licence: service, basis: stated, finds: {}}
+  - {id: akamai, name: Akamai, url: "https://www.akamai.com", layer: Hosting and release, open: "no", licence: service, basis: stated, finds: {}}
+  - {id: discord, name: Discord, url: "https://discord.com", layer: Conversation, open: "no", licence: service, basis: stated, finds: {packages: [discord.py, discord.js]}}
+  - {id: slack, name: Slack, url: "https://slack.com", layer: Conversation, open: "no", licence: service, basis: stated, finds: {packages: [slack-sdk], actions: ["slackapi/*"]}}
+  - {id: sms, name: SMS, layer: Conversation, open: "no", licence: service, basis: stated, note: "an open standard, over a carrier's network", finds: {}}
+  - {id: vcv-rack, name: VCV Rack, url: "https://github.com/VCVRack/Rack", layer: "Music, video and design", open: partly, licence: GPL-3.0, basis: evidence, note: "Rack Free is GPL-3.0, and Rack Pro is a product", finds: {files: [plugin.json], credits: [VCV]}}
+  - {id: pipewire, name: PipeWire, url: "https://pipewire.org", layer: "Music, video and design", open: "yes", licence: MIT, basis: evidence, finds: {}}
+  - {id: python-rtmidi, name: python-rtmidi, url: "https://github.com/SpotlightKid/python-rtmidi", layer: "Music, video and design", open: "yes", licence: MIT, basis: evidence, finds: {packages: [python-rtmidi]}}
+  - {id: python-osc, name: python-osc, url: "https://github.com/attwad/python-osc", layer: "Music, video and design", open: "yes", licence: Unlicense, basis: evidence, finds: {packages: [python-osc]}}
+  - {id: imagemagick, name: ImageMagick, url: "https://github.com/ImageMagick/ImageMagick", layer: "Music, video and design", open: partly, licence: ImageMagick, basis: evidence, note: "the source is open, under its own licence that the OSI has not approved", finds: {actions: [mfinelli/setup-imagemagick], images: [dpokidov/imagemagick]}}
+  - {id: ffmpeg, name: FFmpeg, url: "https://github.com/FFmpeg/FFmpeg", layer: "Music, video and design", open: "yes", licence: "LGPL-2.1, GPL-2.0", basis: evidence, finds: {packages: [moviepy]}}
+  - {id: orcaslicer, name: OrcaSlicer, url: "https://github.com/OrcaSlicer/OrcaSlicer", layer: "Parts, boards and games", open: "yes", licence: AGPL-3.0, basis: evidence, finds: {files: ["*orcaslicer*.py"]}}
+  - {id: kicad, name: KiCad, url: "https://gitlab.com/kicad/code/kicad", layer: "Parts, boards and games", open: "yes", licence: GPL-3.0, basis: evidence, finds: {files: ["*.kicad_pcb", "*.kicad_sch", "*.kicad_pro"]}}
+  - {id: ardour, name: Ardour, url: "https://github.com/Ardour/ardour", layer: "Music, video and design", open: "yes", licence: GPL-2.0, basis: suggested, finds: {files: ["*.ardour"]}}
+  - {id: audacity, name: Audacity, url: "https://github.com/audacity/audacity", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.aup3"]}}
+  - {id: musescore, name: MuseScore Studio, url: "https://github.com/musescore/MuseScore", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.mscz", "*.mscx"]}}
+  - {id: kdenlive, name: Kdenlive, url: "https://github.com/KDE/kdenlive", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.kdenlive"]}}
+  - {id: obs, name: OBS Studio, url: "https://github.com/obsproject/obs-studio", layer: "Music, video and design", open: "yes", licence: GPL-2.0, basis: suggested, finds: {}}
+  - {id: blender, name: Blender, url: "https://www.blender.org", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.blend"]}}
+  - {id: gimp, name: GIMP, url: "https://www.gimp.org", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.xcf"]}}
+  - {id: inkscape, name: Inkscape, url: "https://inkscape.org", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {}}
+  - {id: krita, name: Krita, url: "https://github.com/KDE/krita", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.kra"]}}
+  - {id: freecad, name: FreeCAD, url: "https://github.com/FreeCAD/FreeCAD", layer: "Music, video and design", open: "yes", licence: LGPL-2.1, basis: suggested, finds: {files: ["*.FCStd"]}}
+
+passed_over:
+  - why: this organisation's own package, listed as a tool made here
+    names: [showrunner]
+  - why: a library a server or a command line is built on, and a detail of the project that needs it
+    names: [uvicorn, httpx, pydantic, click, typer, aiofiles, pyyaml, alembic, jinja2, pillow, pluggy, numpy, requests, tinydb, pyserial, pip, tiangolo/uvicorn-gunicorn]
+  - why: an add-on to a checker that is listed, or one a listed checker replaces
+    names: ["pytest-*", flake8, mig4/setup-bats]
+  - why: a part of a web page's build or look, and a detail of the project that needs it
+    names: ["@babel/*", alertifyjs, animejs, material-design-icons-iconfont]
+  - why: a step in a workflow, and not a tool anybody runs
+    names: ["WGBH-MLA/*", softprops/action-gh-release, oleksiyrudenko/gha-git-credentials, peter-evans/create-pull-request]
+  - why: a service one project runs for itself, and a detail of that project
+    names: [crossbario/crossbar, mher/flower, rsj]
+  - why: a store page, linked for a comparison and not as a credit
+    names: [play.google.com]
