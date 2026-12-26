@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T15:41:40Z",
+  "generated_at": "2026-12-26T16:24:55Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,7 +25,7 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-26T15:41:40Z"
+        "generated_at": "2026-12-26T16:24:54Z"
       },
       "gates": {
         "document": "status/gates.yaml",

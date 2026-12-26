@@ -49,6 +49,7 @@ layers:
 
 tools:
   - {id: windows, name: Windows, url: "https://www.microsoft.com/windows", layer: Operating system, open: "no", licence: proprietary, basis: stated, finds: {files: ["*.ps1", "*.bat", "*.cmd"]}}
+  - {id: macos, name: macOS, url: "https://www.apple.com/macos", layer: Operating system, open: "no", licence: proprietary, basis: stated, finds: {}}
   - {id: ubuntu, name: Ubuntu, url: "https://ubuntu.com", layer: Operating system, open: "yes", licence: several, basis: stated, finds: {files: []}}
   - {id: linux-mint, name: Linux Mint, url: "https://linuxmint.com", layer: Operating system, open: "yes", licence: several, basis: stated, finds: {}}
   - {id: vscode, name: VS Code, url: "https://github.com/microsoft/vscode", layer: Editor, open: partly, licence: MIT, basis: evidence, note: "the source is MIT, and the packaged build is not", finds: {files: [".vscode/*"]}}
@@ -114,6 +115,7 @@ tools:
   - {id: ffmpeg, name: FFmpeg, url: "https://github.com/FFmpeg/FFmpeg", layer: "Music, video and design", open: "yes", licence: "LGPL-2.1, GPL-2.0", basis: evidence, finds: {packages: [moviepy]}}
   - {id: orcaslicer, name: OrcaSlicer, url: "https://github.com/OrcaSlicer/OrcaSlicer", layer: "Parts, boards and games", open: "yes", licence: AGPL-3.0, basis: evidence, finds: {files: ["*orcaslicer*.py"]}}
   - {id: kicad, name: KiCad, url: "https://gitlab.com/kicad/code/kicad", layer: "Parts, boards and games", open: "yes", licence: GPL-3.0, basis: evidence, finds: {files: ["*.kicad_pcb", "*.kicad_sch", "*.kicad_pro"]}}
+  - {id: adobe, name: Adobe Creative Cloud, url: "https://www.adobe.com/creativecloud.html", layer: "Music, video and design", open: "no", licence: proprietary, basis: stated, finds: {}}
   - {id: ardour, name: Ardour, url: "https://github.com/Ardour/ardour", layer: "Music, video and design", open: "yes", licence: GPL-2.0, basis: suggested, finds: {files: ["*.ardour"]}}
   - {id: audacity, name: Audacity, url: "https://github.com/audacity/audacity", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.aup3"]}}
   - {id: musescore, name: MuseScore Studio, url: "https://github.com/musescore/MuseScore", layer: "Music, video and design", open: "yes", licence: GPL-3.0, basis: suggested, finds: {files: ["*.mscz", "*.mscx"]}}

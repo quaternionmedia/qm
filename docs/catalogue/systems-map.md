@@ -4,7 +4,7 @@ The [media tools](index.md) stand on a second set of tools: the ones used to wri
 
 ```mermaid
 flowchart TB
-  work["<b>Where the work happens</b><br/>Windows, Ubuntu, Linux Mint and other Unix-like systems<br/>VS Code, Android Studio, Obsidian<br/>Claude Code, Codex, Copilot, Open WebUI · Ollama<br/>Talk: Discord, Slack, SMS"]
+  work["<b>Where the work happens</b><br/>Windows, macOS, Ubuntu, Linux Mint and other Unix-like systems<br/>VS Code, Android Studio, Obsidian<br/>Claude Code, Codex, Copilot, Open WebUI · Ollama<br/>Talk: Discord, Slack, SMS"]
   track["<b>How it is kept track of</b><br/>qm: rules and decisions · qmcp: tools and approvals<br/>dossier: status · Codecarto: maps · hearth: shared contract"]
   media["<b>Media tools made here</b><br/>Run a show: ShowRunner, ShowStopper, ShowEos<br/>Play live: uPhonor, qMetronome, Carlos<br/>Read and rehearse: Leo, Joe, vox<br/>Edit video: Alfred, Otto"]
   community["<b>Community tools</b><br/>WLED, OpenDeck, Open Stage Control,<br/>Chataigne, screenplay-tools"]
@@ -36,6 +36,7 @@ A solid line is a link in a project's code or documentation. The dotted line is 
 | Layer | Tool | Open source | Licence | How it is known |
 |---|---|---|---|---|
 | Operating system | [Windows](https://www.microsoft.com/windows) | No | proprietary | Stated in use |
+| Operating system | [macOS](https://www.apple.com/macos) | No | proprietary | Stated in use |
 | Operating system | [Ubuntu](https://ubuntu.com) | Yes | several | Stated in use |
 | Operating system | [Linux Mint](https://linuxmint.com) | Yes | several | Stated in use |
 | Editor | [VS Code](https://github.com/microsoft/vscode) | Partly: the source is MIT, and the packaged build is not | MIT | Found in a repository |
@@ -101,6 +102,7 @@ A solid line is a link in a project's code or documentation. The dotted line is 
 | Music, video and design | [python-osc](https://github.com/attwad/python-osc) | Yes | Unlicense | Found in a repository |
 | Music, video and design | [ImageMagick](https://github.com/ImageMagick/ImageMagick) | Partly: the source is open, under its own licence that the OSI has not approved | ImageMagick | Found in a repository |
 | Music, video and design | [FFmpeg](https://github.com/FFmpeg/FFmpeg) | Yes | LGPL-2.1, GPL-2.0 | Found in a repository |
+| Music, video and design | [Adobe Creative Cloud](https://www.adobe.com/creativecloud.html) | No | proprietary | Stated in use |
 | Music, video and design | [Ardour](https://github.com/Ardour/ardour) | Yes | GPL-2.0 | Common choice, not confirmed in use |
 | Music, video and design | [Audacity](https://github.com/audacity/audacity) | Yes | GPL-3.0 | Common choice, not confirmed in use |
 | Music, video and design | [MuseScore Studio](https://github.com/musescore/MuseScore) | Yes | GPL-3.0 | Common choice, not confirmed in use |
@@ -120,11 +122,11 @@ Each row is stated by a person in `ci/credits-registry.yaml`, and this table is 
 
 ## What is not open source
 
-The rows marked "No" are products and services that somebody else controls: Windows, Obsidian, Claude Code, Copilot, GitHub, the hosting companies and the chat services. The [corpus](../ref/glossary.md#corpus){ .glossary-term } limits what depends on an agent product: its rules name none, so any harness that reads `AGENTS.md` can work here. MongoDB's source is available, but its licence is not approved as open source, and it is the one database here that a media tool needs in order to run.
+The rows marked "No" are products and services that somebody else controls: Windows, macOS, Adobe, Obsidian, Claude Code, Copilot, GitHub, the hosting companies and the chat services. The [corpus](../ref/glossary.md#corpus){ .glossary-term } limits what depends on an agent product: its rules name none, so any harness that reads `AGENTS.md` can work here. MongoDB's source is available, but its licence is not approved as open source, and it is the one database here that a media tool needs in order to run.
 
 ## What this page does not show
 
-- Which music, video and design programs the work relies on. The repositories hold almost no trace of them.
+- Which Adobe programs are in use, and which other music, video and design programs the work relies on. The repositories hold almost no trace of them.
 - Which site or service runs on which host. A deployment file says how something can run, not that it is running.
 - Repositories that are not public.
 
