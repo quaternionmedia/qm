@@ -281,7 +281,10 @@ def servers() -> dict[str, str]:
             elif surface.owner_starts:
                 known[surface.repo] = (f"ask the session that owns {surface.repo}; "
                                        f"if none has, cd {surface.repo} && "
-                                       f"{' '.join(surface.command)}")
+                                       f"{' '.join(surface.command)}"
+                                       + (f", or {' '.join(surface.without_docker)} "
+                                          f"where Docker does not answer"
+                                          if surface.without_docker else ""))
     except Exception:                                # noqa: BLE001
         pass
     return known

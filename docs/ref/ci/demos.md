@@ -143,11 +143,13 @@ speech engine it hears its captions with.
   the place in the application that answers "is my set up": the web front
   end's Estate tab, the prose reader's Harness tab. The terminal front end
   opens no port, so its row says that rather than "nothing listening".
-- **A stack its owner starts is never started here.** alfred's editor runs in
-  containers, with joe beside it, and one session starts it for every other,
+- **A stack its owner starts is never started here.** alfred's editor runs
+  with joe beside it, and one session starts it for every other,
   as [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
-  says. The dashboard prints `./al family up` and the advice to ask that
-  session first, and `--start editor` refuses.
+  says. The dashboard prints the command and the advice to ask that session first,
+  and `--start editor` refuses. The command is `./al family up`, the
+  containers, where Docker answers, and `./al host up` where it does not: see
+  [Without Docker](#without-docker).
 - **`--stop` acts on the recorded pid, never the port**, so it never stops a
   process it did not start. It also refuses a pid that has since been handed
   to another process: it records each process's start time and compares it.
@@ -241,6 +243,38 @@ again every ten seconds, and says so when its server stops answering.
   declares it: `uv run qm instances run` does that for any command. The
   performing family is looked for on its declared ports and with
   `--port-offset 100`, and Loopback on its default ports.
+
+## Without Docker
+
+Every surface the dashboard lists runs on a machine with no Docker. All but
+alfred's editor are processes whether or not Docker is there, and so are the
+members of the performing family and of Loopback.
+
+alfred's own command for it is `./al host up`: the api, a render worker and the
+site as processes on this machine, with joe beside them.
+
+```sh
+ALFRED_DEV_SKIP_AUTH=1 ./al host up   # serve it, with no login asked
+./al host                             # what answers, and what `up` started
+./al host down                        # stop what `up` started
+```
+
+- **It needs what the containers brought.** A MongoDB this machine can reach,
+  at `mongodb://127.0.0.1:27018` unless `ALFRED_HOST_DB` names another; the
+  api's and the site's own installs; and a signing key. alfred's
+  page on running on the host gives each, and `up` refuses, naming the reason, where
+  an install or the database is missing. Without ImageMagick, text templates
+  do not draw.
+- **The dashboard and the splash page choose the command.** They ask whether a
+  Docker engine answers, since the `docker` command stays installed while its
+  engine is stopped, and print the one that runs here. A checkout of alfred
+  whose branch has no `./al host` is told so.
+- **What stays in Docker is no surface.** alfred's `./al test` and
+  `./al pytest` bring up stacks of their own; its browser suite also runs
+  against `./al host up`. qmcp's cookbook
+  flows run in Docker, because Metaflow does not import on Windows, and the
+  harness serves without them. A `Dockerfile` in carlos, codecartographer or
+  leo makes an image to deploy, and none of them needs it to run.
 
 ## Which server is which
 

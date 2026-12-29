@@ -1085,8 +1085,12 @@ re-checked and is re-derived before anyone acts on it.
   reference and the dashboard that manages every repository; `codecartographer`'s `evolve/the-window-is-the-standard-one`, cut
   from `evolve/joes-voice-window-is-a-panel`; and `alfred`'s
   `feat/the-workspace-is-the-standard-window`, cut from
-  `fix/draft-numbers-per-title`. alfred's browser suite has run only against a
-  stand-in for its API, and is to run against the stack before it merges.
+  `fix/draft-numbers-per-title`. alfred's browser suite has run against
+  `./al host up`, its api, render worker and site as processes on one Windows
+  machine. What fails there is not the branch's: the text templates want
+  ImageMagick, which that machine lacks, and the shared cut fixtures do not
+  list the `dropped` count that `cutRanges` returns, on the base branch too.
+  The second is a repair to `fix/draft-numbers-per-title`, not made.
   `qmcp`'s `fix/the-relations-survey-reads-every-source` is a fourth, on
   another subject. Pushing each is a person's act. The record and the reference
   land first: the other two windows name `qm`'s `ci/palette.py`, and

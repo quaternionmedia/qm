@@ -66,13 +66,14 @@ def test_a_surface_is_up_only_where_its_own_repository_declares_the_answer():
     assert (document["up"], document["unidentified"]) == (1, 2)
 
 
-def test_an_entry_that_is_down_has_its_command_and_no_link():
+def test_an_entry_that_is_down_has_its_command_and_no_link(monkeypatch):
     """Mutation: give every surface its url whatever its state, and the page
     links to nothing."""
+    monkeypatch.setattr(splash.dashboard, "bring_up", lambda s, repo: ("./al host up", "why"))
     found = surfaces(splash.read(collected(), silent))
     assert found["web"]["url"] is None and found["web"]["links"] == []
     assert found["web"]["start"] == "uv run qm dashboard --start web"
-    assert found["editor"]["start"] == "./al family up"
+    assert found["editor"]["start"] == "./al host up" and found["editor"]["note"] == "why"
     assert found["terminal"]["state"] == splash.TERMINAL
     assert 'href="http' not in drawn()
 

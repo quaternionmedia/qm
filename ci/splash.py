@@ -144,8 +144,8 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
     elif entry["state"] == ABSENT:
         entry["note"] = f"{surface.repo} is not beside this clone"
     elif surface.owner_starts:
-        entry["start"], entry["where"] = " ".join(surface.command), surface.repo
-        entry["note"] = surface.note
+        entry["start"], entry["note"] = dashboard.bring_up(surface, repo)
+        entry["where"] = surface.repo
     elif dashboard.unprepared(repo):
         entry["note"] = f"a fresh clone runs this once first: {surface.prepare}"
         entry["where"] = surface.repo

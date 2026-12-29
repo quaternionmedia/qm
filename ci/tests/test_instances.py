@@ -276,6 +276,7 @@ def test_a_stack_its_owner_starts_is_one_this_corpus_says_how_to_start():
     `unjudged`."""
     known = instances.servers()
     assert "owns alfred" in known["alfred"] and "./al family up" in known["alfred"]
+    assert "./al host up where Docker does not answer" in known["alfred"]
     assert known["joe"] == "uv run qm dashboard --start speech"
 
 

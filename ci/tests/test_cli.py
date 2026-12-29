@@ -281,8 +281,8 @@ def test_a_terminal_front_end_is_never_detached():
     assert "run it" in detail or "yourself" in detail
 
 
-def test_a_stack_its_owner_starts_is_never_started_here():
-    """alfred's editor is a container stack that one session starts for every
+def test_a_stack_its_owner_starts_is_never_started_here(monkeypatch):
+    """alfred's editor is a stack that one session starts for every
     other (`handbook/running-several-repositories.md`). A second start would
     collide with it, so this names who starts it rather than starting one.
 
@@ -293,6 +293,7 @@ def test_a_stack_its_owner_starts_is_never_started_here():
 
     editor = dashboard.BY_NAME["editor"]
     assert editor.owner_starts is True
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: True)
     ok, detail = dashboard.start(editor, CORPUS)
     assert ok is False
     assert "owns it" in detail and "./al family up" in detail

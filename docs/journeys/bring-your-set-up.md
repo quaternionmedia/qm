@@ -35,7 +35,7 @@ splash: pid 21904 answers on 2236; output goes to ~/.qm/splash.log
 Registered and not a surface here: rad, vox. `uv run qm instances` says which of them is up
 ```
 
-It starts the [harness](../ref/glossary.md#harness){ .glossary-term } first, and says a server started only once its port answers. A server that exits first is reported with the end of its log. The terminal front end is never started in the background: it draws in the terminal it runs in, so you run it in step 6.
+It starts the [harness](../ref/glossary.md#harness){ .glossary-term } first, and says a server started only once its port answers. A server that exits first is reported with the end of its log. The terminal front end is never started in the background: it draws in the terminal it runs in, so you run it in step 6. None of this needs Docker; alfred's editor, which uses it where it answers, [runs without it too](../ref/ci/demos.md#without-docker).
 
 The dashboard's report follows, with where to look in each surface that is up. The same is a page in the browser: <http://127.0.0.1:2236/> lists every repository and every demo on this machine with its state, links into each one that is up, and has the buttons that clone, fetch, update, start and stop.
 
