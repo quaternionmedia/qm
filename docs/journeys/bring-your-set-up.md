@@ -31,12 +31,13 @@ harness: pid 31260 answers on 3141; output goes to ~/.qm/harness.log
 web: pid 30336 answers on 2718; output goes to ~/.qm/web.log
 terminal: draws in a terminal; run `cd dossier && uv run dossier dashboard` where you will watch it
 prose: pid 13908 answers on 1414; output goes to ~/.qm/prose.log
-Registered and not a surface here: qm, rad, vox. `uv run qm instances` says which of them is up
+splash: pid 21904 answers on 2236; output goes to ~/.qm/splash.log
+Registered and not a surface here: rad, vox. `uv run qm instances` says which of them is up
 ```
 
 It starts the [harness](../ref/glossary.md#harness){ .glossary-term } first, and says a server started only once its port answers. A server that exits first is reported with the end of its log. The terminal front end is never started in the background: it draws in the terminal it runs in, so you run it in step 6.
 
-The dashboard's report follows, with where to look in each surface that is up.
+The dashboard's report follows, with where to look in each surface that is up. The same is a page in the browser: <http://127.0.0.1:2236/> lists every demo on this machine, says which are up, and links into each.
 
 ## 3. See that each one answers
 
@@ -46,14 +47,14 @@ uv run qm instances
 
 ```text
 REGISTERED ON THIS MACHINE  (core: family core)
-qm                unjudged  family core      nothing declares it running, and nothing here starts it
+qm                up        family core      pid 23120 on 2236, identified
 dossier           unjudged  family core      a terminal front end, not a server: cd dossier && uv run dossier dashboard
 qmcp              up        family core      pid 31648 on 3141, identified
 codecartographer  up        family core      pid 33156 on 2718, answering
 looksatwords      up        family core      pid 30552 on 1414, answering
 ```
 
-`up` means a declared server answers on its port. `identified` means the harness also said which process it is; the others answer without saying. `unjudged` is not a problem: `qm` serves nothing, and `dossier` runs in your terminal.
+`up` means a declared server answers on its port. `identified` means the harness also said which process it is; the others answer without saying. `unjudged` is not a problem: `dossier` runs in your terminal.
 
 ## 4. In the browser: the web front end
 

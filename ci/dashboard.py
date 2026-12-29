@@ -34,8 +34,9 @@ gone, the server's own among them.
 
 The ports are defaults, each overridable: pi for the harness, e for the web
 front end, phi for the terminal one, root two for the prose reader, tau for
-apothecary's viewer, root three for alfred's editor, and the twelfth root of
-two, a semitone, for joe. Each is its constant's first four digits.
+apothecary's viewer, root three for alfred's editor, the twelfth root of
+two, a semitone, for joe, and root five for the splash page that lists them
+all. Each is its constant's first four digits.
 `docs/ref/ci/demos.md` describes the surfaces.
 """
 
@@ -203,13 +204,25 @@ SURFACES: tuple[Surface, ...] = (
         also={"/api/health": "whether it is up"},
         note="alfred's editor reaches it for captions, and `./al family up` "
              "starts it beside the editor"),
+    Surface(
+        name="splash", repo="qm",
+        role="one page listing every demo here and whether it is up",
+        port=2236, constant="root five",
+        command=("qm", "splash", "--port", "2236"), detachable=True,
+        declares_itself=True,
+        dataview="/",
+        also={"/status.json": "the same, as data"},
+        note="reads the others and starts none of them (`ci/splash.py`)"),
 )
 
 BY_NAME = {s.name: s for s in SURFACES}
 
 
 def repo_of(surface: Surface) -> Path | None:
-    """The repository beside this clone, or None."""
+    """The repository beside this clone, or None; for this corpus, this
+    clone, whatever its folder is called."""
+    if surface.repo == "qm":
+        return HERE
     for base in (SIBLINGS, SIBLINGS.parent):
         found = base / surface.repo
         if (found / "pyproject.toml").is_file():

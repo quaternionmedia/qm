@@ -331,7 +331,8 @@ def test_each_surface_sits_on_its_own_constant():
 
     constants = {"pi": math.pi, "e": math.e, "phi": (1 + math.sqrt(5)) / 2,
                  "root two": math.sqrt(2), "tau": math.tau,
-                 "root three": math.sqrt(3), "twelfth root of two": 2 ** (1 / 12)}
+                 "root three": math.sqrt(3), "root five": math.sqrt(5),
+                 "twelfth root of two": 2 ** (1 / 12)}
     for surface in dashboard.SURFACES:
         assert surface.constant in constants, (
             f"{surface.name}: name its constant's value here, beside the others")

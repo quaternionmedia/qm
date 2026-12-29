@@ -175,10 +175,43 @@ speech engine it hears its captions with.
 - **The ports are defaults, each overridable**, chosen as a memory aid: pi
   (3141) for the harness, e (2718) for the web front end, phi for the terminal
   one, root two for the prose reader, tau for apothecary's viewer, root three
-  (1732) for alfred's editor, and the twelfth root of two (1059), a semitone,
-  for joe. Each is its constant's first four digits, and no two surfaces share
+  (1732) for alfred's editor, the twelfth root of two (1059), a semitone,
+  for joe, and root five (2236) for the splash page. Each is its constant's first four digits, and no two surfaces share
   one. A repository that joins the table takes a constant nobody holds; vox, a
   client of joe's, and otto, a library, serve nothing and hold none.
+
+## The splash page
+
+`uv run qm splash` serves one page that lists every demo on this machine, says
+which are up, and links into each one that is. The source is `ci/splash.py`, and
+its window is [the standard one](dock.md).
+
+```sh
+uv run qm splash                     # http://127.0.0.1:2236/, until Ctrl+C
+uv run qm splash --open              # and open it in the browser
+uv run qm splash --json              # what the page says, once
+uv run qm dashboard --start splash   # in its own process, with the other surfaces
+```
+
+It lists the surfaces above, the performing family's demo, hearth's Loopback,
+any other server a run-file declares, and the demos that run in a terminal,
+with the command for each entry that is not up. An open page reads the machine
+again every ten seconds, and says so when its server stops answering.
+
+- **`up` needs more than a held port.** A surface is up when a run-file for its
+  own repository names the process that answers; a performing demo is up when an
+  application on one of its ports answers `GET /family/identity`. Any other
+  listener reads `unidentified`.
+- **It starts and stops nothing.** The page has no controls: it shows the
+  command, and a person runs it.
+- **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
+  addressed to loopback by name.
+- **It claims no state for a demo that opens no port.** The terminal front end
+  and the terminal demos read `in a terminal`, running or not.
+- **A demo on a port it does not name is not listed**, unless a run-file
+  declares it: `uv run qm instances run` does that for any command. The
+  performing family is looked for on its declared ports and with
+  `--port-offset 100`, and Loopback on its default ports.
 
 ## Which server is which
 
@@ -210,5 +243,5 @@ uv run qm instances register              # what is registered; --clear register
   repository by repository, or both. It is kept in `~/.qm/registered.json` and
   never committed. Each registered repository then reads as `up`, `silent`,
   `missing` (nothing declares it, and this [corpus](../../ref/glossary.md#corpus){ .glossary-term } says how it starts) or
-  `unjudged` (nothing in this corpus says how, as for `qm` itself).
+  `unjudged` (nothing in this corpus says how, as for `rad`).
   `--check` fails on `missing`.

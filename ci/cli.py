@@ -159,6 +159,7 @@ COMMANDS: tuple[tuple[str, str], ...] = (
     ("brief", "build this session's opening brief from the repository"),
     ("dashboard", "what of the trio is up, and how to bring up the rest"),
     ("instances", "every server running on this machine, and which one each is"),
+    ("splash", "one local page listing every demo here, and whether it is up"),
     ("demo", "run one topology through every window and check they agree"),
     ("journey-pictures", "take the journeys' pictures from the surfaces that are up"),
     ("mathematics", "every mathematical mapping states what it has not earned"),
@@ -310,6 +311,7 @@ ROUTES: dict[str, tuple[str, bool, list[str]]] = {
     # has to have been told; `ci/tests/test_cli.py` refuses one.
     "dashboard": ("dashboard", False, []),
     "instances": ("instances", False, []),
+    "splash": ("splash", False, []),
     "demo": ("trio_demo", False, []),
     "journey-pictures": ("journey_pictures", False, []),
     "mathematics": ("check_mathematics", False, []),

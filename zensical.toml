@@ -68,6 +68,7 @@ nav = [
             "ref/ci/measuring-the-suite.md",
             "ref/ci/docs-tooling.md",
             "ref/ci/demos.md",
+            "ref/ci/dock.md",
         ] },
     ] },
 ]

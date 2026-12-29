@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-13T22:26:53Z'
+generated_at: '2026-12-29T01:57:48Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -106,9 +106,9 @@ readiness:
     in ci/workspace.yaml. Nothing here is derived from the repository.
   measured:
     records:
-      total: 49
+      total: 50
       ratified: 0
-      proposed: 46
+      proposed: 47
     documents_in_unknown_state: 0
     reading_within_budget: false
     reading_total_lines: 1238
@@ -123,13 +123,13 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 334
+  documents: 336
   by_state:
     dated: 2
     draft: 3
     generated: 57
-    proposed: 46
-    standing: 95
+    proposed: 47
+    standing: 96
     transient: 29
     unreviewed: 102
   disagreements: 0
@@ -726,6 +726,15 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/ref/ci/demos.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/ref/ci/dock.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null
@@ -2529,6 +2538,13 @@ documents:
   state_from_status_row: draft
   state_from_filename: draft
   state: draft
+- path: records/DRAFT-a-persons-window-is-one-dock.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Proposed
+  state_from_status_row: proposed
+  state_from_filename: draft
+  state: proposed
 - path: records/DRAFT-a-principle-is-addressed-by-its-name.md
   class: record
   class_reason: an org decision record

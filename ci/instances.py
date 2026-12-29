@@ -47,7 +47,7 @@ repository as well as each server:
     missing      nothing declares it running, and this corpus says how it starts
     unjudged     nothing declares it running, and nothing in this corpus says how
 
-A repository this corpus names no way to start, `qm` itself among them, is
+A repository this corpus names no way to start, `rad` among them, is
 `unjudged` rather than `missing`, so registering a family does not fail
 `--check` on the members that serve nothing. A server running outside the
 registration is reported, and is not a problem.

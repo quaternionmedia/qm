@@ -1,0 +1,22 @@
+/* What is inside the splash page's panels. The window is `dock/dock.css`. */
+ul { list-style: none; margin: 0; padding: 0; }
+.toc > li { padding: 12px 0; border-bottom: 1px solid var(--qm-line); }
+.toc > li:last-child { border-bottom: 0; }
+.line { display: flex; align-items: baseline; gap: 10px; }
+.name { font-weight: 600; font-size: 1.05rem; }
+.lead { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--qm-line); transform: translateY(-4px); }
+.state {
+  white-space: nowrap; font-size: .8125rem; font-weight: 600; padding: 1px 9px;
+  border-radius: 3px; color: var(--qm-muted); background: var(--qm-sunken);
+}
+.up { color: var(--qm-ok); background: var(--qm-ok-bg); }
+.held { color: var(--qm-warn); background: var(--qm-warn-bg); }
+section p { margin: 2px 0 0; max-width: 68ch; }
+.checked, .note, .where { color: var(--qm-muted); font-size: .875rem; }
+.links { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; font-size: .9rem; }
+.run { margin-top: 8px !important; }
+code {
+  font: .8125rem/1.6 var(--qm-font-mono); background: var(--qm-sunken); padding: 3px 8px;
+  border-radius: 3px; overflow-wrap: anywhere; user-select: all;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
