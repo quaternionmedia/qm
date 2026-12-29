@@ -243,7 +243,7 @@ repositories:
     phase: v0.0.2
     phase_source: stated
     note: code maps; named itself a v0.0.2 RAD consumer
-    paths: [codecartographer, qm/codecartographer]
+    paths: [qm/codecartographer, codecartographer]
 
   - ref: private-32
     role: project
