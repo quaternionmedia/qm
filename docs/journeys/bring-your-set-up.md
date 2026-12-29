@@ -37,7 +37,7 @@ Registered and not a surface here: rad, vox. `uv run qm instances` says which of
 
 It starts the [harness](../ref/glossary.md#harness){ .glossary-term } first, and says a server started only once its port answers. A server that exits first is reported with the end of its log. The terminal front end is never started in the background: it draws in the terminal it runs in, so you run it in step 6.
 
-The dashboard's report follows, with where to look in each surface that is up. The same is a page in the browser: <http://127.0.0.1:2236/> lists every demo on this machine, says which are up, and links into each.
+The dashboard's report follows, with where to look in each surface that is up. The same is a page in the browser: <http://127.0.0.1:2236/> lists every repository and every demo on this machine with its state, links into each one that is up, and has the buttons that clone, fetch, update, start and stop.
 
 ## 3. See that each one answers
 

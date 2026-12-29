@@ -1,4 +1,4 @@
-"""One page on this machine that lists every demo, says which are up, and links to each.
+"""One page on this machine: every repository and every demo, what state each is in, and what to do about it.
 
     uv run qm splash                 # serve it at http://127.0.0.1:2236/ until Ctrl+C
     uv run qm splash --open          # and open it in the default browser
@@ -6,9 +6,11 @@
     uv run qm splash --json          # what the page says, once, on stdout
     uv run qm dashboard --start splash   # in its own process, with the other surfaces
 
-The page is a table of contents. An entry that is up links into the demo; one
-that is not says what starts it. It reads itself again while it is open. Its
-window is the standard one, `ci/dock.py`.
+The page is a table of contents. A demo that is up links into it; one that is
+not says what starts it. Every repository on the host, the roster or this disk
+is listed with its state and the acts `ci/manage.py` offers on it. The page
+reads itself again while it is open. Its window is the standard one,
+`ci/dock.py`.
 
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
@@ -17,10 +19,13 @@ and Loopback's, hearth's own demo. It requests the health path a run-file
 declares and, of a listener on a performing port, `GET /family/identity`, which
 is how `family/1` has an application say what it is. It requests nothing else.
 
-**What it never does.** It starts and stops nothing, writes nothing but its own
-run-file, and offers no button that would. It binds loopback only, and answers
-only a request addressed to loopback by name, so a page elsewhere that points
-its own name at this machine reads nothing.
+**What it does only when pressed.** Clone, fetch, move a branch forward, open a
+folder, start or stop an application: `ci/manage.py` says exactly which, and
+holds every refusal. `POST /act` is the one route that acts, and it takes a
+press from this page alone: a browser states which page a request came from, and
+any other is refused. It binds loopback only, and answers only a request
+addressed to loopback by name, so a page elsewhere that points its own name at
+this machine reads nothing.
 
 **What it cannot see.** Whether a demo is right, only that it answers. A demo on
 a port it does not name, unless a run-file declares it. A demo that runs in a
@@ -47,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
 import dock  # noqa: E402
 import instances  # noqa: E402
+import manage  # noqa: E402
 
 HOST = instances.HOST
 SURFACE = dashboard.BY_NAME["splash"]
@@ -232,12 +238,18 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # --- the page
 
-# How the panels start: the applications beside the shows, with what is run by
-# hand under them. `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("applications", size="56%"),
-                  dock.column(dock.stack("shows", "others", size="48%"),
-                              dock.stack("terminal")))
-OWN_STYLES = Path(__file__).resolve().parent / "assets" / "splash.css"
+# How the panels start: the repositories beside the applications and the shows.
+# `ci/dock.py` draws it, and a browser keeps its own changes.
+LAYOUT = dock.row(dock.stack("repositories", "elsewhere", size="56%"),
+                  dock.column(dock.stack("applications", size="58%"),
+                              dock.stack("shows", "others", "terminal")))
+OWN = Path(__file__).resolve().parent / "assets"
+LONGEST = 4096      # bytes of a press; a repository and an act are far fewer
+
+LABELS = {"clone": "Clone", "fetch": "Fetch", "update": "Update", "open": "Open folder",
+          "start": "Start", "stop": "Stop"}
+DOING = {"clone": "cloning", "fetch": "fetching", "update": "updating", "open": "opening",
+         "start": "starting", "stop": "stopping"}
 
 
 def _run(command: str | None, where: str | None) -> str:
@@ -247,7 +259,94 @@ def _run(command: str | None, where: str | None) -> str:
             f'<span class="where">in {html.escape(where or "qm")}</span></p>')
 
 
-def _entry(entry: dict) -> str:
+def _button(repository: str, act: str, label: str = "") -> str:
+    """One press. Its name says what it acts on, for a reader that hears the
+    buttons without the row around them."""
+    e = html.escape
+    label = label or LABELS[act]
+    about = "" if repository == "*" else f' aria-label="{e(label)}: {e(repository)}"'
+    return (f'<button type="button" data-act="{e(act)}" data-repository="{e(repository)}"'
+            f' data-hold="{e(act)} {e(repository)}"{about}>{e(label)}</button>')
+
+
+def _controls(row: dict, only: tuple[str, ...] = tuple(LABELS)) -> str:
+    """What may be pressed on a repository, and how the last press ended."""
+    job, buttons = row["job"], [_button(row["id"], a) for a in row["acts"] if a in only]
+    said = ""
+    if job and job["act"] in only:
+        if job["state"] == "running":
+            said = f'<p class="job" data-running>{DOING[job["act"]]}</p>'
+        else:
+            said = (f'<p class="job {html.escape(job["state"])}" data-said="'
+                    f'{html.escape(row["id"])}">{html.escape(job["said"])}</p>')
+    return (f'<div class="acts">{"".join(buttons)}</div>' if buttons else "") + said
+
+
+def _many(n: int, one: str, more: str) -> str:
+    return f"{n} {one if n == 1 else more}"
+
+
+def concerns(row: dict) -> list[str]:
+    """What about a clone a person would want to know, in the order it could
+    cost them something."""
+    if row["state"] == manage.UNREADABLE:
+        return ["unreadable"]
+    return [words for n, words in (
+        (row["dirty"], f'{row["dirty"]} uncommitted'),
+        (row["only_here"], _many(row["only_here"] or 0, "commit", "commits") + " only here"),
+        (row["behind"], f'{row["behind"]} behind')) if n]
+
+
+def _repository(row: dict) -> str:
+    e = html.escape
+    name = e(row["id"])
+    if row["url"]:
+        name = f'<a href="{e(row["url"])}">{name}</a>'
+    here = row["state"] != manage.ABSENT
+    found = concerns(row) if here else []
+    chip = (f'<span class="state{" held" if found else " up" if here else ""}">'
+            f'{e(", ".join(found) or ("in order" if here else "archived" if row["archived"] else "not cloned"))}'
+            f'</span>')
+    about = [x for x in (", ".join(row["family"]) or ("in no family" if row["rostered"] else
+                                                      "not on the roster" if row["on_host"] else ""),
+                         "" if row["on_host"] or not here else
+                         "not a repository of this organisation's under this name") if x]
+    line = f'<p>{e(row["what"])}</p>' if row["what"] else ""
+    if here and row["state"] == manage.CLONED:
+        read = ""
+        if row["fetched"]:
+            when = datetime.fromisoformat(row["fetched"].replace("Z", "+00:00")).astimezone()
+            read = f', fetched <time datetime="{e(row["fetched"])}">{when:%Y-%m-%d %H:%M}</time>'
+        line += f'<p class="note">on <span class="branch">{e(row["branch"])}</span>{read}</p>'
+    why = row.get("why") or row["why_none"]
+    links = (f'<a href="{e(row["url"])}/pulls">Pull requests</a>' if row["url"] and here else "")
+    return (f'<li><div class="line"><span class="name">{name}</span><span class="lead"></span>'
+            f'{chip}</div>{line}<p class="note">{e("; ".join(about))}'
+            f'{" " if links else ""}{links}</p>'
+            + (f'<p class="note">{e(why)}</p>' if why else "") + _controls(row) + "</li>")
+
+
+def _repositories(rows: list[dict]) -> tuple[str, str]:
+    """The clones here, what needs a person first, and everything else."""
+    here = [r for r in rows if r["state"] != manage.ABSENT]
+    look, fine = [r for r in here if concerns(r)], [r for r in here if not concerns(r)]
+    away = sorted((r for r in rows if r["state"] == manage.ABSENT),
+                  key=lambda r: (not r["rostered"], r["archived"], r["id"].lower()))
+
+    def group(title: str, some: list[dict]) -> str:
+        return (f"<h3>{title}</h3>" + _list([_repository(r) for r in some])) if some else ""
+    by_name = lambda some: sorted(some, key=lambda r: r["id"].lower())    # noqa: E731
+    top = (f'<div class="acts top">{_button("*", "fetch", "Fetch every clone")}</div>'
+           '<p class="note">Behind and only here are as of each clone\'s last fetch.</p>'
+           if here else "")
+    return (top + group("To look at", by_name(look)) + group("In order", by_name(fine))
+            or '<p class="note">No repository is cloned beside this one.</p>',
+            group("On the roster", [r for r in away if r["rostered"]])
+            + group("Not on the roster", [r for r in away if not r["rostered"]])
+            or '<p class="note">Every repository listed is on this machine.</p>')
+
+
+def _entry(entry: dict, row: dict | None = None) -> str:
     e = html.escape
     name = e(entry.get("repo") or entry["name"])
     if entry.get("url"):
@@ -267,7 +366,8 @@ def _entry(entry: dict) -> str:
             + (f'<p class="note">{e(look)}</p>' if look else "")
             + (f'<p class="note">{e(entry["note"])}</p>' if entry.get("note") else "")
             + (f'<ul class="links">{links}</ul>' if links else "")
-            + _run(entry.get("start"), entry.get("where")) + "</li>")
+            + _run(entry.get("start"), entry.get("where"))
+            + (_controls(row, ("start", "stop")) if row else "") + "</li>")
 
 
 def _command(entry: dict) -> str:
@@ -296,23 +396,29 @@ def page(document: dict) -> str:
     tally = ("Nothing is running." if not up and not unidentified else
              f"{up} running" + (f", {unidentified} unidentified" if unidentified else ""))
     taken = datetime.fromisoformat(document["generated_at"].replace("Z", "+00:00"))
-    stale = document["stale"]
+    stale, rows = document["stale"], document["repositories"]
+    here, elsewhere = _repositories(rows)
+    by_name = {r["name"]: r for r in rows if r["name"]}
     swept = (f'<p class="note">{stale} run-file{"s" if stale != 1 else ""} outlived '
              f'the server that wrote {"them" if stale != 1 else "it"}. '
              f'<code>uv run qm instances prune</code> lists them.</p>' if stale else "")
     return dock.page(
-        "splash", "Demos",
-        f'<p>{tally}</p><p class="checked">as of <time datetime='
+        # The first argument names the arrangement a browser keeps.
+        "dashboard", "Dashboard",
+        f'<p>{_many(len(rows), "repository", "repositories")}</p><p>{tally}</p><p class="checked">as of <time datetime='
         f'"{html.escape(document["generated_at"])}">{taken.astimezone():%H:%M:%S}</time></p>',
-        [dock.Panel("applications", "Applications",
-                    _list([_entry(e) for e in in_order(document["surfaces"])])),
+        [dock.Panel("repositories", "Repositories", here),
+         dock.Panel("elsewhere", "Not on this machine", elsewhere),
+         dock.Panel("applications", "Applications",
+                    _list([_entry(e, by_name.get(e["repo"]))
+                           for e in in_order(document["surfaces"])])),
          dock.Panel("shows", "Shows", _list([_entry(e) for e in in_order(document["shows"])])),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
              "No other server has declared itself on this machine.") + swept),
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
-        LAYOUT, refresh=REFRESH, styles="/splash.css",
+        LAYOUT, refresh=REFRESH, styles="/splash.css", script="/splash.js",
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
 
@@ -335,13 +441,45 @@ class Reading:
             return self.document
 
 
-def handler(reading: Reading, health: dict) -> type[BaseHTTPRequestHandler]:
-    files = {**dock.assets(), "/splash.css": ("text/css; charset=utf-8", OWN_STYLES.read_bytes())}
+def handler(reading: Reading, health: dict,
+            estate: manage.Estate) -> type[BaseHTTPRequestHandler]:
+    files = {**dock.assets(),
+             "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
+             "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes())}
 
     class Splash(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:                    # noqa: N802
+        timeout = 20        # a request that never finishes holds no thread
+
+        def to_loopback(self) -> bool:
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
-            if host not in ("127.0.0.1", "localhost"):
+            return host in ("127.0.0.1", "localhost")
+
+        def do_POST(self) -> None:                   # noqa: N802
+            """One press. `Origin` is written by the browser and no page can
+            set it, so one that is not this page's own is another site's."""
+            self.close_connection = True
+            # Read before any answer: closing on what is unread resets the
+            # connection, and the refusal never arrives.
+            length = self.headers.get("Content-Length") or ""
+            body = self.rfile.read(min(int(length), 16 * LONGEST) if length.isdecimal() else 0)
+            if not self.to_loopback():
+                return self.answer(421, "text/plain", "this page answers loopback only\n")
+            if self.headers.get("Origin") != f'http://{self.headers.get("Host")}':
+                return self.answer(403, "text/plain", "only this page may press its buttons\n")
+            if self.path != "/act":
+                return self.answer(404, "text/plain", "not here; a press is sent to /act\n")
+            try:
+                asked = json.loads(body) if len(body) <= LONGEST else None
+                repository, act = asked["repository"], asked["act"]
+                if not (isinstance(repository, str) and isinstance(act, str)):
+                    raise TypeError
+            except (ValueError, TypeError, KeyError):
+                return self.answer(400, "text/plain", "a press names a repository and an act\n")
+            status, said = estate.press(repository, act)
+            return self.answer(status, "application/json", json.dumps({"said": said}))
+
+        def do_GET(self) -> None:                    # noqa: N802
+            if not self.to_loopback():
                 return self.answer(421, "text/plain", "this page answers loopback only\n")
             path = self.path.split("?", 1)[0]
             if path == "/health":
@@ -350,7 +488,7 @@ def handler(reading: Reading, health: dict) -> type[BaseHTTPRequestHandler]:
                 return self.send(200, *files[path])
             if path in ("/", "/status.json"):
                 try:
-                    document = reading.now()
+                    document = {**reading.now(), "repositories": estate.now()}
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -387,7 +525,7 @@ def serve(port: int, open_it: bool = False) -> int:
     health: dict = {}
     try:
         server = Server((HOST, port), handler(
-            Reading(lambda: read(own_port=server.server_port)), health))
+            Reading(lambda: read(own_port=server.server_port)), health, manage.Estate()))
     except OSError as error:
         print(f"splash: {port} cannot be bound ({error.strerror}). It may already be "
               f"serving: http://{HOST}:{port}/", file=sys.stderr)
@@ -423,7 +561,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="print what the page says, once, and serve nothing")
     args = parser.parse_args(argv)
     if args.as_json:
-        print(json.dumps(read(), indent=2))
+        print(json.dumps({**read(), "repositories": manage.Estate().now()}, indent=2))
         return 0
     return serve(args.port, args.open_it)
 

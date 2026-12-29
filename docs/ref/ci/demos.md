@@ -182,9 +182,10 @@ speech engine it hears its captions with.
 
 ## The splash page
 
-`uv run qm splash` serves one page that lists every demo on this machine, says
-which are up, and links into each one that is. The source is `ci/splash.py`, and
-its window is [the standard one](dock.md).
+`uv run qm splash` serves the dashboard: one page with every repository and every
+demo, the state each is in on this machine, and the buttons that act on it. The
+source is `ci/splash.py`, the acts are `ci/manage.py`, and its window is
+[the standard one](dock.md).
 
 ```sh
 uv run qm splash                     # http://127.0.0.1:2236/, until Ctrl+C
@@ -193,7 +194,35 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
-It lists the surfaces above, the performing family's demo, hearth's Loopback,
+**Repositories** holds every clone here, what needs a person first: uncommitted
+changes, commits no remote holds, a branch behind its remote copy. **Not on this
+machine** holds the rest, the roster's first. Between them they list every
+repository in `status/inventory.yaml`, every roster entry, and every clone
+beside this one that neither names. A row that offers nothing says why.
+
+| Press | It does | It is offered |
+|---|---|---|
+| Clone | Clones the repository beside this one, with `gh` | where it is on the host and not here |
+| Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
+| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own |
+| Open folder | Shows it in the file manager | on any clone |
+| Start | Starts its application, as `qm dashboard --start` does | where nothing holds its port |
+| Stop | Stops its application | only where `qm dashboard --start` or this page started it |
+
+- **It does nothing that could lose work.** It never commits, pushes, merges a
+  pull request, switches a branch or deletes. The state is read again before an
+  update, so work done since the page was drawn is safe.
+- **It asks the host nothing until pressed.** Behind and only here are as of a
+  clone's last fetch, whose time is on its row.
+- **Only the page can press.** The server refuses a press whose `Origin` is not
+  its own, so another site open in the same browser cannot send one.
+- **It sees the clone, not its worktrees.** The commits only here are counted
+  over every branch, a worktree's included; uncommitted changes are the clone's
+  own folder's alone.
+- **A private repository is called by its reference**, as in `qm estate`. Its
+  link and its folder carry its name.
+
+It also lists the surfaces above, the performing family's demo, hearth's Loopback,
 any other server a run-file declares, and the demos that run in a terminal,
 with the command for each entry that is not up. An open page reads the machine
 again every ten seconds, and says so when its server stops answering.
@@ -202,8 +231,8 @@ again every ten seconds, and says so when its server stops answering.
   own repository names the process that answers; a performing demo is up when an
   application on one of its ports answers `GET /family/identity`. Any other
   listener reads `unidentified`.
-- **It starts and stops nothing.** The page has no controls: it shows the
-  command, and a person runs it.
+- **A show is started by its command.** The page gives the command for the
+  performing family and for Loopback, and a person runs it.
 - **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
   addressed to loopback by name.
 - **It claims no state for a demo that opens no port.** The terminal front end

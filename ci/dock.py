@@ -98,10 +98,14 @@ def assets() -> dict[str, tuple[str, bytes]]:
 
 
 def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, *,
-         refresh: int | None = None, lost: str = "", styles: str = "") -> str:
+         refresh: int | None = None, lost: str = "", styles: str = "",
+         script: str = "") -> str:
     """The whole page. `name` keys the arrangement a browser keeps; `status`
     and `lost` are HTML; `refresh` is seconds between readings; `styles` is the
-    path of the caller's own stylesheet, for what is inside its panels."""
+    path of the caller's own stylesheet, for what is inside its panels, and
+    `script` of its own module, which asks for a new reading by sending `main`
+    a `dock:again` event. A control in a panel keeps the focus across a reading
+    by a `data-hold` of its own."""
     declared, placed = [p.id for p in panels], ids_in(layout)
     if len(set(declared)) != len(declared) or len(set(placed)) != len(placed):
         raise ValueError("a panel is named twice")
@@ -113,6 +117,7 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
         f'<h2>{e(p.title)}</h2>{p.body}</section>' for p in panels)
     sheets = "".join(f'<link rel="stylesheet" href="{e(path)}">' for path in (
         "/dock/tokens.css", "/dock/golden-layout.css", "/dock/dock.css", styles) if path)
+    own = f'<script type="module" src="{e(script)}"></script>' if script else ""
     every = f' data-refresh="{refresh}"' if refresh else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -125,5 +130,5 @@ aria-expanded="false" aria-controls="panels-menu" hidden>Panels</button>
 <p id="lost" role="status" hidden>{lost}</p>
 <main data-dock="{e(name)}" data-layout="{e(json.dumps(layout))}"{every}>
 {sections}
-</main><script type="module" src="/dock/dock.js"></script></body></html>
+</main><script type="module" src="/dock/dock.js"></script>{own}</body></html>
 """

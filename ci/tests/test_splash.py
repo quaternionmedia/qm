@@ -1,5 +1,5 @@
-"""`qm splash` says up only of what says it is up, links only to that, starts
-nothing, and answers loopback alone.
+"""`qm splash` says up only of what says it is up, links only to that, acts only
+on a press from its own page, and answers loopback alone.
 
 Every reading is given a collected document and a `fetch` of the test's own, so
 no test dials this machine's demos. The server tests bind a free port.
@@ -19,6 +19,7 @@ CI_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CI_DIR))
 
 import dashboard  # noqa: E402
+import manage  # noqa: E402
 import splash  # noqa: E402
 
 
@@ -73,7 +74,7 @@ def test_an_entry_that_is_down_has_its_command_and_no_link():
     assert found["web"]["start"] == "uv run qm dashboard --start web"
     assert found["editor"]["start"] == "./al family up"
     assert found["terminal"]["state"] == splash.TERMINAL
-    assert 'href="http' not in splash.page(splash.read(collected(), silent))
+    assert 'href="http' not in drawn()
 
 
 def test_a_stale_run_file_is_counted_and_never_listed():
@@ -135,8 +136,8 @@ def test_what_a_run_file_says_is_escaped_on_the_page():
     """A run-file is written by whatever server put it there. Mutation: drop
     the escape from a name, a reason or a session, and this fails."""
     text = "<script>alert(1)</script>"
-    said = splash.page(splash.read(
-        collected(row(text, 9000, session=text, why=text)), silent))
+    said = splash.page({**splash.read(
+        collected(row(text, 9000, session=text, why=text)), silent), "repositories": []})
     assert "<script>alert" not in said and said.count("&lt;script&gt;alert") == 3
 
 
@@ -145,10 +146,66 @@ def test_what_is_running_comes_first():
     assert [e["name"] for e in splash.in_order(entries)][:2] == ["speech", "harness"]
 
 
+def repository(name, **more):
+    """A clone as `manage.Estate` gives it, in order unless told otherwise."""
+    return {"id": name, "name": name, "path": "x", "url": f"https://github.com/o/{name}",
+            "rostered": True, "on_host": True, "archived": False, "family": [], "what": "",
+            "state": manage.CLONED, "branch": "main", "dirty": 0, "only_here": 0, "behind": 0,
+            "fetched": None, "job": None, "acts": ["fetch", "open"], "why_none": "", **more}
+
+
+def drawn(*repositories):
+    return splash.page({**splash.read(collected(), silent), "repositories": list(repositories)})
+
+
+def test_every_repository_is_drawn_and_what_needs_a_person_comes_first():
+    """Mutation: drop the not-cloned panel and a repository is on no panel."""
+    text = drawn(repository("calm"), repository("late", behind=2),
+                 repository("away", state=manage.ABSENT, acts=["clone"]),
+                 repository("odd", state=manage.UNREADABLE, why="not <a> clone", acts=["open"]))
+    for name in ("calm", "late", "away", "odd"):
+        assert f'data-repository="{name}"' in text
+    assert text.index('data-repository="late"') < text.index('data-repository="calm"')
+    assert "2 behind" in text and "not &lt;a&gt; clone" in text
+
+
+def test_only_what_is_offered_has_a_button():
+    text = drawn(repository("qmcp", acts=["fetch", "stop"]))
+    assert text.count('data-act="stop"') == 2      # its row, and its application's
+    assert text.count('data-act="fetch" data-repository="qmcp"') == 1
+    assert 'data-act="update"' not in text and 'data-act="start"' not in text
+
+
+def test_how_a_press_ended_is_on_its_row_and_escaped():
+    text = drawn(repository("a", job={"act": "fetch", "state": "failed", "said": "<b>no"}),
+                 repository("b", acts=[], job={"act": "fetch", "state": "running", "said": ""}))
+    assert "&lt;b&gt;no" in text and "<b>no" not in text
+    assert "data-running" in text
+
+
+class Pressed:
+    """An estate that keeps what it was asked and does nothing."""
+
+    def __init__(self):
+        self.asked = []
+
+    def now(self):
+        return [repository("alpha")]
+
+    def press(self, name, act):
+        self.asked.append((name, act))
+        return 202, "started"
+
+
 @pytest.fixture
-def served():
+def estate():
+    return Pressed()
+
+
+@pytest.fixture
+def served(estate):
     reading = splash.Reading(lambda: splash.read(collected(), silent))
-    server = splash.Server(("127.0.0.1", 0), splash.handler(reading, {"pid": 7}))
+    server = splash.Server(("127.0.0.1", 0), splash.handler(reading, {"pid": 7}, estate))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield server.server_port
     server.shutdown()
@@ -164,13 +221,43 @@ def ask(port, path, host=None, method="GET"):
 
 def test_the_page_the_data_and_the_health_answer_are_served(served):
     status, text = ask(served, "/")
-    assert status == 200 and "<h1>Demos</h1>" in text
+    assert status == 200 and "<h1>Dashboard</h1>" in text
     status, text = ask(served, "/status.json")
     assert status == 200 and json.loads(text)["schema"] == 1
     assert ask(served, "/splash.css")[0] == 200
     assert ask(served, "/health") == (200, '{"pid": 7}')
     assert ask(served, "/elsewhere")[0] == 404
-    assert ask(served, "/", method="POST")[0] == 501
+    assert ask(served, "/splash.js")[0] == 200
+
+
+def press(port, body='{"repository": "alpha", "act": "fetch"}', path="/act", **headers):
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    connection.request("POST", path, body, {"Origin": f"http://127.0.0.1:{port}", **headers})
+    return connection.getresponse().status
+
+
+def test_a_press_from_the_page_is_passed_on(served, estate):
+    assert press(served) == 202
+    assert estate.asked == [("alpha", "fetch")]
+
+
+def test_a_press_from_anywhere_else_is_refused(served, estate):
+    """A page on another site, or another port here, can send this server a
+    request. Mutation: drop the Origin comparison and it presses a button."""
+    for origin in ("http://elsewhere.example", "http://127.0.0.1:1", "null", ""):
+        assert press(served, Origin=origin) == 403
+    named = {"Host": "elsewhere.example", "Origin": "http://elsewhere.example"}
+    assert press(served, **named) == 421
+    assert ask(served, "/act", method="POST")[0] == 403
+    assert ask(served, "/act")[0] == 404
+    assert estate.asked == []
+
+
+def test_a_press_that_names_nothing_is_refused(served, estate):
+    for body in ("", "[]", "{}", "no", '{"repository": 1, "act": "fetch"}', '"' + "x" * 5000 + '"'):
+        assert press(served, body) == 400
+    assert press(served, path="/elsewhere") == 404
+    assert estate.asked == []
 
 
 def test_a_request_addressed_to_another_name_is_refused(served):

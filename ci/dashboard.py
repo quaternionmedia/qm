@@ -206,13 +206,13 @@ SURFACES: tuple[Surface, ...] = (
              "starts it beside the editor"),
     Surface(
         name="splash", repo="qm",
-        role="one page listing every demo here and whether it is up",
+        role="one page with every repository and demo, its state and its controls",
         port=2236, constant="root five",
         command=("qm", "splash", "--port", "2236"), detachable=True,
         declares_itself=True,
         dataview="/",
         also={"/status.json": "the same, as data"},
-        note="reads the others and starts none of them (`ci/splash.py`)"),
+        note="acts only on a press, and only as `ci/manage.py` allows"),
 )
 
 BY_NAME = {s.name: s for s in SURFACES}

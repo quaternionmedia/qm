@@ -272,17 +272,19 @@ async function again() {
     const answer = await fetch(location.pathname, { cache: 'no-store' })
     if (!answer.ok) throw new Error(answer.status)
     const page = new DOMParser().parseFromString(await answer.text(), 'text/html')
-    const held = document.activeElement?.closest('section[data-panel]') && document.activeElement.href
+    const name = item => item.dataset.hold || item.href
+    const held = document.activeElement?.closest('section[data-panel]') && name(document.activeElement)
     for (const [id, section] of panels) {
       const fresh = page.querySelector(`section[data-panel="${CSS.escape(id)}"]`)
       if (fresh) section.replaceChildren(...fresh.childNodes)
     }
     document.getElementById('status').replaceChildren(...page.getElementById('status').childNodes)
-    if (held) [...document.querySelectorAll('section[data-panel] a')]
-      .find(link => link.href === held)?.focus({ preventScroll: true })
+    if (held) [...document.querySelectorAll('section[data-panel] :is(a, [data-hold])')]
+      .find(item => name(item) === held)?.focus({ preventScroll: true })
     lost.hidden = true
   } catch { lost.hidden = false }
 }
+main.addEventListener('dock:again', again)
 if (main.dataset.refresh) {
   setInterval(again, Number(main.dataset.refresh) * 1000)
   document.addEventListener('visibilitychange', again)
