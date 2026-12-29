@@ -1,6 +1,6 @@
 # Handbook — Document States
 
-**Generated `2026-12-29T01:57:48Z`.** Quotable for 168h. **Do not edit by hand.**
+**Generated `2026-12-29T03:04:17Z`.** Quotable for 168h. **Do not edit by hand.**
 
 ## Where this corpus stands
 
@@ -28,7 +28,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 
 *This layer does not say whether the milestone is met. It puts the claim and the measurements side by side; the judgement is a human's, and one of the five requirements cannot be measured at all.* milestone, target_version and requires are what a human stated in ci/workspace.yaml. Nothing here is derived from the repository.
 
-Every governed document in this corpus: **336**, unfiltered.
+Every governed document in this corpus: **337**, unfiltered.
 
 | | |
 |---|---|
@@ -63,7 +63,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [D] `draft` | 3 |
 | [-] `unreviewed` | 102 |
 | [G] `generated` | 57 |
-| [S] `standing` | 96 |
+| [S] `standing` | 97 |
 | [T] `transient` | 29 |
 | [H] `dated` | 2 |
 
@@ -310,6 +310,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [S] | `standing` | `docs/ref/protocols.md` | reference | — |
 | [S] | `standing` | `docs/ref/ratification.md` | reference | — |
 | [S] | `standing` | `docs/ref/repo-layout.md` | reference | — |
+| [S] | `standing` | `docs/ref/windows.md` | reference | — |
 | [S] | `standing` | `docs/usage/add-a-perspective.md` | reference | — |
 | [S] | `standing` | `docs/usage/build-these-docs.md` | reference | — |
 | [S] | `standing` | `docs/usage/develop-a-family-member.md` | reference | — |

@@ -41,7 +41,9 @@ Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
 `feat/sharing-the-family` `252f1ac`. Those that name 2026-12-13 were
 re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
 `784eedb2`, with `alfred`'s unpushed `fix/the-walks-findings` at
-`fb379710`.
+`fb379710`. Those that name 2026-12-28 were re-derived at `qm` `fa4f07b`, on
+its branch, `codecartographer` `6914800`, `alfred` `448d3e1` and `qmcp`
+`55a6448`.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -1078,6 +1080,19 @@ re-checked and is re-derived before anyone acts on it.
   `fix/ci-empty-regions-dir`; and on holophonor's
   `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
   pushed, is not established. (2026-12-13)
+- The standard window is on three branches no remote holds, each without a pull
+  request: `qm`'s `evolve/a-splash-page-for-the-demos`, with the record and the
+  reference; `codecartographer`'s `evolve/the-window-is-the-standard-one`, cut
+  from `evolve/joes-voice-window-is-a-panel`; and `alfred`'s
+  `feat/the-workspace-is-the-standard-window`, cut from
+  `fix/draft-numbers-per-title`. alfred's browser suite has run only against a
+  stand-in for its API, and is to run against the stack before it merges.
+  `qmcp`'s `fix/the-relations-survey-reads-every-source` is a fourth, on
+  another subject. Pushing each is a person's act. (2026-12-28)
+- On 2026-12-28 `uv run qm estate` also finds commits no remote holds on
+  `feat/family-hearth` in carlos, ShowStopper and joe, on leo's
+  `feat/family-stream`, on ShowRunner's `restack/family-on-layers` and on `qm`'s
+  `stack/performing-family`; the family's handoff there is the live one.
 - `main` is never pushed directly; everything arrives by a pull request.
 - Project branches take changes in and never out: records reach them on a pull
   request based on `project/<name>`, and `main` reaches them as a

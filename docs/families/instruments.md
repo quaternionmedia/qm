@@ -50,7 +50,7 @@ Browser workspace for sketching hardware rigs from real gear, patched on the fac
 
 <span class="qm-meta">v0.0.1</span> · also in [`performer-display`](performer-display.md)
 
-Name and paths live in ci/workspace-private.yaml, which is not committed, for the same reason as private-32 and private-33 above.
+Public on the host.
 
 </div>
 

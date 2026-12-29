@@ -60,6 +60,7 @@ nav = [
         "ref/ratification.md",
         "ref/handbook.md",
         "ref/glossary.md",
+        "ref/windows.md",
         { "Tooling" = [
             "ref/ci/index.md",
             "ref/ci/gates-and-checks.md",

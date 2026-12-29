@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-29T01:57:48Z'
+generated_at: '2026-12-29T03:04:17Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -123,13 +123,13 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 336
+  documents: 337
   by_state:
     dated: 2
     draft: 3
     generated: 57
     proposed: 47
-    standing: 96
+    standing: 97
     transient: 29
     unreviewed: 102
   disagreements: 0
@@ -861,6 +861,15 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/ref/repo-layout.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/ref/windows.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null

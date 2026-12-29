@@ -73,11 +73,12 @@ can hold it. Nothing reads an application's window for it.
 - A person who has learned one window knows the others.
 - A new page with panels costs its panels: the bar, the menu, the keys, the
   narrow page and the colours arrive with the reference.
-- An application whose window differs carries work it did not have. alfred is
-  nearest, its accent being the palette's already. codecartographer
-  keeps its terminal scheme as a choice and opens in another. joe
-  changes its colours, and apothecary its colours and the name of its menu. Each is that project's change
-  to schedule, and none is urgent.
+- An application whose window differs carries work it did not have. codecartographer
+  changes its colours, its menu and what it keeps, with its terminal scheme
+  still a choice. alfred changes its colours. joe changes its colours and where
+  its menu is, and apothecary its colours, its menu's name and its tabs' keys.
+  Each is that project's change to schedule, and none is urgent.
+  `docs/ref/windows.md` says where every repository on the roster stands.
 - The corpus carries a built copy of the engine. It has to be replaced by hand
   when the engine is updated, and `docs/ref/ci/dock.md` says how.
 
