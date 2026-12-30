@@ -72,7 +72,8 @@ def test_links_come_from_both_registries(document):
 
 
 def test_who_is_to_join_the_family_is_a_planned_link_until_it_runs():
-    """Mutation: plan a link to a member that runs, or to one already linked."""
+    """Mutation: plan a link to a member that runs, or to one already linked, or
+    list what is planned beside what passes."""
     plan = {"phases": [{"id": "core", "runs": True}, {"id": "next", "runs": False}], "members": [
         {"name": "hub", "phase": "core"}, {"name": "part", "phase": "next", "needs": ["a <test>"]},
         {"name": "joined", "phase": "next"}]}
@@ -84,6 +85,8 @@ def test_who_is_to_join_the_family_is_a_planned_link_until_it_runs():
     panels = drawn(document)
     assert panels["map"].count('class="link planned"') == 1 + 1     # part, and joined is outside
     assert "It still needs a &lt;test&gt;." in panels["system"]
+    hub = panels["system"].split('id="system-hearth"')[1].split("</article>")[0]
+    assert hub.count("<h4>Planned</h4>") == 1 and "<h4>What passes</h4>" not in hub
 
 
 def test_what_the_files_disagree_about_is_left_for_a_person(document):
