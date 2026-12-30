@@ -31,6 +31,9 @@ from one that is starting.
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import functools
+import getpass
 import io
 import json
 import logging.handlers
@@ -152,67 +155,97 @@ def task_xml(command: list[str], user: str) -> str:
 
 class Windows:
     keeper = "Task Scheduler"
+    runs_the_window = True
+    """Whether the window is a process of the copy's, as the shortcut opens it."""
 
     def __init__(self, home: Path, menu: Path | None = None) -> None:
-        self.home = home
+        self.home, self.name = home, NAME
         self.menu = menu or (Path(os.environ.get("APPDATA", Path.home()))
                              / "Microsoft" / "Windows" / "Start Menu" / "Programs")
         self.shortcut = self.menu / f"{NAME}.lnk"
+        self.picture = home / "qm.ico"
+        self.in_link = self.in_task = str(home)     # what says that one is this command's
+
+    def ask(self, command: list[str], **env: str) -> str:
+        """One of Windows' own commands."""
+        return run(command, **env)
+
+    def path(self, path: Path) -> str:
+        """A path as Windows writes it."""
+        return str(path)
+
+    def find(self, app, browser) -> Path | None:
+        return app.find(browser)
+
+    def held(self, app, port: int) -> bool:
+        return app.instances.listening(port)
 
     def writes(self) -> list[str]:
-        return [f"a task called {NAME} in Task Scheduler, for this account only",
-                f"{self.shortcut}, in the Start menu"]
+        return [f"a task called {self.name} in Task Scheduler, for this account only",
+                f"{self.path(self.shortcut)}, in the Start menu"]
 
     def _link(self, script: str, **env: str) -> str:
         # What the shortcut holds is handed over in the environment, so no
         # path is ever read as a piece of the script.
-        return run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
-                    "$ErrorActionPreference='Stop'; "
-                    "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:QM_LINK); "
-                    + script], QM_LINK=str(self.shortcut), **env)
+        return self.ask(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                         "$ErrorActionPreference='Stop'; "
+                         "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:QM_LINK); "
+                         + script], QM_LINK=self.path(self.shortcut), **env)
 
     def foreign(self) -> str | None:
         """A shortcut or a task by this name that `install` did not write."""
-        ours = str(self.home).lower()
-        if self.shortcut.is_file() and ours not in self._link("$s.TargetPath").lower():
-            return str(self.shortcut)
+        if self.shortcut.is_file() and self.in_link.lower() not in self._link(
+                "$s.TargetPath + ' ' + $s.Arguments").lower():
+            return self.path(self.shortcut)
         try:
-            held = run(["schtasks", "/Query", "/TN", NAME, "/XML"])
+            held = self.ask(["schtasks", "/Query", "/TN", self.name, "/XML"])
         except Failed:
             return None
-        return None if ours in held.lower() else f"the scheduled task {NAME}"
+        return None if self.in_task.lower() in held.lower() else f"the scheduled task {self.name}"
+
+    def kept(self) -> list[str]:
+        """What the task runs."""
+        return argv(self.home, "run", "win32")
+
+    def opened(self) -> list[str]:
+        """What the shortcut runs."""
+        return argv(self.home, "open", "win32")
 
     def register(self) -> None:
-        user = run(["whoami", "/user", "/fo", "csv", "/nh"]).strip().rsplit(",", 1)[1].strip('"')
+        user = self.ask(["whoami", "/user", "/fo", "csv", "/nh"]).strip().rsplit(",", 1)[1].strip('"')
         written = self.home / "task.xml"
-        written.write_text(task_xml(argv(self.home, "run", "win32"), user), encoding="utf-16")
-        run(["schtasks", "/Create", "/TN", NAME, "/XML", str(written), "/F"])
+        written.write_text(task_xml(self.kept(), user), encoding="utf-16")
+        self.ask(["schtasks", "/Create", "/TN", self.name, "/XML", self.path(written), "/F"])
 
     def link(self) -> None:
         """Written over the one that is there, which keeps a key a person gave it."""
         import icon
-        picture = self.home / "qm.ico"
-        picture.write_bytes(icon.ico())
+        command = self.opened()
+        self.picture.parent.mkdir(parents=True, exist_ok=True)
+        self.picture.write_bytes(icon.ico())
         self.menu.mkdir(parents=True, exist_ok=True)
-        command = argv(self.home, "open", "win32")
         self._link("$s.TargetPath=$env:QM_TARGET; $s.Arguments=$env:QM_ARGUMENTS; "
                    "$s.WorkingDirectory=$env:QM_IN; $s.IconLocation=$env:QM_ICON; "
                    "$s.Description=$env:QM_WHAT; $s.Save()",
                    QM_TARGET=command[0], QM_ARGUMENTS=subprocess.list2cmdline(command[1:]),
-                   QM_IN=str(self.home), QM_ICON=f"{picture},0", QM_WHAT=WHAT)
+                   QM_IN=self.path(self.picture.parent), QM_ICON=f"{self.path(self.picture)},0",
+                   QM_WHAT=WHAT)
 
     def start(self) -> None:
-        run(["schtasks", "/Change", "/TN", NAME, "/ENABLE"])
-        run(["schtasks", "/Run", "/TN", NAME])
+        self.ask(["schtasks", "/Change", "/TN", self.name, "/ENABLE"])
+        self.ask(["schtasks", "/Run", "/TN", self.name])
 
     def stop(self) -> None:
         """Disabled first: the minute would bring it back."""
-        run(["schtasks", "/Change", "/TN", NAME, "/DISABLE"])
-        answers(["schtasks", "/End", "/TN", NAME])      # refused when it is not running
+        self.ask(["schtasks", "/Change", "/TN", self.name, "/DISABLE"])
+        try:
+            self.ask(["schtasks", "/End", "/TN", self.name])
+        except Failed:
+            pass                                    # it was not running
 
     def registered(self) -> str:
         try:
-            held = run(["schtasks", "/Query", "/TN", NAME, "/XML"])
+            held = self.ask(["schtasks", "/Query", "/TN", self.name, "/XML"])
         except Failed:
             return "no"
         settings = held.split("<Settings>", 1)[-1].split("</Settings>", 1)[0]
@@ -220,11 +253,124 @@ class Windows:
 
     def remove(self) -> None:
         if self.registered() != "no":
-            run(["schtasks", "/Delete", "/TN", NAME, "/F"])
+            self.ask(["schtasks", "/Delete", "/TN", self.name, "/F"])
         self.shortcut.unlink(missing_ok=True)
+        self.picture.unlink(missing_ok=True)
+
+    def version(self, program: Path) -> str:
+        return self.ask(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                         "(Get-Item -LiteralPath $env:QM_AT).VersionInfo.ProductVersion"],
+                        QM_AT=self.path(program)).strip()
 
 
-class Mac:
+class Wsl(Windows):
+    """A distribution in WSL, kept by the Windows it runs on.
+
+    Windows shuts a distribution down once nothing of its own holds it, a
+    systemd unit included, and signing in to Windows starts none. So the task
+    is Windows', and what it runs is a `wsl.exe` that lasts as long as the page:
+    it starts the distribution, and holds it. The window is a Windows browser's,
+    which reaches the page on this machine's own loopback."""
+
+    keeper = "Task Scheduler, on the Windows this runs in"
+    runs_the_window = False
+
+    def __init__(self, home: Path, distro: str, around: dict[str, str] | None = None) -> None:
+        self.distro, self.system32 = distro, Path(self.linux("C:\\Windows\\System32"))
+        # Windows' own answers: a distribution may be told to inherit none.
+        self.around = around or json.loads(self.ask(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "$ProgressPreference='SilentlyContinue'; ConvertTo-Json -Compress @{"
+             "APPDATA=$env:APPDATA; LOCALAPPDATA=$env:LOCALAPPDATA; "
+             "ProgramFiles=$env:ProgramFiles; USERPROFILE=$env:USERPROFILE}"]))
+        super().__init__(home, Path(self.linux(self.around["APPDATA"]))
+                         / "Microsoft" / "Windows" / "Start Menu" / "Programs")
+        self.name = f"{NAME} ({distro})"
+        self.shortcut = self.menu / f"{self.name}.lnk"
+        self.qm = Path(self.linux(self.around["USERPROFILE"])) / ".qm"
+        self.picture = self.qm / f"wsl-{distro}.ico"
+        self.in_link = f"wsl-{distro}"
+
+    @staticmethod
+    def linux(path: str) -> str:
+        return run(["wslpath", "-u", path]).strip()
+
+    def path(self, path: Path) -> str:
+        # `wslpath` refuses a file that is not there yet; its folder is.
+        if path.exists():
+            return run(["wslpath", "-w", str(path)]).strip()
+        return self.path(path.parent) + "\\" + path.name
+
+    def ask(self, command: list[str], **env: str) -> str:
+        folder = self.system32 / ("WindowsPowerShell/v1.0" if command[0] == "powershell" else "")
+        # `WSLENV` names what crosses; a folder of Windows' own, because its
+        # programs cannot start in one of Linux's.
+        return run([str(folder / f"{command[0]}.exe"), *command[1:]], cwd=self.system32,
+                   **env, WSLENV=":".join([*filter(None, [os.environ.get("WSLENV")]), *env]))
+
+    def find(self, app, browser) -> Path | None:
+        """The browser on Windows, in the places `ci/app.py` looks there."""
+        places = []
+        for place in browser.installed["win32"]:
+            for name, value in self.around.items():
+                place = place.replace(f"%{name}%", value)
+            places.append(self.linux(place.replace("/", "\\")))
+        on_windows = dataclasses.replace(browser, installed={"wsl": tuple(places)})
+        return app.find(on_windows, self.qm / "browsers", "wsl", lambda name: None)
+
+    def held(self, app, port: int) -> bool:
+        """On either side: Windows hands a port to WSL only where it is free."""
+        return app.instances.listening(port) or self.reached(port)
+
+    def reached(self, port: int) -> bool:
+        """Whether anything answers there on Windows' own loopback."""
+        return "True" in self.ask(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "$c=New-Object Net.Sockets.TcpClient; try { $c.ConnectAsync('127.0.0.1', "
+             "[int]$env:QM_PORT).Wait(1500) } catch { $false }"], QM_PORT=str(port))
+
+    def kept(self) -> list[str]:
+        windows = self.path(self.system32)
+        # `--headless`: `wsl.exe` is a console program, and would open one.
+        return [f"{windows}\\conhost.exe", "--headless", f"{windows}\\wsl.exe",
+                "--distribution", self.distro, "--user", getpass.getuser(),
+                "--cd", "~", "--exec", *argv(self.home, "run", "linux")]
+
+    def opened(self) -> list[str]:
+        """The browser itself, under a profile of this distribution's own. It
+        needs nothing in WSL, so it opens at once."""
+        state = _installed(self.home)
+        app = the_app(state)
+        browser = app.BY_NAME[state["browser"]]
+        program = self.find(app, browser)
+        if program is None:
+            raise Failed(f"{browser.name} is no longer on Windows")
+        profile = self.qm / "browsers" / "profiles" / f"wsl-{self.distro}"
+        app.prepare(browser, profile)
+        return app.command(browser, self.path(program), self.path(profile),
+                           f"http://{app.splash.HOST}:{state['port']}/", "wsl", windowed=True)
+
+    def open(self) -> None:
+        self.ask(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                  "Start-Process -FilePath $env:QM_LINK"], QM_LINK=self.path(self.shortcut))
+
+
+class Posix:
+    """What macOS and Linux do alike."""
+
+    runs_the_window = True
+
+    def find(self, app, browser) -> Path | None:
+        return app.find(browser)
+
+    def held(self, app, port: int) -> bool:
+        return app.instances.listening(port)
+
+    def version(self, program: Path) -> str:
+        return run([str(program), "--version"]).strip()
+
+
+class Mac(Posix):
     keeper = "launchd"
 
     def __init__(self, home: Path, base: Path | None = None) -> None:
@@ -288,7 +434,7 @@ class Mac:
         shutil.rmtree(self.shortcut, ignore_errors=True)
 
 
-class Linux:
+class Linux(Posix):
     keeper = "systemd"
 
     def __init__(self, home: Path, base: Path | None = None) -> None:
@@ -347,7 +493,14 @@ class Linux:
         answers(["systemctl", "--user", "daemon-reload"])
 
 
-def system(home: Path):
+def system(home: Path, asked: str | None = None):
+    """What keeps it here. In WSL that is Windows, unless `--keeper systemd`
+    was asked for as it was installed."""
+    distro = os.environ.get("WSL_DISTRO_NAME") if sys.platform == "linux" else None
+    if asked and not distro:
+        raise Failed("--keeper chooses between the two that WSL has, and this is not WSL")
+    if distro and (asked or (load(home) or {}).get("keeper", "windows")) == "windows":
+        return Wsl(home, distro)
     return {"win32": Windows, "darwin": Mac}.get(sys.platform, Linux)(home)
 
 
@@ -402,10 +555,10 @@ def discard(home: Path) -> None:
                      "uses it and uninstall again") from None
 
 
-def no_window(app, state: dict) -> None:
+def no_window(app, state: dict, keeper) -> None:
     """Refuses while the window is open: it runs from the copy, and Windows
     changes no program that is running."""
-    if app.in_use(app.HOME / "profiles" / state["browser"]):
+    if keeper.runs_the_window and app.in_use(app.HOME / "profiles" / state["browser"]):
         raise Failed(f"{NAME} is open; close its window first. Nothing was changed")
 
 
@@ -440,15 +593,16 @@ def install(args, home: Path, keeper) -> int:
     if missing := [name for name in ("uv", "git") if not tools[name]]:
         raise Failed(f"{' and '.join(missing)} is not on the path, and the page needs it")
     app = the_app(None)
-    asked = args.browser or (PREFERRED if app.find(app.BY_NAME[PREFERRED]) else None)
-    chosen = app.choose(asked, None)
+    look = functools.partial(keeper.find, app)
+    asked = args.browser or (PREFERRED if look(app.BY_NAME[PREFERRED]) else None)
+    chosen = app.choose(asked, None, look)
     if isinstance(chosen, str):
         raise Failed(chosen)
     if taken := keeper.foreign():
         raise Failed(f"{taken} is there already and is not this command's, so it was left alone")
-    if app.instances.listening(args.port):
+    if keeper.held(app, args.port):
         raise Failed(f"something already answers on {args.port}; `qm instances --port "
-                     f"{args.port}` says what. Stop it first")
+                     f"{args.port}` says what. Stop it, or name another with --port")
     print(f"The page        http://{app.splash.HOST}:{args.port}/, this machine only\n"
           f"Kept up by      {keeper.keeper}, from sign-in\n"
           f"Runs            {args.ref} at {commit[:7]}\n"
@@ -462,7 +616,8 @@ def install(args, home: Path, keeper) -> int:
         return 0
     state = {"schema": 1, "clone": str(clone), "ref": args.ref, "commit": commit,
              "port": args.port, "browser": chosen[0].name,
-             "tools": sorted({str(Path(p).parent) for p in tools.values() if p})}
+             "tools": sorted({str(Path(p).parent) for p in tools.values() if p}),
+             "keeper": "windows" if isinstance(keeper, Windows) else "systemd"}
     save(home, state)           # first, so `uninstall` can take back an install that failed
     try:
         place(home, clone, commit, tools["uv"])
@@ -473,7 +628,10 @@ def install(args, home: Path, keeper) -> int:
         raise Failed(f"{error}\nIt is half installed; `qm service uninstall` takes it away") from None
     if not await_page(app, args.port, True):
         raise Failed(f"it is installed and the page has not answered; read {home / 'service.log'}")
-    print(f"The page is up. {NAME} opens it, from the system's own search.")
+    if isinstance(keeper, Wsl) and not keeper.reached(args.port):
+        raise Failed("the page is up in WSL and Windows does not reach it; `localhostForwarding` "
+                     "in .wslconfig, or a networking mode with no loopback, is what stops it")
+    print(f"The page is up. {keeper.shortcut.stem} opens it, from the system's own search.")
     return 0
 
 
@@ -496,7 +654,7 @@ def status(args, home: Path, keeper) -> int:
         behind = "" if newest == state["commit"] else f"; {state['ref']} is now at {newest[:7]}"
     except Failed as error:
         behind = f"; {error}"
-    browser = app.find(app.BY_NAME[state["browser"]])
+    browser = keeper.find(app, app.BY_NAME[state["browser"]])
     url = f"http://{app.splash.HOST}:{state['port']}/"
     print(f"The page        {url} {'up, pid ' + str(row['pid']) if row else 'not answering'}")
     if row and row.get("session") != "service":
@@ -505,19 +663,15 @@ def status(args, home: Path, keeper) -> int:
           f"Runs            {state['ref']} at {state['commit'][:7]}{behind}\n"
           f"Shows           the clones beside {state['clone']}\n"
           f"Shortcut        {keeper.shortcut if keeper.shortcut.exists() else 'gone'}\n"
-          f"Opens in        {state['browser']} {version(browser) if browser else 'which is not here'}\n"
+          f"Opens in        {state['browser']} {version(keeper, browser) if browser else 'which is not here'}\n"
           f"Log             {home / 'service.log'}")
     return 0 if row and kept == "yes" else 1
 
 
-def version(program: Path) -> str:
+def version(keeper, program: Path) -> str:
     """The browser's own version: one kept by hand has no updater to ask."""
     try:
-        if sys.platform == "win32":
-            return run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
-                        "(Get-Item -LiteralPath $env:QM_AT).VersionInfo.ProductVersion"],
-                       QM_AT=str(program)).strip()
-        return run([str(program), "--version"]).strip()
+        return keeper.version(program)
     except Failed:
         return "(version unknown)"
 
@@ -536,6 +690,9 @@ def halt(app, state: dict, keeper) -> None:
     row = declared(app, state["port"])
     keeper.stop()
     if row and row.get("session") == "service":
+        # In WSL, ending the task ends what held the page and not the page.
+        if sys.platform != "win32" and app.instances.alive(row["pid"]):
+            os.kill(row["pid"], signal.SIGTERM)
         if not await_page(app, state["port"], False):
             raise Failed(f"pid {row['pid']} still answers on {state['port']}")
         # Ended outright on Windows, it could not take its own away.
@@ -559,7 +716,7 @@ def update(args, home: Path, keeper) -> int:
         save(home, {**state, "ref": ref})
         print(f"It already runs {ref} at {commit[:7]}.")
         return 0
-    no_window(app, state)
+    no_window(app, state, keeper)
     uv = shutil.which("uv")
     if not uv:
         raise Failed("uv is not on the path")
@@ -593,7 +750,7 @@ def uninstall(args, home: Path, keeper) -> int:
     if home in Path(sys.executable).parents:
         raise Failed("run this from a clone; the service cannot take away the copy it runs from")
     app = the_app(state)
-    no_window(app, state)
+    no_window(app, state, keeper)
     if keeper.registered() != "no":
         halt(app, state, keeper)
     if not keeper.foreign():
@@ -688,6 +845,11 @@ def open_it(args, home: Path, keeper) -> int:
     try:
         state = _installed(home)
         app = the_app(state)
+        if isinstance(keeper, Wsl):
+            if not app.serving(state["port"]):
+                start(args, home, keeper)
+            keeper.open()
+            return 0
         chosen = app.choose(state["browser"], None)
         if isinstance(chosen, str):
             chosen = app.choose(None, None)
@@ -732,6 +894,9 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--browser", choices=("librewolf", "ungoogled-chromium", "firefox"),
                      help=f"what the shortcut opens it in (default {PREFERRED}, where it is here)")
     add.add_argument("--port", type=int, default=2236, help="the page's port (default 2236)")
+    add.add_argument("--keeper", choices=("windows", "systemd"),
+                     help="in WSL alone: what keeps the page up (default windows, which starts "
+                          "the distribution at sign-in and holds it)")
     acts.add_parser("status", help="what is installed, and whether the page answers; 1 if it does not")
     acts.add_parser("start", help="start it, now and at every sign-in")
     acts.add_parser("stop", help="end it, and leave it ended")
@@ -742,7 +907,7 @@ def main(argv: list[str] | None = None) -> int:
     acts.add_parser("run", help="serve the page, as the operating system runs it")
     args = parser.parse_args(argv)
     try:
-        return COMMANDS[args.act](args, HOME, system(HOME))
+        return COMMANDS[args.act](args, HOME, system(HOME, getattr(args, "keeper", None)))
     except Failed as error:
         print(f"service: {error}", file=sys.stderr)
         return 1

@@ -22,6 +22,7 @@ import pytest
 CI_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CI_DIR))
 
+import app  # noqa: E402
 import icon  # noqa: E402
 import service  # noqa: E402
 
@@ -31,16 +32,22 @@ TASK = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
 class Keeper:
     """An operating system that only remembers what it was asked."""
 
-    keeper = "nothing"
+    keeper, runs_the_window = "nothing", True
 
     def __init__(self, shortcut: Path, foreign: str | None = None) -> None:
-        self.asked, self.shortcut, self.held = [], shortcut, foreign
+        self.asked, self.shortcut, self.other = [], shortcut, foreign
 
     def writes(self):
         return ["a shortcut"]
 
     def foreign(self):
-        return self.held
+        return self.other
+
+    def find(self, app, browser):
+        return Path("browser")
+
+    def held(self, app, port):
+        return app.instances.listening(port)
 
     def registered(self):
         return "yes" if "register" in self.asked else "no"
@@ -65,7 +72,7 @@ class App:
     def find(self, browser):
         return Path("browser")
 
-    def choose(self, asked, at):
+    def choose(self, asked, at, look=None):
         return self.BY_NAME[service.PREFERRED], Path("browser")
 
     def in_use(self, profile):
@@ -272,6 +279,83 @@ def test_linux_is_handed_a_unit_and_an_entry(tmp_path, monkeypatch):
     assert linux.foreign() is None and asked == [["systemctl", "--user", "daemon-reload"]]
     linux.shortcut.write_text("another", encoding="utf-8")
     assert linux.foreign() == str(linux.shortcut)
+
+
+@pytest.fixture
+def wsl(tmp_path, monkeypatch):
+    """A distribution whose Windows is a folder, and what was asked of it."""
+    asked = []
+
+    def run(command, cwd=None, **env):
+        if command[0] == "wslpath":
+            path = command[2]
+            return (str(tmp_path / path[3:].replace("\\", "/")) if command[1] == "-u"
+                    else "C:\\" + str(Path(path).relative_to(tmp_path)).replace("/", "\\")) + "\n"
+        asked.append((Path(command[0]).name, command[1:], env))
+        return '"x","S-1-5"\n' if "whoami" in command[0] else ""
+    monkeypatch.setattr(service, "run", run)
+    browser = tmp_path / "me" / ".qm" / "browsers" / service.PREFERRED / "u" / "chrome.exe"
+    for folder in (tmp_path / "Windows" / "System32", browser.parent):
+        folder.mkdir(parents=True)
+    browser.write_text("", encoding="utf-8")
+    home = tmp_path / "home" / ".qm" / "service"
+    service.save(home, {"port": 9, "browser": service.PREFERRED, "clone": str(tmp_path), "tools": []})
+    monkeypatch.setattr(service, "the_app", lambda state: app)
+    return SimpleNamespace(asked=asked, home=home, browser=browser, keeper=service.Wsl(home, "Ub", {
+        "APPDATA": "C:\\me\\roaming", "LOCALAPPDATA": "C:\\me\\local",
+        "ProgramFiles": "C:\\programs", "USERPROFILE": "C:\\me"}))
+
+
+def test_in_wsl_windows_holds_the_distribution_and_the_page(wsl):
+    """Mutation: hand it a systemd unit, which starts nothing at sign-in; or
+    run `wsl.exe` bare, which opens a console."""
+    wsl.keeper.register()
+    task = (wsl.home / "task.xml").read_text(encoding="utf-16")
+    text = {e.tag.removeprefix(TASK): e.text for e in
+            ElementTree.fromstring(task.split("\n", 1)[1]).iter()}
+    assert text["Command"].endswith("conhost.exe") and text["Arguments"].startswith("--headless ")
+    assert "wsl.exe --distribution Ub --user " in text["Arguments"]
+    assert text["Arguments"].endswith("service.py run")
+    program, words, _ = wsl.asked[-1]
+    assert program == "schtasks.exe" and "QM (Ub)" in words
+
+
+def test_in_wsl_the_shortcut_is_windows_own_and_opens_a_windows_browser(wsl):
+    """Under a name and a profile of the distribution's, so it stands beside
+    the one Windows has. Mutation: the plain name; or leave `WSLENV` out, and
+    nothing handed over in the environment arrives."""
+    wsl.keeper.link()
+    program, _, env = wsl.asked[-1]
+    assert program == "powershell.exe" and wsl.keeper.shortcut.stem == "QM (Ub)"
+    assert env["QM_TARGET"].startswith("C:\\me") and env["QM_TARGET"].endswith("chrome.exe")
+    assert "wsl-Ub" in env["QM_ARGUMENTS"] and "--app=http://127.0.0.1:9/" in env["QM_ARGUMENTS"]
+    assert set(env) - {"WSLENV"} <= set(env["WSLENV"].split(":"))
+    assert wsl.keeper.picture.read_bytes() == icon.ico()
+    wsl.keeper.remove()
+    assert not wsl.keeper.picture.exists()
+
+
+def test_in_wsl_a_port_windows_holds_is_held(wsl, monkeypatch):
+    """Windows hands a port to WSL only where it is free. Mutation: ask Linux alone."""
+    free = SimpleNamespace(instances=SimpleNamespace(listening=lambda port: False))
+    assert not wsl.keeper.held(free, 9)
+    monkeypatch.setattr(wsl.keeper, "ask", lambda command, **env: "True\n")
+    assert wsl.keeper.held(free, 9)
+
+
+def test_what_keeps_it_is_chosen_only_in_wsl(tmp_path, monkeypatch):
+    """And what was chosen is kept to. Mutation: read no `keeper` from what is installed."""
+    monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
+    with pytest.raises(service.Failed, match="not WSL"):
+        service.system(tmp_path, "systemd")
+    monkeypatch.setattr(service.sys, "platform", "linux")
+    monkeypatch.setattr(service, "Wsl", lambda home, distro: distro)
+    assert isinstance(service.system(tmp_path), service.Linux)
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ub")
+    assert service.system(tmp_path) == "Ub"
+    assert isinstance(service.system(tmp_path, "systemd"), service.Linux)
+    service.save(tmp_path, {"keeper": "systemd"})
+    assert isinstance(service.system(tmp_path), service.Linux)
 
 
 def test_every_system_calls_it_qm(tmp_path):

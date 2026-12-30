@@ -433,6 +433,7 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
             # it, and with no window of its own where there is no terminal.
             creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
                            | getattr(subprocess, "CREATE_NO_WINDOW", 0)),
+            start_new_session=sys.platform != "win32",
         )
     found = running()
     found[surface.name] = {"pid": child.pid, "port": surface.port,

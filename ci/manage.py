@@ -266,7 +266,12 @@ def open_folder(row: dict) -> tuple[bool, str]:
         if sys.platform == "win32":
             os.startfile(row["path"])                      # noqa: S606
         else:
-            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", row["path"]])
+            if os.environ.get("WSL_DISTRO_NAME"):          # it has no file manager of its own
+                _, shown, _ = run(["wslpath", "-w", row["path"]], 10)
+                command = ["explorer.exe", shown.strip()]
+            else:
+                command = ["open" if sys.platform == "darwin" else "xdg-open", row["path"]]
+            subprocess.Popen(command)
     except OSError as error:
         return False, f"its folder could not be opened: {error.strerror}"
     return True, "folder opened"

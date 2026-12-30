@@ -411,6 +411,7 @@ def page(document: dict) -> str:
              f"{up} running" + (f", {unidentified} unidentified" if unidentified else ""))
     taken = datetime.fromisoformat(document["generated_at"].replace("Z", "+00:00"))
     stale, rows = document["stale"], document["repositories"]
+    distro = os.environ.get("WSL_DISTRO_NAME")      # its window stands beside Windows' own
     here, elsewhere = _repositories(rows)
     by_name = {r["name"]: r for r in rows if r["name"]}
     swept = (f'<p class="note">{stale} run-file{"s" if stale != 1 else ""} outlived '
@@ -436,7 +437,7 @@ def page(document: dict) -> str:
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
         LAYOUT, refresh=REFRESH, styles="/splash.css", script=("/splash.js", "/systems.js"),
-        window="QM",
+        window=f"QM ({distro})" if distro else "QM",
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
 
