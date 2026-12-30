@@ -196,16 +196,32 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
-Five panels say what the org has, read from committed files by
+**To do** is the first panel, and holds what needs a person: each thing, what to
+do about it, and the press or the command that does it. `ci/todo.py` decides
+what is there and in what order.
+
+| It lists | Its way out |
+|---|---|
+| A request in the harness that waits for an answer | the command that answers it |
+| A clone git cannot read, or one with work no other machine holds | its folder |
+| A clone that is out of date, with nothing in the way | **Update**, or **Update all** |
+| A clone nothing has been fetched to for a week | **Fetch every clone** |
+| A port an application needs, held by something unknown | the command that names the holder |
+| An entry the roster and the host disagree about | the file and the field to correct |
+
+A panel shows what a person can act on and what they came to look up. What is in
+order is a count to open, and how a thing is known is on this page and not on
+that one.
+
+Four panels say what the org has, read from committed files by
 `ci/systems.py`, which states nothing of its own:
 
 | Panel | It shows | It reads |
 |---|---|---|
 | Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
-| Inventory | Every repository on the host, to search and narrow, and what a person has to settle | `status/inventory.yaml` |
-| System | The one chosen: what runs here, what passes to and from it, what a person stated and what was measured | all of them |
-| Tools | What the work stands on, and which of it is open | `ci/credits-registry.yaml` |
-| Machines | This machine, unnamed, and what each role needs | `ci/orchestration.yaml` |
+| Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
+| System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |
+| Tools | What the work stands on that is not open source, then the rest | `ci/credits-registry.yaml` |
 
 - **A link is one somebody declared**: a pinned contract in
   `ci/interop-registry.yaml`, or an entry under `links:` in
@@ -216,8 +232,15 @@ Five panels say what the org has, read from committed files by
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
 
-**Repositories** holds every clone here, what needs a person first: uncommitted
-changes, commits no remote holds, a branch behind its remote copy. **Not on this
+**Machines** lists each machine that `uv run qm orchestrator --expect` has named,
+whether it is connected now, and the one command that opens it or connects it.
+Where there is none it gives the two steps that add one. What each role needs
+in full is `uv run qm orchestrator --requirements` and
+[machines that come and go](../../journeys/machines-that-come-and-go.md).
+
+**Repositories** holds every clone here, and folds away those in order: what is
+left has uncommitted changes, commits no remote holds, or a branch behind its
+remote copy. **Not on this
 machine** holds the rest, the roster's first. Between them they list every
 repository in `status/inventory.yaml`, every roster entry, and every clone
 beside this one that neither names. A row that offers nothing says why.
@@ -226,7 +249,7 @@ beside this one that neither names. A row that offers nothing says why.
 |---|---|---|
 | Clone | Clones the repository beside this one, with `gh` | where it is on the host and not here |
 | Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
-| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own |
+| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own; **Update all** does each of those |
 | Open folder | Shows it in the file manager | on any clone |
 | Start | Starts its application, as `qm dashboard --start` does | where nothing holds its port |
 | Stop | Stops its application | only where `qm dashboard --start` or this page started it |

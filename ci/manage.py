@@ -294,6 +294,11 @@ ACTS = {"clone": clone, "fetch": fetch, "update": update, "open": open_folder,
         "start": start, "stop": stop}
 
 
+# What one press may do to every clone it is offered on. An update is forward
+# only, on a clean tree, and is asked again of each.
+EVERY = {"fetch": "fetching every clone", "update": "updating every clone that is behind"}
+
+
 class Estate:
     """Every repository as last read, and what has been pressed since."""
 
@@ -344,11 +349,11 @@ class Estate:
     def press(self, repository: str, act: str) -> tuple[int, str]:
         """An HTTP status and a sentence. Only a repository in the list, and
         only what its row offers; the request supplies no path and no command."""
-        if act == "fetch" and repository == "*":
+        if act in EVERY and repository == "*":
             for row in self.now():
-                if "fetch" in row["acts"]:
-                    self.press(row["id"], "fetch")
-            return 202, "fetching every clone"
+                if act in row["acts"]:
+                    self.press(row["id"], act)
+            return 202, EVERY[act]
         with self.lock:
             row = self.rows.get(repository)
             if row is None:

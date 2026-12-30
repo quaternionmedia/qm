@@ -117,12 +117,13 @@ def test_a_server_a_run_file_declares_is_listed_once_and_the_page_never_is():
 
 
 def test_only_the_identity_path_of_a_performing_port_is_asked():
-    """A read of a harness's queue can write to it. Mutation: fetch any other
-    path, or a surface's port, and this fails."""
+    """Reading one request of a harness's queue expires it, and reading the list
+    does not. Mutation: fetch any other path, or another surface's port."""
     asked = []
     splash.read(collected(row("qmcp", 3141), undeclared=[18400, 2718, 9999]),
                 lambda url: (asked.append(url), (0, None))[1])
-    assert asked == ["http://127.0.0.1:18400/family/identity"]
+    assert asked == ["http://127.0.0.1:18400/family/identity",
+                     "http://127.0.0.1:3141/v1/human/requests?status=pending"]
 
 
 def test_the_live_demo_names_the_surfaces_it_waits_for():
@@ -172,9 +173,58 @@ def test_every_repository_is_drawn_and_what_needs_a_person_comes_first():
 
 def test_only_what_is_offered_has_a_button():
     text = drawn(repository("qmcp", acts=["fetch", "stop"]))
-    assert text.count('data-act="stop"') == 2      # its row, and its application's
-    assert text.count('data-act="fetch" data-repository="qmcp"') == 1
+    assert text.count('data-act="stop"') == 3      # its row, its page, and its application's
+    assert text.count('data-act="fetch" data-repository="qmcp"') == 2
     assert 'data-act="update"' not in text and 'data-act="start"' not in text
+
+
+def test_a_command_is_shown_only_where_nothing_can_be_pressed():
+    """Mutation: write the command whatever the row offers."""
+    command = "uv run qm dashboard --start harness"
+    assert command in drawn(repository("qmcp"))
+    assert command not in drawn(repository("qmcp", acts=["start"]))
+
+
+def machine_panel(*others):
+    return splash._machines(list(others), "This one.")
+
+
+def test_another_machine_has_its_state_and_the_one_command_that_changes_it():
+    """Mutation: give a machine that is away the command of one that is here."""
+    text = machine_panel({"name": "a", "here": True}, {"name": "<b>", "here": False})
+    assert "--window a" in text and "--expect a" not in text
+    assert "--expect &lt;b&gt;" in text and "--window &lt;b" not in text and "<b>" not in text
+
+
+def test_with_no_other_machine_the_panel_is_how_to_add_one():
+    """Mutation: fold the two steps away whether or not a machine is listed."""
+    assert "<details" not in machine_panel() and "--listen" in machine_panel()
+    assert "<details" in machine_panel({"name": "a", "here": False})
+
+
+def test_a_machine_is_asked_only_where_its_port_is_held(tmp_path, monkeypatch):
+    """Mutation: say a machine is here because the file names it."""
+    import orchestrator
+    kept = tmp_path / "peers.json"
+    monkeypatch.setattr(orchestrator, "PEERS", kept)
+    assert splash.machines(lambda port: True) == []
+    kept.write_text('{"b": 2, "a": 1}', encoding="utf-8")
+    assert splash.machines(lambda port: "since" if port == 1 else None) == [
+        {"name": "a", "here": True}, {"name": "b", "here": False}]
+    kept.write_text("not json", encoding="utf-8")
+    assert splash.machines(lambda port: True) == []
+
+
+def test_who_waits_is_counted_from_the_list_and_only_of_a_harness_that_is_up():
+    """Reading one request expires it. Mutation: ask for a request by its name."""
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return 200, {"requests": [{}, {}]}
+    assert splash.waiting([{"name": "harness", "state": "down", "port": 1}], fetch) == 0 and not asked
+    assert splash.waiting([{"name": "harness", "state": splash.UP, "port": 1}], fetch) == 2
+    assert asked == ["http://127.0.0.1:1/v1/human/requests?status=pending"]
 
 
 def test_how_a_press_ended_is_on_its_row_and_escaped():

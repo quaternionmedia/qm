@@ -12,6 +12,9 @@ is listed with its state and the acts `ci/manage.py` offers on it. The page
 reads itself again while it is open. Its window is the standard one,
 `ci/dock.py`.
 
+**What it asks of a person.** `ci/todo.py` puts what needs somebody first, each
+with the press or the command that settles it.
+
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
 
@@ -20,7 +23,9 @@ reserved ports `ci/instances.py` collects; the performing family's ports, from
 `ci/family-demo.yaml`, as declared and with the dev loop's `--port-offset 100`;
 and Loopback's, hearth's own demo. It requests the health path a run-file
 declares and, of a listener on a performing port, `GET /family/identity`, which
-is how `family/1` has an application say what it is. It requests nothing else.
+is how `family/1` has an application say what it is. Of a harness that is up it
+reads the list of requests that wait for a person, and never one of them. Of a
+machine that dials in it reads the health path. It requests nothing else.
 
 **What it does only when pressed.** Clone, fetch, move a branch forward, open a
 folder, start or stop an application: `ci/manage.py` says exactly which, and
@@ -41,6 +46,7 @@ import argparse
 import html
 import json
 import os
+import platform
 import sys
 import threading
 import time
@@ -56,6 +62,7 @@ import documents  # noqa: E402
 import instances  # noqa: E402
 import manage  # noqa: E402
 import systems  # noqa: E402
+import todo  # noqa: E402
 
 HOST = instances.HOST
 SURFACE = dashboard.BY_NAME["splash"]
@@ -198,6 +205,30 @@ def performing_entries(answering: set[int], fetch) -> list[dict]:
     return [e for n, e in demos.items() if e["state"] != DOWN or "+" not in n]
 
 
+def machines(ask=None) -> list[dict]:
+    """Every other machine expected here, and whether it is connected now.
+    `ci/orchestrator.py` keeps the file and knows what an answer is."""
+    import orchestrator
+    try:
+        known = orchestrator.expected(orchestrator.PEERS)
+    except orchestrator.NotReady:
+        return []
+    ask = ask or (lambda port: instances.listening(port)
+                  and orchestrator.here(port, orchestrator.HARNESS.port))
+    return [{"name": name, "here": bool(ask(port))} for name, port in sorted(known.items())]
+
+
+def waiting(surfaces: list[dict], fetch) -> int:
+    """How many requests in the harness wait for a person. The list is read and
+    never one of them, because reading one expires it."""
+    for entry in surfaces:
+        if entry["name"] == "harness" and entry["state"] == UP:
+            _, said = fetch(f"http://{HOST}:{entry['port']}/v1/human/requests?status=pending")
+            asked = said.get("requests") if isinstance(said, dict) else None
+            return len(asked) if isinstance(asked, list) else 0
+    return 0
+
+
 def read(collected: dict | None = None, fetch=instances.fetch,
          own_port: int = SURFACE.port) -> dict:
     """What is on this machine now, as the page and `--json` both give it."""
@@ -234,6 +265,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
         "schema": 1, "generated_at": collected["generated_at"],
         "scope": "this machine, at generated_at; never committed",
         "up": counted.count(UP), "unidentified": counted.count(HELD),
+        "waiting": waiting(surfaces, fetch), "machines": machines(),
         "surfaces": surfaces, "shows": shows, "others": others, "commands": commands,
         "stale": sum(1 for r in collected["instances"] if r["state"] == "stale"),
     }
@@ -243,9 +275,9 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("map", "inventory", "tools", "machines", size="58%"),
+LAYOUT = dock.row(dock.stack("todo", "map", "inventory", "tools", size="58%"),
                   dock.column(dock.stack("repositories", "system", "elsewhere", size="56%"),
-                              dock.stack("applications", "shows", "others", "terminal")))
+                              dock.stack("applications", "shows", "machines", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
 LONGEST = 4096      # bytes of a press; a repository and an act are far fewer
 
@@ -262,19 +294,20 @@ def _run(command: str | None, where: str | None) -> str:
             f'<span class="where">in {html.escape(where or "qm")}</span></p>')
 
 
-def _button(repository: str, act: str, label: str = "") -> str:
+def _button(repository: str, act: str, label: str = "", place: str = "") -> str:
     """One press. Its name says what it acts on, for a reader that hears the
-    buttons without the row around them."""
+    buttons without the row around them, and `place` which panel it is on, so
+    a reading gives the focus back to the same one."""
     e = html.escape
     label = label or LABELS[act]
     about = "" if repository == "*" else f' aria-label="{e(label)}: {e(repository)}"'
     return (f'<button type="button" data-act="{e(act)}" data-repository="{e(repository)}"'
-            f' data-hold="{e(act)} {e(repository)}"{about}>{e(label)}</button>')
+            f' data-hold="{e(place)} {e(act)} {e(repository)}"{about}>{e(label)}</button>')
 
 
-def _controls(row: dict, only: tuple[str, ...] = tuple(LABELS)) -> str:
+def _controls(row: dict, only: tuple[str, ...] = tuple(LABELS), place: str = "") -> str:
     """What may be pressed on a repository, and how the last press ended."""
-    job, buttons = row["job"], [_button(row["id"], a) for a in row["acts"] if a in only]
+    job, buttons = row["job"], [_button(row["id"], a, place=place) for a in row["acts"] if a in only]
     said = ""
     if job and job["act"] in only:
         if job["state"] == "running":
@@ -294,10 +327,64 @@ def concerns(row: dict) -> list[str]:
     cost them something."""
     if row["state"] == manage.UNREADABLE:
         return ["unreadable"]
-    return [words for n, words in (
-        (row["dirty"], f'{row["dirty"]} uncommitted'),
-        (row["only_here"], _many(row["only_here"] or 0, "commit", "commits") + " only here"),
-        (row["behind"], f'{row["behind"]} behind')) if n]
+    return [*todo.unsaved(row), *([f'{row["behind"]} behind'] if row["behind"] else [])]
+
+
+SHOWN = 6       # of a step's repositories, before the rest are folded away
+
+
+def _fold(key: str, summary: str, body: str) -> str:
+    """Closed until it is opened, and a reading leaves it as it was."""
+    return f'<details data-fold="{html.escape(key)}"><summary>{summary}</summary>{body}</details>'
+
+
+def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
+    """Each step: what, how, and the press or the command that does it."""
+    e, out = html.escape, []
+    for step in steps:
+        items = []
+        for one in step["items"]:
+            row, name = rows.get(one["id"]), e(one["id"])
+            if one["id"] in known:
+                name = f'<a href="#system-{e(systems._slug(one["id"]))}">{name}</a>'
+            items.append(f'<li><span class="name">{name}</span><span class="note">{e(one["said"])}</span>'
+                         + (_controls(row, (step["act"],), "todo") if row and step["act"] else "") + "</li>")
+        body = f'<ul class="brief">{"".join(items[:SHOWN])}</ul>' if items else ""
+        if items[SHOWN:]:
+            body += _fold(step["how"], f"{len(items) - SHOWN} more",
+                          f'<ul class="brief">{"".join(items[SHOWN:])}</ul>')
+        every = (f'<div class="acts">{_button("*", step["act"], step["every"], "todo")}</div>'
+                 if step["every"] else "")
+        out.append(f'<li><h3>{e(step["title"])}</h3><p>{systems.code(step["how"])}</p>'
+                   + every + _run(step["command"], step["where"]) + body + "</li>")
+    return (f'<ol class="steps">{"".join(out)}</ol>' if out else
+            "<h3>Nothing needs you</h3><p>Everything here is saved, up to date and settled.</p>")
+
+
+CONNECT = (
+    ("Give this machine an address others can dial. It prints what to run, and runs none of it.",
+     "uv run qm orchestrator --listen ADDRESS/PREFIX"),
+    ("Name the other machine. It prints the one command to run there.",
+     "uv run qm orchestrator --expect NAME"))
+
+
+def _machines(others: list[dict], here: str) -> str:
+    """This machine in a line, the others and what each needs, and how to add one."""
+    rows = []
+    for one in others:
+        name = html.escape(one["name"])
+        state, words, how, command = (
+            ("up", "connected", "See its work in a window here:", "--window") if one["here"] else
+            ("held", "not connected", "This prints the command that connects it, to run there:", "--expect"))
+        rows.append(f'<li><div class="line"><span class="name">{name}</span><span class="lead"></span>'
+                    f'<span class="state {state}">{words}</span></div><p>{how}</p>'
+                    + _run(f"uv run qm orchestrator {command} {one['name']}", "qm") + "</li>")
+    add = '<ol class="how">' + "".join(
+        f"<li><p>{e}</p>{_run(command, 'qm')}</li>" for e, command in CONNECT) + "</ol>"
+    title = "Connect another" if others else "Connect another machine"
+    why = "<p>It can then take work from this one, and this page says when it is there.</p>"
+    return (f'<p>{here}</p>' + (f'<ul class="toc">{"".join(rows)}</ul>' + _fold("connect", title, why + add)
+                                if others else f"<h3>{title}</h3>{why}{add}"))
 
 
 def _repository(row: dict) -> str:
@@ -310,10 +397,6 @@ def _repository(row: dict) -> str:
     chip = (f'<span class="state{" held" if found else " up" if here else ""}">'
             f'{e(", ".join(found) or ("in order" if here else "archived" if row["archived"] else "not cloned"))}'
             f'</span>')
-    about = [x for x in (", ".join(row["family"]) or ("in no family" if row["rostered"] else
-                                                      "not on the roster" if row["on_host"] else ""),
-                         "" if row["on_host"] or not here else
-                         "not a repository of this organisation's under this name") if x]
     line = f'<p>{e(row["what"])}</p>' if row["what"] else ""
     if here and row["state"] == manage.CLONED:
         read = ""
@@ -324,9 +407,19 @@ def _repository(row: dict) -> str:
     why = row.get("why") or row["why_none"]
     links = (f'<a href="{e(row["url"])}/pulls">Pull requests</a>' if row["url"] and here else "")
     return (f'<li><div class="line"><span class="name">{name}</span><span class="lead"></span>'
-            f'{chip}</div>{line}<p class="note">{e("; ".join(about))}'
-            f'{" " if links else ""}{links}</p>'
-            + (f'<p class="note">{e(why)}</p>' if why else "") + _controls(row) + "</li>")
+            f'{chip}</div>{line}'
+            + (f'<p class="note">{links}</p>' if links else "")
+            + (f'<p class="note">{e(why)}</p>' if why else "") + _controls(row, place="row") + "</li>")
+
+
+def _clone(row: dict) -> str:
+    """The same of one system, on its own page."""
+    if row["state"] == manage.ABSENT and not row["acts"]:
+        return ""
+    here = row["state"] != manage.ABSENT
+    said = (", ".join(concerns(row)) or "in order") if here else "not cloned"
+    on = f', on <span class="branch">{html.escape(row["branch"])}</span>' if row.get("branch") else ""
+    return f"<h4>On this machine</h4><p>{html.escape(said)}{on}</p>" + _controls(row, place="system")
 
 
 def _repositories(rows: list[dict]) -> tuple[str, str]:
@@ -336,16 +429,17 @@ def _repositories(rows: list[dict]) -> tuple[str, str]:
     away = sorted((r for r in rows if r["state"] == manage.ABSENT),
                   key=lambda r: (not r["rostered"], r["archived"], r["id"].lower()))
 
-    def group(title: str, some: list[dict]) -> str:
-        return (f"<h3>{title}</h3>" + _list([_repository(r) for r in some])) if some else ""
+    def some(rows: list[dict]) -> str:
+        return _list([_repository(r) for r in rows]) if rows else ""
     by_name = lambda some: sorted(some, key=lambda r: r["id"].lower())    # noqa: E731
-    top = (f'<div class="acts top">{_button("*", "fetch", "Fetch every clone")}</div>'
-           '<p class="note">Behind and only here are as of each clone\'s last fetch.</p>'
-           if here else "")
-    return (top + group("To look at", by_name(look)) + group("In order", by_name(fine))
+    top = f'<div class="acts top">{_button("*", "fetch", "Fetch every clone", "row")}</div>' if here else ""
+    listed, rest = [r for r in away if r["rostered"]], [r for r in away if not r["rostered"]]
+    return (top + some(by_name(look))
+            + (_fold("in order", f"{len(fine)} in order", some(by_name(fine))) if fine and look
+               else some(by_name(fine)))
             or '<p class="note">No repository is cloned beside this one.</p>',
-            group("On the roster", [r for r in away if r["rostered"]])
-            + group("Not on the roster", [r for r in away if not r["rostered"]])
+            some(listed) + (_fold("not on the roster", f"{len(rest)} not on the roster", some(rest))
+                            if rest else "")
             or '<p class="note">Every repository listed is on this machine.</p>')
 
 
@@ -359,7 +453,7 @@ def _entry(entry: dict, row: dict | None = None) -> str:
                             and state in (UP, HELD) else "")
     links = "".join(f'<li><a href="{e(link["url"])}">{e(link["what"])}</a></li>'
                     for link in entry.get("links") or [])
-    what = e(entry["what"])
+    what = e(entry["what"][:1].upper() + entry["what"][1:])
     if entry.get("session"):
         what += f' (started by {e(entry["session"])})'
     look = entry.get("look") if state in (UP, TERMINAL) else ""
@@ -369,8 +463,8 @@ def _entry(entry: dict, row: dict | None = None) -> str:
             + (f'<p class="note">{e(look)}</p>' if look else "")
             + (f'<p class="note">{e(entry["note"])}</p>' if entry.get("note") else "")
             + (f'<ul class="links">{links}</ul>' if links else "")
-            + _run(entry.get("start"), entry.get("where"))
-            + (_controls(row, ("start", "stop")) if row else "") + "</li>")
+            + ("" if row and "start" in row["acts"] else _run(entry.get("start"), entry.get("where")))
+            + (_controls(row, ("start", "stop"), "application") if row else "") + "</li>")
 
 
 def _command(entry: dict) -> str:
@@ -413,23 +507,29 @@ def page(document: dict) -> str:
     distro = os.environ.get("WSL_DISTRO_NAME")      # its window stands beside Windows' own
     here, elsewhere = _repositories(rows)
     by_name = {r["name"]: r for r in rows if r["name"]}
-    swept = (f'<p class="note">{stale} run-file{"s" if stale != 1 else ""} outlived '
-             f'the server that wrote {"them" if stale != 1 else "it"}. '
-             f'<code>uv run qm instances prune</code> lists them.</p>' if stale else "")
+    joined = systems.read()
+    unknown = [e["port"] for e in document["others"] if e["state"] == HELD]
+    steps = todo.steps(rows, document["waiting"], unknown, joined["to_settle"])
+    clones = sum(1 for r in rows if r["state"] != manage.ABSENT)
+    machine = (f'This one runs {html.escape(platform.system())} {html.escape(platform.release())}, with '
+               f'{_many(clones, "clone", "clones")} and {_many(up, "application", "applications")} up.')
+    swept = (f'<p class="note">{_many(stale, "server has", "servers have")} ended without saying so. '
+             "<code>uv run qm instances prune --yes</code> clears the list.</p>" if stale else "")
     return dock.page(
         # The first argument names the arrangement a browser keeps.
-        "systems", "Dashboard",
-        f'<p>{_many(len(rows), "repository", "repositories")}</p><p>{tally}</p><p class="checked">as of <time datetime='
+        "dashboard", "Dashboard",
+        f'<p>{_many(len(steps), "thing", "things") + " to do" if steps else "Nothing to do"}</p><p>{tally}</p><p class="checked">as of <time datetime='
         f'"{html.escape(document["generated_at"])}">{taken.astimezone():%H:%M:%S}</time></p>',
-        [*systems.panels(systems.read(), running(document), systems.this_machine(
-            sum(1 for r in rows if r["state"] != manage.ABSENT), up,
-            dashboard.docker_answers())),
+        [dock.Panel("todo", "To do", _todo(steps, {r["id"]: r for r in rows},
+                                           {one["id"] for one in joined["systems"]})),
+         *systems.panels(joined, running(document), {r["id"]: _clone(r) for r in rows}),
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
          dock.Panel("applications", "Applications",
                     _list([_entry(e, by_name.get(e["repo"]))
                            for e in in_order(document["surfaces"])])),
          dock.Panel("shows", "Shows", _list([_entry(e) for e in in_order(document["shows"])])),
+         dock.Panel("machines", "Machines", _machines(document["machines"], machine)),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
              "No other server has declared itself on this machine.") + swept),

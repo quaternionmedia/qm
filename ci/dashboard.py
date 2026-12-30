@@ -287,10 +287,8 @@ def bring_up(surface: Surface, repo: Path) -> tuple[str, str]:
         return containers, surface.note
     local = " ".join(surface.without_docker)
     if surface.without_docker_file and not (repo / surface.without_docker_file).is_file():
-        return containers, (f"Docker does not answer here, and this checkout of "
-                            f"{surface.repo} has no `{local}`, which runs it "
-                            f"without. Start Docker, or run `{local}` in a "
-                            f"checkout whose branch has it")
+        return containers, (f"Start Docker first. This checkout of {surface.repo} has no "
+                            f"`{local}`, which runs it without")
     return local, (f"Docker does not answer here, so this runs it as processes "
                    f"on this machine. It needs {surface.without_docker_needs}. "
                    f"One session starts it and the others use it: ask before "

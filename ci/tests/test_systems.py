@@ -40,14 +40,11 @@ CONTRACTS = {"surfaces": [{"id": "wire", "publisher": {"repo": "hub"},
 @pytest.fixture
 def document():
     return systems.build(HOST, ENTRIES, {"show": "shows", "core": "**core**", "inner": "in it"},
-                         {"inner": "show"}, CONTRACTS, TOOLS,
-                         {"roles": {"host": "serves"}, "requirements": [
-                             {"id": "r", "roles": ["host"], "needs": "a `key`", "whose": "person",
-                              "checked_by": "nothing"}]})
+                         {"inner": "show"}, CONTRACTS, TOOLS)
 
 
 def drawn(document, runs=None):
-    return {p.id: p.body for p in systems.panels(document, runs or {}, [("System", "One <1>")])}
+    return {p.id: p.body for p in systems.panels(document, runs or {}, {"hub": "<p>its clone</p>"})}
 
 
 def test_the_join_lists_every_repository_once(document):
@@ -76,9 +73,9 @@ def test_links_come_from_both_registries(document):
 
 def test_what_the_files_disagree_about_is_left_for_a_person(document):
     """Mutation: test the host alone, and `gone` is said to be in no family."""
-    why = {s["id"]: s["why"] for s in document["to_settle"]}
+    why = {s["id"]: s["title"] for s in document["to_settle"]}
     assert set(why) == {"gone", "part", "private-01"}
-    assert "no repository by this name" in why["gone"] and "no family" in why["private-01"]
+    assert "not on the host" in why["gone"] and "no family" in why["private-01"]
 
 
 def test_an_inner_family_is_under_its_outer_one(document):
@@ -129,10 +126,22 @@ def test_every_family_has_a_colour_of_its_own():
 
 
 def test_what_a_file_says_is_escaped(document):
-    """Mutation: drop the escape from a description, or from a machine's fact."""
+    """Mutation: drop the escape from a description, ."""
     panels = drawn(document)
-    assert "The &lt;hub&gt;" in panels["system"] and "One &lt;1&gt;" in panels["machines"]
-    assert "<hub>" not in "".join(panels.values()) and "<1>" not in panels["machines"]
+    assert "The &lt;hub&gt;" in panels["system"]
+    assert "<hub>" not in "".join(panels.values())
+
+
+def test_a_systems_page_has_its_clone_and_leaves_out_what_nobody_said(document):
+    """Mutation: write a fact whose value is empty or `unstated`."""
+    body = drawn(document)["system"]
+    assert body.count("<p>its clone</p>") == 1
+    assert "unstated" not in body and "<dd></dd>" not in body and "No link is" not in body
+
+
+def test_what_a_file_puts_in_backticks_is_code_and_nothing_else():
+    """Mutation: set the code before the escape."""
+    assert systems.code("a `b<c`") == "a <code>b&lt;c</code>"
 
 
 def test_a_dot_is_drawn_only_for_what_is_up_and_is_said_in_words(document):

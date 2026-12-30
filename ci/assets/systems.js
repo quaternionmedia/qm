@@ -101,8 +101,15 @@ document.addEventListener('click', event => {
 })
 addEventListener('hashchange', choose)
 
+// What is folded away stays as a person left it.
+const unfolded = new Set()
+document.addEventListener('toggle', ({ target }) => {
+  if (target.dataset.fold) unfolded[target.open ? 'add' : 'delete'](target.dataset.fold)
+}, true)
+
 // A reading replaces what is in a panel; put the choice and the search back.
 main.addEventListener('dock:read', () => {
+  for (const fold of all('details[data-fold]')) fold.open = unfolded.has(fold.dataset.fold)
   for (const control of all('[data-filter]')) control.value = sought[control.dataset.filter] || ''
   find()
   mark()
