@@ -915,10 +915,9 @@ re-checked and is re-derived before anyone acts on it.
   license governance applies to models. The open-license record §1 says so of
   a model a machine pulls as of one that ships, and
   `docs/journeys/use-a-model-with-an-application.md` lists which may be used.
-  `looksatwords`' default becomes one that may on its
-  `fix/the-default-model-is-openly-licensed`, not pushed. `qmcp`'s catalogue
+  looksatwords#26 makes `looksatwords`' default one that may. `qmcp`'s `main`
   offers `llama3:70b` and `llama3:8b`, and its council flow's help names
-  `llama3.2`: not changed. Nothing checks a model's license by machine. Done
+  `llama3.2`; the branch that removes them is stacked on qmcp#172. Nothing checks a model's license by machine. Done
   is no repository on the roster naming a restricted model as a default, a
   choice or an instruction, and a check that fails when one does.
 - **Two lightweight tags**, `alfred@v0.2.0` and `datum@v0.0.1`, assert what
@@ -1090,22 +1089,19 @@ re-checked and is re-derived before anyone acts on it.
   `fix/ci-empty-regions-dir`; and on holophonor's
   `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
   pushed, is not established. (2026-12-13)
-- The standard window is on three branches no remote holds, each without a pull
-  request: `qm`'s `evolve/a-splash-page-for-the-demos`, with the record, the
-  reference and the dashboard that manages every repository; `codecartographer`'s `evolve/the-window-is-the-standard-one`, cut
-  from `evolve/joes-voice-window-is-a-panel`; and `alfred`'s
-  `feat/the-workspace-is-the-standard-window`, cut from
-  `fix/draft-numbers-per-title`. alfred's browser suite has run against
-  `./al host up`, its api, render worker and site as processes on one Windows
-  machine. What fails there is not the branch's: the text templates want
-  ImageMagick, which that machine lacks, and the shared cut fixtures do not
-  list the `dropped` count that `cutRanges` returns, on the base branch too.
-  The second is a repair to `fix/draft-numbers-per-title`, not made.
-  `qmcp`'s `fix/the-relations-survey-reads-every-source` is a fourth, on
-  another subject. Pushing each is a person's act. The record and the reference
-  land first: the other two windows name `qm`'s `ci/palette.py`, and
-  `docs/ref/windows.md` calls both *Written, not merged* until they are.
-  (2026-12-29)
+- The standard window lands in an order. The pull request from `qm`'s
+  `evolve/a-splash-page-for-the-demos` carries the record, the reference and
+  the dashboard that manages every repository, and lands first: the other two
+  windows name `qm`'s `ci/palette.py`, and `docs/ref/windows.md` calls both
+  *Written, not merged* until they are. codecartographer#201 is stacked on
+  codecartographer#200, and alfred#188 on alfred#187. qmcp#172 is on another
+  subject and waits on none of them. (2026-12-29)
+- alfred's browser suite, run on alfred#188 against `./al host up` on one
+  Windows machine, fails for two reasons that are not that branch's: the text
+  templates want ImageMagick, which that machine lacks, and the shared cut
+  fixtures do not list the `dropped` count that `cutRanges` returns, on the
+  base branch too. The second is a repair to `fix/draft-numbers-per-title`,
+  not made. (2026-12-29)
 - codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
   is on no remote, and its pull request, codecartographer#70, was closed
   unmerged. Whether it is kept is not established. (2026-12-29)
