@@ -41,11 +41,14 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'
 
 
 class Panel(NamedTuple):
-    """One panel. `body` is HTML, already escaped by whoever wrote it."""
+    """One panel. `body` is HTML, already escaped by whoever wrote it. A
+    `still` panel is left as it stands by a reading that says the same of it,
+    so what a person typed or opened in it lasts."""
 
     id: str
     title: str
     body: str
+    still: bool = False
 
 
 def _node(kind: str, children: tuple, size: str | None) -> dict:
@@ -99,12 +102,14 @@ def assets() -> dict[str, tuple[str, bytes]]:
 
 def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, *,
          refresh: int | None = None, lost: str = "", styles: str = "",
-         script: str = "") -> str:
+         script: str | tuple[str, ...] = "") -> str:
     """The whole page. `name` keys the arrangement a browser keeps; `status`
     and `lost` are HTML; `refresh` is seconds between readings; `styles` is the
     path of the caller's own stylesheet, for what is inside its panels, and
-    `script` of its own module, which asks for a new reading by sending `main`
-    a `dock:again` event. A control in a panel keeps the focus across a reading
+    `script` of its own module, or modules. One asks for a new reading by
+    sending `main` a `dock:again` event, brings a panel forward with a
+    `dock:show` event whose detail is the panel's id, and hears `dock:read`
+    after a reading. A control in a panel keeps the focus across a reading
     by a `data-hold` of its own."""
     declared, placed = [p.id for p in panels], ids_in(layout)
     if len(set(declared)) != len(declared) or len(set(placed)) != len(placed):
@@ -113,11 +118,13 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
         raise ValueError(f"the arrangement places {placed}, and the panels are {declared}")
     e = html.escape
     sections = "\n".join(
-        f'<section data-panel="{e(p.id)}" data-title="{e(p.title)}">'
+        f'<section data-panel="{e(p.id)}" data-title="{e(p.title)}"'
+        f'{" data-still" if p.still else ""}>'
         f'<h2>{e(p.title)}</h2>{p.body}</section>' for p in panels)
     sheets = "".join(f'<link rel="stylesheet" href="{e(path)}">' for path in (
         "/dock/tokens.css", "/dock/golden-layout.css", "/dock/dock.css", styles) if path)
-    own = f'<script type="module" src="{e(script)}"></script>' if script else ""
+    own = "".join(f'<script type="module" src="{e(path)}"></script>'
+                  for path in ((script,) if isinstance(script, str) else script) if path)
     every = f' data-refresh="{refresh}"' if refresh else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
