@@ -162,6 +162,7 @@ qm/
 | — | [A service reports itself in one shape](records/DRAFT-a-service-reports-itself-in-one-shape.md) | Proposed | 2026-12-07 |
 | — | [A person's window is one dock](records/DRAFT-a-persons-window-is-one-dock.md) | Proposed | 2026-12-28 |
 | — | [A standing service is kept by the operating system](records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md) | Proposed | 2026-12-30 |
+| — | [Three dimensions in a browser are drawn with three.js](records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md) | Proposed | 2026-12-29 |
 
 No record is ratified, because ratification requires a second active code owner. GitHub does not count a PR author's own approval, so an approval its own author can supply would not be a real gate. See [handbook/governance-rollout.md](handbook/governance-rollout.md) for what is enforced today and what waits.
 

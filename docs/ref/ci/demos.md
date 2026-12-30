@@ -213,12 +213,13 @@ A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.
 
-Four panels say what the org has, read from committed files by
-`ci/systems.py`, which states nothing of its own:
+These panels say what the org has. `ci/systems.py` reads them from committed
+files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 
 | Panel | It shows | It reads |
 |---|---|---|
 | Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
+| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the files the map reads, the clones here, and codecartographer |
 | Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
 | System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |
 | Tools | What the work stands on that is not open source, then the rest | `ci/credits-registry.yaml` |

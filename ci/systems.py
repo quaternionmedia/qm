@@ -134,6 +134,14 @@ def read() -> dict:
     return _KEPT["document"]
 
 
+def stated() -> dict:
+    """The join of what people wrote alone, for a reader that must not lean on
+    the inventory: that is a generated file, and only the host can renew it.
+    What a repository is on the host is therefore unknown here."""
+    return build({}, documents.load(ROSTER)["repositories"], families.declared(RECORD),
+                 families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS))
+
+
 # --- the map: one band to a family, a chip to a repository, a curve to a link
 
 WIDE, LABEL, PAD = 1040, 170, 10
