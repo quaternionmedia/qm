@@ -466,9 +466,8 @@ def read(name: str, fetch=instances.fetch) -> dict | str:
                  title=rows[name]["title"], opens=opens, source={
                      "from": "the roster, the family record and two registries",
                      "read_at": inventory.now()},
-                 says="A family and a link are what a person stated. A missing link is a missing "
-                      "statement, and not evidence that nothing passes. A repository two families "
-                      "claim is outside both, with a link to each.")
+                 says="A dashed line is planned. A repository in two families stands outside both, "
+                      "with a line to each.")
 
 
 # --- the panel that draws one

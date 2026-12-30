@@ -146,82 +146,77 @@ class Surface:
 
 SURFACES: tuple[Surface, ...] = (
     Surface(
-        name="harness", repo="qmcp", role="the work, and the only source of it",
+        name="harness", repo="qmcp", role="the assistant's server, and the record of its work",
         port=3141, constant="pi",
         command=("qmcp", "serve", "--port", "3141"), detachable=True,
         declares_itself=True,
         dataview="/v1/topology",
         also={"/v1/topology/relations/codecartographer":
-              "what the archive says about one project",
-              "/docs": "every route this harness serves"},
-        note="both front ends read this. Start it first, or they have "
-             "nothing to draw"),
+              "what its record says about one project",
+              "/docs": "its API"},
+        note="start it first: codecartographer, dossier and looksatwords "
+             "read it"),
     Surface(
         name="web", repo="codecartographer",
-        role="front end on the web", port=2718, constant="e",
+        role="draws code and systems as maps", port=2718, constant="e",
         command=("codecarto", "serve", "--port", "2718"), detachable=True,
         health="/docs",
         dataview="/app",
-        also={"/topology/gjgf": "the same graph, as data",
-              "/topology/available": "whether the harness answered, without "
-                                     "drawing anything"},
-        look="the Estate tab shows what answered; + then Topology "
-             "draws the harness's flows",
+        also={"/topology/gjgf": "the graph as data",
+              "/topology/available": "whether it can reach the harness"},
+        look="the Estate tab shows what is up. For the harness's work, press + "
+             "and choose Topology",
         prepare="uv sync, then in web/: npm install && npm run build",
         note="draws the harness's topology as a graph"),
     Surface(
         name="terminal", repo="dossier",
-        role="front end in a terminal", port=1618, constant="phi",
+        role="the state of every project, in a terminal", port=1618, constant="phi",
         command=("dossier", "dashboard"), detachable=False,
         look="`Seams`, then `Harness`, says whether the harness answers",
         note="run this in the terminal you want to watch. `dossier serve "
              "--port 1618` is its API, which is a different thing"),
     Surface(
         name="prose", repo="looksatwords",
-        role="reads the archive's conversations", port=1414, constant="root two",
+        role="saved conversations, to search and read", port=1414, constant="root two",
         command=("looksatwords", "serve", "--port", "1414"), detachable=True,
         dataview="/",
-        also={"/api/harness/threads": "the harness's archive, as this window "
-                                      "lists it",
-              "/docs": "every route this reader serves"},
-        look="the Harness tab at the foot of the page lists the archive",
-        note="reads the harness's thread archive on loopback, so it has "
-             "nothing to list until the harness is up"),
+        also={"/api/harness/threads": "the harness's conversations as data",
+              "/docs": "its API"},
+        look="the Harness tab, at the foot, lists the harness's conversations",
+        note="the harness has to be up for its conversations to be listed"),
     Surface(
         name="parts", repo="apothecary",
-        role="parts and the bench that makes them", port=6283, constant="tau",
+        role="designs parts, and runs the machines that make them", port=6283, constant="tau",
         command=("apothecary", "serve", "--demo", "--port", "6283"),
         detachable=True,
         dataview="/viewer",
-        also={"/docs": "its guides, and the walkthrough at /walkthrough",
-              "/openapi.json": "every route this server serves"},
-        note="the demo touches no real board; `apothecary serve` without "
-             "--demo drives the boards plugged into this machine"),
+        also={"/docs": "its guides",
+              "/openapi.json": "its API as data"},
+        note="started here it drives no real machine. `apothecary serve` "
+             "without --demo does"),
     Surface(
         name="editor", repo="alfred",
         role="a video editor in the browser", port=1732, constant="root three",
         command=("./al", "family", "up"), detachable=False, owner_starts=True,
         health="/healthz",
         dataview="/",
-        also={"/api": "every route its API serves"},
-        note="a container stack, with joe beside it: the session that owns "
-             "alfred starts it once and the others use it. Ask that session "
-             "before starting a second",
+        also={"/api": "its API"},
+        note="one stack serves everybody here, with joe beside it. Look for "
+             "one that is up before starting another",
         without_docker=("./al", "host", "up"),
         without_docker_needs="a MongoDB this machine can reach, and the "
                              "installs `docs/host-run.md` lists",
         without_docker_file="scripts/host.py"),
     Surface(
         name="speech", repo="joe",
-        role="the speech engine alfred hears with", port=1059,
+        role="turns speech into text, for alfred's captions", port=1059,
         constant="twelfth root of two",
         command=("uvicorn", "api:app", "--host", "127.0.0.1", "--port", "1059"),
         detachable=True,
         health="/api/health",
         dataview="/docs",
         also={"/api/health": "whether it is up"},
-        note="alfred's editor reaches it for captions, and `./al family up` "
-             "starts it beside the editor"),
+        note="`./al family up` starts it beside alfred's editor"),
     Surface(
         name="splash", repo="qm",
         role="one page with every repository and demo, its state and its controls",

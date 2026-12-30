@@ -109,13 +109,15 @@ def test_a_setup_is_drawn_with_what_it_offers_and_escaped():
     """Mutation: draw a member that is down as a link, or print unescaped."""
     one = {"id": "loopback", "name": "Play", "what": "One show.", "state": "up", "words": "up",
            "why": "", "acts": ["stop"], "report": None, "next": "Press GO.", "restart": True,
-           "links": [{"what": "GO", "url": "http://127.0.0.1:1/go"}], "printed": ["<b>"], "job": None,
+           "links": [{"what": "GO", "url": "http://127.0.0.1:1/go"}], "printed": ["<b>"],
+           "job": {"act": "restart", "of": "loopback/leo", "state": "done", "said": "leo is back"},
            "parts": [{"name": "hub", "up": True, "url": "http://127.0.0.1:1/", "last": "cue 2: done"},
                      {"name": "leo", "up": False, "url": None, "last": ""}]}
     text = splash._setup(one)
     assert 'data-act="stop" data-repository="setup/loopback"' in text
     assert 'data-act="restart" data-repository="setup/loopback/leo"' in text
     assert 'href="http://127.0.0.1:1/go"' in text and "cue 2: done" in text
+    assert 'data-said="setup/loopback/leo">leo is back' in text       # the button pressed finds it
     assert "not up yet" in text and "&lt;b&gt;" in text and "<b>" not in text
 
 

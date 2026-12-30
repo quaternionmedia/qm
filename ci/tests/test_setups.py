@@ -80,6 +80,16 @@ def test_it_is_up_once_every_page_answers_and_the_last_cue_is_told(tmp_path, mon
     assert whole["links"][0]["url"].endswith(":18700/programmer")
 
 
+def test_the_family_is_up_once_its_own_dashboard_is_ready(tmp_path, monkeypatch):
+    """Mutation: take its port's answer for that, and a restart is refused."""
+    running(monkeypatch, "family")
+    held = [port for _, page, _, answers in setups.plan_parts() for port in (page, answers)]
+    held.append(setups.stage_port())
+    for status, state in ((503, "starting"), (200, "up")):
+        some = made(tmp_path, held=held, fetch=lambda url, said=status: (said, {}))
+        assert rows(some)["family"]["state"] == state
+
+
 def test_one_started_elsewhere_is_shown_and_never_stopped(tmp_path):
     """Mutation: offer Stop for what this page did not start."""
     told = {"last": [{"cue": {"number": 1}, "member": "leo", "done": True, "ms": None}]}

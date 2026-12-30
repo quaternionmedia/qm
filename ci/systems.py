@@ -48,6 +48,7 @@ FAMILY = HERE / "ci" / "family-demo.yaml"
 RECORD = HERE / families.RECORD
 SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, FAMILY, RECORD)
 
+READ_FROM = [path.relative_to(HERE).as_posix() for path in SOURCES]
 SCHEMA = "systems/1"
 NO_FAMILY, OUTSIDE = "in no family", "made elsewhere"
 _KEPT: dict = {}
@@ -139,7 +140,7 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                 "url": listed.get(end, {}).get("url") or named.get(end)}
                for end in ends if end not in known]
     return {
-        "schema": SCHEMA, "read_from": [path.relative_to(HERE).as_posix() for path in SOURCES],
+        "schema": SCHEMA, "read_from": READ_FROM,
         "as_of": host.get("generated_at"), "org": org,
         "families": [{"name": name, "drives": drives.replace("**", "").strip(),
                       "within": parents.get(name), "colours": list(palette.FAMILY.get(name) or [])}

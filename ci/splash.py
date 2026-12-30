@@ -91,11 +91,10 @@ WORDS = {UP: "up", HELD: "unidentified", DOWN: "not running",
 
 # Demos that run where they are typed. `needs` names the surfaces each asks.
 COMMANDS = (
-    {"name": "Three acts", "what": "one topology, one thread and the whole estate, "
-     "each read by several repositories that must agree",
+    {"name": "Three acts", "what": "draws three things in every front end, and checks "
+     "that they agree",
      "command": "uv run qm demo --side-by-side", "needs": ()},
-    {"name": "The running front ends", "what": "the same agreement, asked of the servers "
-     "that are up",
+    {"name": "The running front ends", "what": "the same check, on the servers that are up",
      "command": "uv run qm demo --over-http --side-by-side", "needs": ("harness", "web")},
     {"name": "This corpus's site", "what": "every page of the documentation, built here",
      "command": "uv run --extra docs zensical serve", "needs": ()},
@@ -276,7 +275,7 @@ def _setup(one: dict) -> str:
     said = ""
     if job:
         said = (f'<p class="job" data-running>{DOING[job["act"]]}</p>' if job["state"] == "running" else
-                f'<p class="job {e(job["state"])}" data-name="{e(one["name"])}" data-said="{e(key)}">'
+                f'<p class="job {e(job["state"])}" data-name="{e(one["name"])}" data-said="{e(SETUP + job["of"])}">'
                 f'{e(job["said"])}</p>')
     buttons = "".join(_button(key, act, place="setup", name=one["name"]) for act in one["acts"])
     mood = {"up": UP, "passed": UP, "failed": HELD, "held": HELD}.get(one["state"], "")
@@ -301,9 +300,11 @@ def _families(some: list[dict], joined: dict) -> str:
         out.append(_fold("planned", f"Planned to join: {len(later)}", '<ul class="toc">' + "".join(
             f'<li>{systems.to_page(k["to"], names)}<p class="note">It still needs '
             f'{e("; ".join(k["needs"]))}.</p></li>' for k in later) + "</ul>"))
-    for family, _, members in systems.bands(joined):
+    for family, within, members in systems.bands(joined):
         if family not in (systems.NO_FAMILY, systems.OUTSIDE):
-            out.append((f"<h3>{e(family)}</h3>" if family != "performing" else "<h4>Its repositories</h4>")
+            title = "Its repositories" if family == "performing" else family
+            level = "h4" if within or family == "performing" else "h3"
+            out.append(f"<{level}>{e(title)}</{level}>"
                        + '<ul class="links">' + "".join(
                            f"<li>{systems.to_page(one, names)}</li>" for one in members) + "</ul>")
     return "".join(out)

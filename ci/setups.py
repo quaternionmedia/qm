@@ -212,6 +212,8 @@ class Setups:
             parts.append({"name": name, "up": up, "url": f"http://{HOST}:{port}{path}" if up else None,
                           "last": told.get(name.lower(), "")})
         ready = all(p["up"] for p in parts) and all(p in held for _, p, _ in one["links"])
+        if ready and one["stage"]:          # its own dashboard listens before it can be used
+            ready = self.fetch(f"http://{HOST}:{one['stage']}/healthz")[0] == 200
         state, words, report, acts, why = "down", "not running", None, [], ""
         if running and one["ends"]:
             state, words, acts = "starting", "checking", ["stop"]
@@ -245,7 +247,7 @@ class Setups:
         if report:
             acts.append("report")
         job = self.jobs.get(one["id"])
-        if job and job["state"] == "done" and (job["act"] == "start") == (state != "starting"):
+        if job and job["state"] == "done" and job["act"] == "start" and state != "starting":
             job = None                      # the row says it: up, or stopped
         if job and job["state"] == "running":
             acts = []
@@ -257,7 +259,7 @@ class Setups:
                 "parts": parts if state in ("up", "starting") and not one["ends"] else [],
                 "restart": bool(one["stage"]) and state == "up" and not (job and job["state"] == "running"),
                 "printed": printed(record) if record and state != "up" and not by_hand else [],
-                "job": {k: job[k] for k in ("act", "state", "said")} if job else None}
+                "job": {k: job[k] for k in ("act", "of", "state", "said")} if job else None}
 
     def press(self, name: str, act: str) -> tuple[int, str]:
         """An HTTP status and a sentence. `name` is a setup, or a setup and one
@@ -272,7 +274,7 @@ class Setups:
             if not (act == "restart" and member and row["restart"]
                     or not member and act in row["acts"]):
                 return 409, "that is not offered for it as it stands"
-            self.jobs[setup] = {"act": act, "state": "running", "said": ""}
+            self.jobs[setup] = {"act": act, "of": name, "state": "running", "said": ""}
         self.workers.submit(self._carry_out, setup, member, act, row)
         return 202, "started"
 
@@ -287,7 +289,8 @@ class Setups:
         except Exception as error:                         # noqa: BLE001
             ok, said = False, f"it failed: {error}"
         with self.lock:
-            self.jobs[setup] = {"act": act, "state": "done" if ok else "failed", "said": said}
+            self.jobs[setup] = {"act": act, "of": f"{setup}/{member}".rstrip("/"),
+                                "state": "done" if ok else "failed", "said": said}
 
     def _keep(self, setup: str, **said) -> None:
         with self.lock:
