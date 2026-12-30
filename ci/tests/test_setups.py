@@ -91,13 +91,29 @@ def test_it_is_up_once_every_page_answers_and_the_last_cue_is_told(tmp_path, mon
 
 
 def test_the_family_is_up_once_its_own_dashboard_is_ready(tmp_path, monkeypatch):
-    """Mutation: take its port's answer for that, and a restart is refused."""
+    """Mutation: take its port's answer for that, and its link opens nothing."""
     running(monkeypatch, "family")
+    monkeypatch.setattr(setups, "printed", lambda record, lines=0: [setups.HELD_UP])
     held = [port for _, page, _, answers in setups.plan_parts(setups.manage.HERE) for port in (page, answers)]
     held.append(setups.stage_port(setups.manage.HERE))
     for status, state in ((503, "starting"), (200, "up")):
         some = made(tmp_path, held=held, fetch=lambda url, said=status: (said, {}))
         assert rows(some)["family"]["state"] == state
+
+
+def test_the_family_is_a_persons_once_it_has_played_the_show(tmp_path, monkeypatch):
+    """Mutation: say up while it is still playing, and a restart is refused."""
+    log = tmp_path / "log"
+    held = [port for _, page, _, answers in setups.plan_parts(setups.manage.HERE) for port in (page, answers)]
+    held.append(setups.stage_port(setups.manage.HERE))
+    some = made(tmp_path, held=held, fetch=lambda url: (200, {}))
+    monkeypatch.setattr(setups, "alive", bool)
+    monkeypatch.setattr(setups, "_load", lambda: {"family": {"pid": 1, "log": str(log)}})
+    for said, words, restart in (("running the show headless", "playing the show once", False),
+                                 ("holding every member up; open it", "up", True)):
+        log.write_text(said, encoding="utf-8")
+        row = rows(some)["family"]
+        assert (row["words"], row["restart"]) == (words, restart)
 
 
 def test_one_started_elsewhere_is_shown_and_never_stopped(tmp_path):

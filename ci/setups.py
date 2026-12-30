@@ -44,6 +44,7 @@ MEMBERS = ("ShowRunner", "ShowStopper", "carlos", "joe", "leo")
 PLAN = Path("ci") / "family-demo.yaml"
 OFFSET = 100        # beside an integration family: docs/usage/develop-a-family-member.md
 COLOUR = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+HELD_UP = "holding every member up"     # what `qm family-demo` prints once it is a person's
 LINES = 12          # of what a setup prints, on the page
 
 # hearth's demo/loopback.py: the hub on 18700 and each member ten above the
@@ -224,12 +225,16 @@ class Setups:
         ready = all(p["up"] for p in parts) and all(p in held for _, p, _ in one["links"])
         if ready and one["stage"]:          # its own dashboard listens before it can be used
             ready = self.fetch(f"http://{HOST}:{one['stage']}/healthz")[0] == 200
+        # It plays the show through once by itself first, and restarts nobody until it has.
+        trying = (ready and bool(one["stage"]) and running
+                  and not any(line.startswith(HELD_UP) for line in printed(record, 400)))
+        ready = ready and not trying
         state, words, report, acts, why = "down", "not running", None, [], ""
         if running and one["ends"]:
             state, words, acts = "starting", "checking", ["stop"]
         elif running or by_hand:
             state = "up" if ready else "starting"
-            words = "up" if ready else f'{sum(p["up"] for p in parts)} of {len(parts)} up'
+            words = "up" if ready else "playing the show once" if trying else f'{sum(p["up"] for p in parts)} of {len(parts)} up'
             acts = ["stop"] if running else []
             why = "" if running else "It was started somewhere else, so it is stopped there."
             if by_hand and (one["ends"] or not told and not ready):
