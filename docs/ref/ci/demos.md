@@ -285,7 +285,7 @@ browser's installer puts it.
 | To | Press |
 |---|---|
 | Close it | Alt+F4, or Cmd+Q on macOS |
-| Come back from a link | Alt+Left |
+| Come back from a link | [Right-click](service.md#the-window) in Chromium, Alt+Left in the others |
 | Leave full screen and keep the window | F11, in ungoogled-chromium |
 
 - **It installs nothing.** Where none is found it names the three and where each

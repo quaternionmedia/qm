@@ -40,7 +40,7 @@ class Keeper(keepers.Keeper):
         self.asked, self.shortcut, self.other = [], shortcut, foreign
 
     def writes(self):
-        return ["a shortcut"]
+        return "a registration"
 
     def foreign(self):
         return self.other
@@ -127,7 +127,7 @@ def test_a_dry_run_writes_nothing(desk, capsys):
     assert service.install(desk.args, desk.home, desk.keeper) == 0
     said = capsys.readouterr().out
     assert not desk.home.exists() and not desk.keeper.asked and not desk.placed
-    assert str(desk.home) in said and "a shortcut" in said and service.PREFERRED in said
+    assert str(desk.home) in said and "a registration" in said and str(desk.keeper.shortcut) in said and service.PREFERRED in said
 
 
 def test_an_install_is_recorded_before_anything_is_registered(desk, monkeypatch):
@@ -452,6 +452,7 @@ def test_a_machine_with_no_browser_keeps_the_page_and_no_shortcut(desk, monkeypa
     desk.args.no_window = True
     assert service.install(desk.args, desk.home, desk.keeper) == 0
     assert desk.keeper.asked == ["register", "start"]
+    assert str(desk.keeper.shortcut) not in capsys.readouterr().out
     monkeypatch.setattr(service, "declared", lambda app, port: {"pid": 1, "session": "service"})
     assert service.status(None, desk.home, desk.keeper) == 0
     assert service.NO_WINDOW in capsys.readouterr().out

@@ -121,6 +121,7 @@ class Keeper:
     ends_the_page = True
     """Whether `stop` ends the page itself, or only what brings it back."""
     since = "from sign-in"
+    menu_is = "in the applications menu"
     home: Path
     shortcut: Path
 
@@ -142,7 +143,12 @@ class Keeper:
         """Whether the window that process has open is now in front."""
         return False
 
-    def writes(self) -> list[str]:
+    def path(self, path: Path) -> str:
+        """A path as the person's own programs write it."""
+        return str(path)
+
+    def writes(self) -> str:
+        """What keeps the page up, as `install` lists it beside the shortcut."""
         raise NotImplementedError
 
     def foreign(self) -> str | None:
@@ -202,6 +208,7 @@ def task_xml(command: list[str], user: str) -> str:
 
 class Windows(Keeper):
     keeper, kind = "Task Scheduler", "windows"
+    menu_is = "in the Start menu"
 
     def __init__(self, home: Path, menu: Path | None = None) -> None:
         self.home, self.name = home, NAME
@@ -215,13 +222,8 @@ class Windows(Keeper):
         """One of Windows' own commands."""
         return run(command, **env)
 
-    def path(self, path: Path) -> str:
-        """A path as Windows writes it."""
-        return str(path)
-
-    def writes(self) -> list[str]:
-        return [f"a task called {self.name} in Task Scheduler, for this account only",
-                f"{self.path(self.shortcut)}, in the Start menu"]
+    def writes(self) -> str:
+        return f"a task called {self.name} in Task Scheduler, for this account only"
 
     def _link(self, script: str, **env: str) -> str:
         # What the shortcut holds is handed over in the environment, so no
@@ -440,14 +442,15 @@ class Posix(Keeper):
 
 class Mac(Posix):
     keeper = kind = "launchd"
+    menu_is = "an application"
 
     def __init__(self, home: Path, base: Path | None = None) -> None:
         self.home, base = home, base or Path.home()
         self.unit = base / "Library" / "LaunchAgents" / f"{LABEL}.plist"
         self.shortcut = base / "Applications" / f"{NAME}.app"
 
-    def writes(self) -> list[str]:
-        return [f"{self.unit}, which launchd reads", f"{self.shortcut}, an application"]
+    def writes(self) -> str:
+        return f"{self.unit}, which launchd reads"
 
     def foreign(self) -> str | None:
         inner = self.shortcut / "Contents" / "MacOS" / NAME
@@ -512,9 +515,6 @@ class Linux(Posix):
         self.home, self.base = home, base or Path.home()
         self.shortcut = self.base / ".local" / "share" / "applications" / "qm.desktop"
 
-    def writes(self) -> list[str]:
-        return [f"{self.shortcut}, in the applications menu"]
-
     def _others(self, *paths: Path) -> str | None:
         for path in paths:
             if path.is_file() and str(self.home) not in path.read_text(encoding="utf-8", errors="replace"):
@@ -564,8 +564,8 @@ class Systemd(Linux):
         lingers = Path("/var/lib/systemd/linger", getpass.getuser()).exists()
         return "from when the machine starts" if lingers else "from sign-in"
 
-    def writes(self) -> list[str]:
-        return [f"{self.unit}, which systemd reads", *super().writes()]
+    def writes(self) -> str:
+        return f"{self.unit}, which systemd reads"
 
     def foreign(self) -> str | None:
         return self._others(self.unit, self.shortcut)
@@ -610,8 +610,8 @@ class Cron(Linux):
     def command(self) -> list[str]:
         return ["flock", "-n", str(self.home / "lock"), *argv(self.home, "run", "linux")]
 
-    def writes(self) -> list[str]:
-        return ["a line in this account's crontab", *super().writes()]
+    def writes(self) -> str:
+        return "a line in this account's crontab"
 
     def _table(self) -> list[str]:
         """The crontab. One that could not be read is never taken for an empty one."""
@@ -626,6 +626,9 @@ class Cron(Linux):
         """Every other line stays as it was."""
         table = [row for row in self._table() if not row.endswith(self.MARK)]
         table += [line] if line else []
+        if not table:
+            answers(["crontab", "-r"])
+            return
         written = self.home / "crontab"
         written.write_text("".join(f"{row}\n" for row in table), encoding="utf-8", newline="\n")
         run(["crontab", str(written)])

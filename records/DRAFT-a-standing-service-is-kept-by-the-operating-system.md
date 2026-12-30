@@ -28,9 +28,12 @@ sign-in, brings it back when it ends, and shows a person what it holds.
 by one command that says what it writes and can take all of it away.**
 
 1. **The keeper is the operating system's own**: Task Scheduler on Windows,
-   launchd on macOS, a systemd user unit on Linux. It is registered for one
-   person, runs with that person's ordinary rights, starts at sign-in, and
-   brings back an instance that ended.
+   launchd on macOS, a systemd user unit on Linux, and cron on a Linux that has
+   none. A distribution in WSL is kept by the Windows that holds it. It is
+   registered for one person, runs with that person's ordinary rights, starts at
+   sign-in or with the machine, and brings back an instance that ended. What
+   differs between systems is one module with one interface, so a further system
+   is an addition to it and a change to nothing else.
 2. **It runs from a copy at one commit**, with an environment of its own,
    outside every clone. Only an update a person asks for moves it, and an
    update that does not come up goes back to the commit before.
@@ -46,14 +49,17 @@ by one command that says what it writes and can take all of it away.**
    system's own menu, under a short exact name its search puts first, opening a
    window of its own in an openly licensed browser
    (`records/DRAFT-open-license-exclusion-and-upstream-remediation.md` §1). A
-   key for that shortcut is the person's to choose, and nothing sets one.
+   key for that shortcut is the person's to choose, and nothing sets one. A
+   window with no toolbar carries its own way back from every page a link opens.
+   A machine with no browser is given the service and no shortcut.
 6. **Installing is a person's act on their own machine.** A dry run lists every
    file and registration first. What another program holds under the same name
    is left alone and said. Uninstalling removes everything installing wrote.
    Nothing of it is committed: it is a fact about one workstation
    (`records/DRAFT-what-is-not-the-organisation.md`).
 
-**The reference is `ci/service.py`**, which keeps the splash page. It is the
+**The reference is `ci/service.py`**, which keeps the splash page, and
+`ci/keepers.py`, which holds the systems. It is the
 one service that stands on a workstation today.
 
 **Enforcement.** `ci/tests/test_service.py` holds the reference to §1, §2, §5
@@ -82,13 +88,19 @@ checked by hand as `docs/ref/ci/service.md` says.
 5. **Run from the clone a person works in.** It needs no copy and is never out
    of date. It lost because every branch switched in that clone would change or
    end what is standing.
-6. **Keep every surface up.** Nothing would need a press. It lost because each
+6. **Ask every machine for systemd.** One keeper would do for all of Linux. It
+   lost because small systems leave it out, and a small machine is where a
+   standing page costs least and is wanted most.
+7. **Open each link in a window of its own.** QM would never be left. It lost
+   because windows pile up, and a page that opens inside one strands a person as
+   before.
+8. **Keep every surface up.** Nothing would need a press. It lost because each
    holds memory and a port all day for a person who may want none of them.
 
 ## Revision triggers
 
 - A second service needs to stand, and `ci/service.py` keeps one.
-- A standing service is needed on a machine nobody signs in to.
+- A standing page has to answer another machine without a tunnel.
 - The browser that opens the window goes unmaintained or changes its license.
 
 ## Amendments

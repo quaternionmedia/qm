@@ -2,7 +2,8 @@
 
 `uv run qm service` keeps the [splash page](demos.md) up on one machine and adds
 a shortcut called **QM** that opens it in a window of its own. The source is
-`ci/service.py`, and the decision is
+`ci/service.py`, with what differs between systems in `ci/keepers.py`, and the
+decision is
 `records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md`.
 
 ```sh
@@ -20,7 +21,7 @@ None of it needs an administrator.
 
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| Kept up by | the task **QM** in Task Scheduler | `~/Library/LaunchAgents/media.quaternion.qm.plist` | `~/.config/systemd/user/qm.service` |
+| Kept up by | the task **QM** in Task Scheduler | `~/Library/LaunchAgents/media.quaternion.qm.plist` | `~/.config/systemd/user/qm.service`, or a line in the crontab |
 | The shortcut | **QM** in the Start menu | `~/Applications/QM.app` | `~/.local/share/applications/qm.desktop` |
 | Everything else | `~/.qm/service` | `~/.qm/service` | `~/.qm/service` |
 
@@ -29,6 +30,8 @@ the log.
 
 - **It starts at sign-in and comes back when it ends**, within about a minute.
   `stop` is remembered, so a stopped service stays stopped at the next sign-in.
+- **The copy is small.** It holds that commit alone, and of the documentation
+  only the fonts.
 - **It runs from a copy at one commit**, `origin/main`'s unless `--ref` names
   another, so a branch switched in a clone never reaches it. `update` asks the
   host for what is new and moves the copy. One that does not come up goes back.
@@ -43,12 +46,62 @@ the log.
 - **A page started by hand has its port.** The service stands aside until it
   ends, and `status` says so.
 
+## On a small machine
+
+The page is one Python process and needs PyYAML alone. It does nothing while
+nobody has it open, and an open page that is not in front asks for nothing. A
+document is read again only once its file has changed.
+
+- **With no systemd of a person's own**, as on Alpine, cron keeps the page up. It
+  is chosen where `systemctl --user` does not answer, and `--keeper cron` asks
+  for it anywhere on Linux. It needs `crontab`, `flock` and `pgrep`, and cron
+  running.
+- **With nobody signing in**, cron starts the page with the machine. systemd does
+  too once `loginctl enable-linger` has been run for the account, and
+  `qm service status` says which holds.
+- **With no browser**, `install --no-window` keeps the page up and adds no
+  shortcut. The page answers its own machine only, so another reaches it through
+  a tunnel: `ssh -L 2236:127.0.0.1:2236 NAME`, and then
+  <http://127.0.0.1:2236> there.
+- **As the only thing on a screen**, `uv run qm app` fills it with the page.
+
+## In WSL
+
+Windows keeps the page up there, because it shuts down a distribution that
+nothing of its own holds, and signing in starts none. A task starts the
+distribution and holds it. The task and the shortcut are called
+**QM (**_distribution_**)**, so they stand beside the QM of Windows itself, and
+the window is a Windows browser's.
+
+- **Give it a port of its own** where Windows has a QM too:
+  `install --port 2237`. A port either side holds is refused.
+- **`--keeper systemd` or `--keeper cron`** keeps it inside the distribution
+  instead. The page is then there only while something else holds that up.
+- **Windows reaches it by `localhostForwarding`**, which is on unless
+  `.wslconfig` turns it off. `install` says so where it does not reach it.
+
 ## The window
 
 It opens in ungoogled-chromium where that is on the machine, in a plain window
 with no address bar; `--browser` chooses one of the others, which fill the
 screen. Opening QM while its window is open brings that window forward on
 Windows, and opens a second elsewhere.
+
+**To come back from a link**, right-click anywhere on the page it opened. A ring
+opens with **QM**, **Back**, **Forward** and **Reload** on it: click one, or hold
+the button, drag to it and let go. The Menu key opens the same ring for the
+arrows and Enter, a held finger does on a touch screen, and Escape closes it.
+Every page but QM's own has a **← QM** button at the bottom left as well, and
+where nothing answers, a page of QM's says so and leads back.
+
+- Shift with a right-click opens the browser's own menu. So does a right-click
+  where a person types, or on text they selected.
+- On macOS and Linux the ring opens as the button goes down, so there it is
+  clicked, not dragged to.
+- Firefox and LibreWolf load no unsigned extension, so there it is Alt+Left.
+
+The ring is [rad](../../projects/rad.md), whose core `ci/assets/window/rad.js` holds
+uncut. It is an extension of this one profile: it reads no page and calls no one.
 
 The browser has a profile of its own, shared with nothing
 ([The way in](demos.md#the-way-in)). A browser unpacked by hand does not update
@@ -97,7 +150,7 @@ nothing with. To take the key away, press Backspace in the same box.
 ## Checking one that is installed
 
 No test registers anything with an operating system. A person or a session that
-changes `ci/service.py` checks these on the machine it changes:
+changes `ci/service.py` or `ci/keepers.py` checks these on the machine it changes:
 
 1. `install --dry-run` writes nothing, and `install` writes what it listed.
 2. End the page's process, whose pid `status` gives. It answers again within
@@ -109,5 +162,9 @@ changes `ci/service.py` checks these on the machine it changes:
 6. `uninstall`, and the task, the shortcut and `~/.qm/service` are gone.
 7. `install` again, sign out and in, and the page answers.
 
-These are checked on Windows. The macOS and Linux files are written and read
-back by the tests, and nobody has run them on those systems.
+`uv run qm app --walk --browser ungoogled-chromium` drives the ring.
+
+These are checked on Windows, in WSL as Windows keeps it, and on Linux under
+cron; the last sign-in of 7 is not. The macOS files and the systemd unit are
+written and read back by the tests, and nobody has run them there. Nobody has
+run any of it on an ARM machine, a Raspberry Pi among them.

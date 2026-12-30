@@ -174,8 +174,9 @@ def install(args, home: Path, keeper) -> int:
           f"Shows           the clones beside {clone}\n"
           f"Opens in        {browser or NO_WINDOW}\n"
           f"Writes          {home}")
-    for line in keeper.writes():
-        print(f"                {line}")
+    print(f"                {keeper.writes()}")
+    if browser:
+        print(f"                {keeper.path(keeper.shortcut)}, {keeper.menu_is}")
     if args.dry_run:
         print("Nothing was written.")
         return 0
@@ -317,7 +318,7 @@ def uninstall(args, home: Path, keeper) -> int:
     if not keeper.foreign():
         keeper.remove()
     discard(home)
-    print("Gone: the task, the shortcut, the copy and its log. The browsers and "
+    print("Gone: what kept it up, its shortcut, the copy and its log. Browsers and "
           "their profiles are left, in ~/.qm/browsers.")
     return 0
 
