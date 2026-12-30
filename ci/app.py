@@ -146,19 +146,21 @@ def prepare(browser: Browser, profile: Path) -> None:
             for name, value in PREFERENCES.items()), encoding="utf-8", newline="\n")
 
 
-def fullscreen(browser: Browser, url: str) -> list[str]:
-    """What makes it fill the screen with the page and nothing of its own."""
+def fullscreen(browser: Browser, url: str, windowed: bool = False) -> list[str]:
+    """What makes it fill the screen with the page and nothing of its own.
+    `windowed` is a plain window with nothing of its own, which only Blink has."""
     if browser.engine == BLINK:
-        return [f"--app={url}", "--start-fullscreen", "--no-first-run",
+        return [f"--app={url}", *([] if windowed else ["--start-fullscreen"]), "--no-first-run",
                 "--no-default-browser-check"]
     return ["--kiosk"]
 
 
 def command(browser: Browser, program: Path, profile: Path, url: str,
-            platform: str = sys.platform) -> list[str]:
+            platform: str = sys.platform, windowed: bool = False) -> list[str]:
     """The whole command, which runs until the window is closed."""
     if browser.engine == BLINK:
-        return [str(program), f"--user-data-dir={profile}", *fullscreen(browser, url)]
+        return [str(program), f"--user-data-dir={profile}",
+                *fullscreen(browser, url, windowed)]
     # On Windows its first process hands over to a second and leaves.
     wait = ["--wait-for-browser"] if platform == "win32" else []
     return [str(program), *wait, "--no-remote", "--profile", str(profile),
@@ -176,13 +178,16 @@ def serving(port: int, fetch=instances.fetch, declared=None) -> bool:
                and r.get("port") == port for r in rows)
 
 
-def in_use(profile: Path) -> bool:
-    """Whether a window this command opened still has the profile. A second
-    would hand its page to the first and leave at once."""
+def in_use(profile: Path) -> int:
+    """The process of a window this command opened that still has the profile,
+    or 0. A second would hand its page to the first and leave at once. When it
+    started is asked as well: a machine that restarts leaves the file, and
+    hands its pid to something else."""
     try:
-        return instances.alive(int((profile / "qm-app.pid").read_text(encoding="utf-8")))
+        pid, began = map(int, (profile / "qm-app.pid").read_text(encoding="utf-8").split())
     except (OSError, ValueError):
-        return False
+        return 0
+    return pid if instances.alive(pid) and (instances.created(pid) or 0) == began else 0
 
 
 def page_at(port: int):
@@ -205,7 +210,7 @@ def page_at(port: int):
 
 
 def open_app(browser: Browser, program: Path, port: int, home: Path | None = None,
-             run=subprocess.Popen) -> int:
+             run=subprocess.Popen, windowed: bool = False) -> int:
     profile = (home or HOME) / "profiles" / browser.name
     if in_use(profile):
         print(f"app: it is already open in {browser.name}", file=sys.stderr)
@@ -217,8 +222,8 @@ def open_app(browser: Browser, program: Path, port: int, home: Path | None = Non
     held = profile / "qm-app.pid"
     try:
         prepare(browser, profile)
-        opened = run(command(browser, program, profile, url))
-        held.write_text(str(opened.pid), encoding="utf-8")
+        opened = run(command(browser, program, profile, url, windowed=windowed))
+        held.write_text(f"{opened.pid} {instances.created(opened.pid) or 0}", encoding="utf-8")
         leave = "Cmd+Q" if sys.platform == "darwin" else "Alt+F4"
         print(f"app: {url} in {browser.name}; {leave} closes it", flush=True)
         return opened.wait()

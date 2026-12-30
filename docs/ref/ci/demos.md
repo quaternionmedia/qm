@@ -296,6 +296,8 @@ browser's installer puts it.
 - **It uses the splash page that is up**, known by its run-file and its health
   answer. Where none is, it serves one for as long as the window is open. A port
   something else holds is refused, and `--port` names another.
+- **It can be kept up.** [The standing service](service.md) starts the page at
+  sign-in and gives it a shortcut.
 - **One window to a browser.** A second is refused while the first is open.
 - **`--walk` is the check a person or a session runs**, since no test here opens
   a browser. It needs a screen, and takes over that screen while it runs. It

@@ -46,8 +46,8 @@ from make_workspace import resolve  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 INVENTORY = HERE / "status" / "inventory.yaml"
-PRIVATE = HERE / "inventory-private.json"
-BESIDE = HERE.parent
+PRIVATE = roster.CLONE / "inventory-private.json"
+BESIDE = roster.CLONE.parent
 
 # How long a reading of every clone stands before an open page has it taken
 # again. It runs git several times for each, so it is not taken per request.
@@ -122,7 +122,7 @@ def listed(inventory: dict | None = None, entries: list[dict] | None = None,
     def add(label: str, name: str | None, claim: dict | None, on_host: bool, **said) -> None:
         # The clone beside this one is the one `qm dashboard` runs, so it is
         # the row; a second, where the roster also looks, is a row of its own.
-        path = HERE if claim and claim.get("role") == "corpus" else None
+        path = roster.CLONE if claim and claim.get("role") == "corpus" else None
         if path is None and name and (beside / name / ".git").exists():
             path = (beside / name).resolve()
         other = resolve(claim, [beside.parent]) if claim else None

@@ -11,12 +11,13 @@ server; anyone looking at a busy port and asking whose it is.
 
 ---
 
-## Three ways a server runs here
+## Four ways a server runs here
 
 | Who runs it | Command | Its port | What declares it |
 |---|---|---|---|
 | A person, one of each surface | `uv run qm dashboard --start <surface>` | the surface's constant | qmcp declares itself; the dashboard declares the rest |
 | The performing family, alone then together | `uv run qm family-demo` | inside `ci/family-demo.yaml`'s `ports`, moved by `--port-offset N` for a second family | the run's manifest, not a run-file |
+| The operating system, the splash page alone | `uv run qm service install`, once | the surface's constant | the page declares itself |
 | A session, for anything else | `uv run qm instances run --repo <name> --session <who> -- <command with {port}>` | free, chosen as it starts | the wrapper, for as long as the server lives |
 
 The constants are a memory aid for a person's own surfaces, the ones a browser
@@ -30,6 +31,25 @@ by the session that owns it, and the others use it. Ask that session rather
 than starting a second. It runs in containers where Docker answers and as
 processes on the machine where it does not, on the same ports either way, so
 the rule is the same: [Without Docker](https://github.com/quaternionmedia/qm/blob/main/docs/ref/ci/demos.md#without-docker).
+
+## Keeping the page up
+
+One server is worth having up all the time: the splash page, because it is
+where the others are started from. `uv run qm service install` hands it to the
+operating system, which starts it at sign-in and brings it back when it ends,
+and adds a shortcut called **QM** that opens it in a window of its own.
+[The standing service](https://github.com/quaternionmedia/qm/blob/main/docs/ref/ci/service.md)
+gives every command, and how to put the shortcut on a key.
+
+- **It is the only one.** A server another repository owns starts when a person
+  presses for it or a session needs it, never at sign-in.
+- **It runs from a copy at one commit**, never from a clone somebody edits.
+  After the corpus moves, `uv run qm service update` moves it.
+- **A session leaves it alone.** A session that changes the page serves its own
+  on a free port, `uv run qm splash --port 0`.
+
+`records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md` owns the
+why.
 
 ## Saying what this machine runs
 

@@ -56,9 +56,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import instances  # noqa: E402
+import roster  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
-SIBLINGS = HERE.parent
+SIBLINGS = roster.CLONE.parent
 
 # Where a detached server's details go, so `--stop` acts on what `--start`
 # actually launched rather than on whatever happens to hold the port. Killing by
@@ -240,7 +241,7 @@ def repo_of(surface: Surface) -> Path | None:
     """The repository beside this clone, or None; for this corpus, this
     clone, whatever its folder is called."""
     if surface.repo == "qm":
-        return HERE
+        return roster.CLONE
     for base in (SIBLINGS, SIBLINGS.parent):
         found = base / surface.repo
         if (found / "pyproject.toml").is_file():
@@ -428,8 +429,10 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
             [*RUNNER, *surface.command],
             cwd=repo, stdout=handle, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
-            # Detached, so closing this terminal does not take the server with it.
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            # Detached, so closing this terminal does not take the server with
+            # it, and with no window of its own where there is no terminal.
+            creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                           | getattr(subprocess, "CREATE_NO_WINDOW", 0)),
         )
     found = running()
     found[surface.name] = {"pid": child.pid, "port": surface.port,
@@ -503,7 +506,8 @@ def stop(name: str, wait: float = GONE) -> tuple[bool, str]:
     try:
         if sys.platform == "win32":
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
-                           capture_output=True, check=False)
+                           capture_output=True, check=False,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
             os.kill(pid, 15)
     except Exception as error:                     # noqa: BLE001

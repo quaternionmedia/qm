@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T03:25:52Z",
+  "generated_at": "2026-12-30T20:17:40Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [

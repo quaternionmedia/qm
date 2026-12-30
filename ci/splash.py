@@ -539,7 +539,7 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = sys.platform != "win32"
 
 
-def start(port: int) -> tuple[Server, Path]:
+def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     """The page's server, bound and declared, and the run-file that declares it.
     Whoever asked runs it, closes it and removes the run-file. Raises `OSError`
     where the port cannot be bound."""
@@ -548,7 +548,7 @@ def start(port: int) -> tuple[Server, Path]:
         Reading(lambda: read(own_port=server.server_port)), health, manage.Estate()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
-                                 session="splash", checkout=instances.ROOT)
+                                 session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
     return server, declared

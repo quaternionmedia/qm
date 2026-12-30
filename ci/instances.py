@@ -525,7 +525,8 @@ def free_port(host: str = HOST) -> int:
 
 def _git(*args: str) -> str | None:
     try:
-        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10)
+        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                                # noqa: BLE001
         return None
     if done.returncode != 0:
