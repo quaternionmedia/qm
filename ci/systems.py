@@ -147,6 +147,14 @@ def read() -> dict:
     return _KEPT["document"]
 
 
+def stated() -> dict:
+    """The join of what people wrote alone, for a reader that must not lean on
+    the inventory: that is a generated file, and only the host can renew it.
+    What a repository is on the host is therefore unknown here."""
+    return build({}, _yaml(ROSTER)["repositories"], families.declared(RECORD),
+                 families.within(RECORD), _yaml(CONTRACTS), _yaml(TOOLS), {})
+
+
 def this_machine(clones: int, up: int, docker: bool) -> list[tuple[str, str]]:
     """What a person would ask of the machine this runs on. It is never named."""
     return [("System", f"{platform.system()} {platform.release()}"),

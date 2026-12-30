@@ -14,6 +14,8 @@ reads itself again while it is open. Its window is the standard one,
 
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
+`ci/scene.py` makes what its Space panel draws in three dimensions when it is
+asked for, and nothing before that panel is opened.
 
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
@@ -48,6 +50,7 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import yaml
 
@@ -56,6 +59,7 @@ import dashboard  # noqa: E402
 import dock  # noqa: E402
 import instances  # noqa: E402
 import manage  # noqa: E402
+import scene  # noqa: E402
 import systems  # noqa: E402
 
 HOST = instances.HOST
@@ -244,7 +248,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("map", "inventory", "tools", "machines", size="58%"),
+LAYOUT = dock.row(dock.stack("map", "space", "inventory", "tools", "machines", size="58%"),
                   dock.column(dock.stack("repositories", "system", "elsewhere", size="56%"),
                               dock.stack("applications", "shows", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
@@ -424,6 +428,7 @@ def page(document: dict) -> str:
         [*systems.panels(systems.read(), running(document), systems.this_machine(
             sum(1 for r in rows if r["state"] != manage.ABSENT), up,
             dashboard.docker_answers())),
+         scene.panel(),
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
          dock.Panel("applications", "Applications",
@@ -435,7 +440,8 @@ def page(document: dict) -> str:
              "No other server has declared itself on this machine.") + swept),
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
-        LAYOUT, refresh=REFRESH, styles="/splash.css", script=("/splash.js", "/systems.js"),
+        LAYOUT, refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
+        script=("/splash.js", "/systems.js", "/space/space.js"),
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
 
@@ -460,7 +466,7 @@ class Reading:
 
 def handler(reading: Reading, health: dict,
             estate: manage.Estate) -> type[BaseHTTPRequestHandler]:
-    files = {**dock.assets(),
+    files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
              "/systems.js": ("text/javascript; charset=utf-8", (OWN / "systems.js").read_bytes())}
@@ -499,11 +505,18 @@ def handler(reading: Reading, health: dict,
         def do_GET(self) -> None:                    # noqa: N802
             if not self.to_loopback():
                 return self.answer(421, "text/plain", "this page answers loopback only\n")
-            path = self.path.split("?", 1)[0]
+            path, _, query = self.path.partition("?")
             if path == "/health":
                 return self.answer(200, "application/json", json.dumps(health))
             if path in files:
                 return self.send(200, *files[path])
+            if path == "/scenes.json":
+                return self.answer(200, "application/json", json.dumps({"scenes": scene.listed()}))
+            if path == "/scene.json":
+                found = scene.read((parse_qs(query).get("of") or [""])[0])
+                if isinstance(found, str):
+                    return self.answer(404, "application/json", json.dumps({"said": found}))
+                return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
                     document = {**reading.now(), "repositories": estate.now()}

@@ -30,11 +30,78 @@ FULL = "() => innerWidth === screen.width && innerHeight === screen.height"
 FRONT = "id => document.getElementById(`tab-${id}`)?.getAttribute('aria-selected') === 'true'"
 
 
+# The Space panel, to a script that names a part of it.
+SPACE = """arg => {
+  const panel = document.querySelector('section[data-panel="space"]')
+  const part = name => panel.querySelector(`[data-space="${name}"]`)
+  const rows = [...part('list').children]
+  const chosen = part('list').querySelector('[aria-selected="true"]')?.dataset.id
+  return %s
+}"""
+
+
+def space(page, soon):
+    """The same, for one graph after another in the Space panel."""
+    def has(what: str, arg=None, timeout: int = 5000) -> bool:
+        return soon(SPACE % what, arg, timeout)
+
+    def now(what: str):
+        return page.evaluate(SPACE % what)
+
+    yield "the whole corpus is listed", has(
+        "'ready' in panel.dataset && rows.length > 9", timeout=30000)
+    drawn = now("Boolean(panel.eye())")
+    yield ("it is drawn, as much as is listed" if drawn else
+           "this browser does not draw it, and the page says so"), has(
+        "Number(part('view').querySelector('canvas').dataset.nodes) === rows.length" if drawn
+        else "!part('refused').hidden && part('view').offsetWidth === 0")
+    now("rows.find(row => row.tabIndex === 0).focus()")
+    page.keyboard.type("codec")
+    yield "typing finds a node and says what it is", has(
+        "document.activeElement.dataset.id === chosen"
+        " && part('about').querySelector('h3').textContent === 'codecartographer'")
+    here = now("chosen")
+    if drawn:
+        yield "the eye goes to it", has(
+            "!panel.eye().moving && Math.hypot(...panel.eye().at) > 1")
+    page.keyboard.press("Enter")
+    yield "Enter goes into the graph it stands for", has(
+        "part('pick').value === 'project/codecartographer/code'"
+        " && document.activeElement === rows[0]", timeout=90000)     # its code is read now
+    few = now("rows.length")
+    for _ in range(few):                             # past what holds nothing
+        page.keyboard.press("ArrowDown")
+        if now("document.activeElement.getAttribute('aria-expanded')") == "false":
+            break
+    page.keyboard.press("ArrowRight")
+    yield "an arrow opens a node", has("rows.length > arg", few)
+    page.evaluate("() => document.querySelector('main').dispatchEvent(new Event('dock:again'))")
+    page.wait_for_timeout(1500)
+    yield "a reading leaves it open and the focus on it", now("rows.length") > few and now(
+        "document.activeElement.dataset.id === chosen")
+    page.keyboard.press("ArrowLeft")
+    yield "and an arrow closes it", has("rows.length === arg", few)
+    page.evaluate("() => history.back()")
+    yield "Back is where it was left", has("chosen === arg", here, timeout=20000)
+    if not drawn:
+        return
+    now("part('view').querySelector('canvas').focus()")
+    yaw = now("panel.eye().yaw")
+    page.keyboard.press("ArrowLeft")
+    yield "an arrow turns the drawing", has("panel.eye().yaw !== arg", yaw)
+    page.keyboard.press("Escape")
+    yield "Escape goes to the list", has("document.activeElement.dataset.id === chosen")
+    now("part('alone').focus()")
+    page.keyboard.type(" ")
+    yield "the list can be had alone", has(
+        "part('view').offsetWidth === 0 && part('list').offsetWidth > 0")
+
+
 def steps(page):
     """(what was asked, whether it held), one at a time."""
-    def soon(script: str, arg=None) -> bool:
+    def soon(script: str, arg=None, timeout: int = 5000) -> bool:
         try:
-            page.wait_for_function(script, arg=arg, timeout=5000)
+            page.wait_for_function(script, arg=arg, timeout=timeout)
             return True
         except Exception:                            # noqa: BLE001
             return False
@@ -60,6 +127,11 @@ def steps(page):
     page.evaluate("() => { document.getElementById('tab-map').focus() }")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
+    yield "the graphs in space come forward by keyboard", soon(FRONT, "space")
+    yield from space(page, soon)
+    page.evaluate("() => { document.getElementById('tab-space').focus() }")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
     yield "the inventory comes forward by keyboard", soon(FRONT, "inventory")
     page.evaluate("() => document.querySelector('[data-filter=text]').focus()")
     page.keyboard.type("hearth")
@@ -78,7 +150,8 @@ class Gecko:
     """A page in a Gecko browser, with the few calls `steps` makes of one.
     A message is its length, a colon and its JSON."""
 
-    KEYS = {"ArrowRight": "\ue014", "Enter": "\ue007", "Escape": "\ue00c"}
+    KEYS = {"ArrowLeft": "\ue012", "ArrowRight": "\ue014", "ArrowDown": "\ue015",
+            "Enter": "\ue007", "Escape": "\ue00c"}
 
     def __init__(self, port: int):
         self.wire = socket.create_connection(("127.0.0.1", port), timeout=30)

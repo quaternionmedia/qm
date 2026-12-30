@@ -101,12 +101,13 @@ def assets() -> dict[str, tuple[str, bytes]]:
 
 
 def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, *,
-         refresh: int | None = None, lost: str = "", styles: str = "",
+         refresh: int | None = None, lost: str = "",
+         styles: str | tuple[str, ...] = "",
          script: str | tuple[str, ...] = "") -> str:
     """The whole page. `name` keys the arrangement a browser keeps; `status`
     and `lost` are HTML; `refresh` is seconds between readings; `styles` is the
-    path of the caller's own stylesheet, for what is inside its panels, and
-    `script` of its own module, or modules. One asks for a new reading by
+    path of the caller's own stylesheet, or stylesheets, for what is inside its
+    panels, and `script` of its own module, or modules. One asks for a new reading by
     sending `main` a `dock:again` event, brings a panel forward with a
     `dock:show` event whose detail is the panel's id, and hears `dock:read`
     after a reading. A control in a panel keeps the focus across a reading
@@ -122,7 +123,8 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
         f'{" data-still" if p.still else ""}>'
         f'<h2>{e(p.title)}</h2>{p.body}</section>' for p in panels)
     sheets = "".join(f'<link rel="stylesheet" href="{e(path)}">' for path in (
-        "/dock/tokens.css", "/dock/golden-layout.css", "/dock/dock.css", styles) if path)
+        "/dock/tokens.css", "/dock/golden-layout.css", "/dock/dock.css",
+        *((styles,) if isinstance(styles, str) else styles)) if path)
     own = "".join(f'<script type="module" src="{e(path)}"></script>'
                   for path in ((script,) if isinstance(script, str) else script) if path)
     every = f' data-refresh="{refresh}"' if refresh else ""

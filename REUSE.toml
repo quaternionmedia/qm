@@ -131,3 +131,12 @@ path = "ci/assets/dock/golden-layout.*"
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2016 deepstream.io"
 SPDX-License-Identifier = "MIT"
+
+# --- The drawing library -----------------------------------------------------
+# three.js 0.160.0, its module as published: what the splash page's Space panel
+# draws with (docs/ref/scenes.md). Upstream's, under upstream's licence.
+[[annotations]]
+path = "ci/assets/space/three.module.min.js"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2010-2023 Three.js Authors"
+SPDX-License-Identifier = "MIT"
