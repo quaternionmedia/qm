@@ -1,6 +1,6 @@
 # Handbook — Document States
 
-**Generated `2026-12-30T01:02:23Z`.** Quotable for 168h. **Do not edit by hand.**
+**Generated `2026-12-30T02:03:00Z`.** Quotable for 168h. **Do not edit by hand.**
 
 ## Where this corpus stands
 

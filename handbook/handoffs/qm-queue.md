@@ -1099,11 +1099,12 @@ re-checked and is re-derived before anyone acts on it.
 - alfred#188 carries two repairs to alfred's browser suite that the stack
   beneath it wants too: the shared cut fixtures state the counts `cutRanges`
   returns, and the transcript's drags have room on a phone. Until it lands,
-  each pull request of that stack from alfred#180 up fails those tests. Its
-  `slot` check fails on every one, because the corpus alfred pins asks that a
-  stacked pull request be a draft; looksatwords#26 fails `slot` while
-  looksatwords#25 is open, for the older rule its pin holds. A pin bump in
-  each clears it. (2026-12-29)
+  each pull request of that stack from alfred#180 up fails those tests.
+- The governance pin moves in alfred#189, beneath alfred#188, and in
+  looksatwords#27, beneath looksatwords#26, which clears `slot` on all four.
+  #433 merges before looksatwords#27, with a merge commit, because
+  looksatwords pins its head. The rest of alfred's stack keeps the old pin,
+  and a red `slot`, until it carries alfred#189's change. (2026-12-29)
 - codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
   is on no remote, and its pull request, codecartographer#70, was closed
   unmerged. Whether it is kept is not established. (2026-12-29)
