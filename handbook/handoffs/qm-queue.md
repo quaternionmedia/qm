@@ -911,6 +911,16 @@ re-checked and is re-derived before anyone acts on it.
   command with the plan's question set as its test. Done is the plan's first
   job: a typed question about the workshop answered from a command a reader
   can run.
+- **Every model named carries an open license** (2026-12-29). Peter's ruling:
+  license governance applies to models. The open-license record §1 says so of
+  a model a machine pulls as of one that ships, and
+  `docs/journeys/use-a-model-with-an-application.md` lists which may be used.
+  `looksatwords`' default becomes one that may on its
+  `fix/the-default-model-is-openly-licensed`, not pushed. `qmcp`'s catalogue
+  offers `llama3:70b` and `llama3:8b`, and its council flow's help names
+  `llama3.2`: not changed. Nothing checks a model's license by machine. Done
+  is no repository on the roster naming a restricted model as a default, a
+  choice or an instruction, and a check that fails when one does.
 - **Two lightweight tags**, `alfred@v0.2.0` and `datum@v0.0.1`, assert what
   `records/DRAFT-version-tags-are-claims.md` §6 says a lightweight tag cannot.
   Done is each replaced by an annotated tag or removed, by a person.
