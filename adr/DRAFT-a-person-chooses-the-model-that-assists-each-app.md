@@ -60,7 +60,7 @@ Choices are appended and never edited. Withdrawing one is a row of its own.
 |---|---|
 | what the app needs: the job, the tools, the model family, the question set | the app's repository, in `ci/services.yaml` |
 | which size and digest a machine runs | that machine's `qmcp` database, never committed |
-| every use, and by which model | the instruction's row in the same database |
+| every use, and by which model | the row of the instruction or of the answer, in the same database |
 
 A family is the app's and a size is the machine's, so two machines may hold
 different choices for one app, and both are right.
