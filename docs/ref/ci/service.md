@@ -100,7 +100,7 @@ where nothing answers, a page of QM's says so and leads back.
   clicked, not dragged to.
 - Firefox and LibreWolf load no unsigned extension, so there it is Alt+Left.
 
-The ring is [rad](../../projects/rad.md), whose core `ci/assets/window/rad.js` holds
+The ring is [rad](../../projects/rad.md), whose core `ci/assets/window/vendor/rad.js` holds
 uncut. It is an extension of this one profile: it reads no page and calls no one.
 
 The browser has a profile of its own, shared with nothing

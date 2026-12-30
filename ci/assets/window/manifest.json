@@ -7,7 +7,7 @@
   "background": {"service_worker": "worker.js"},
   "content_scripts": [{
     "matches": ["http://*/*", "https://*/*"],
-    "js": ["settings.js", "rad.js", "ring.js"],
+    "js": ["settings.js", "vendor/rad.js", "ring.js"],
     "run_at": "document_start"
   }]
 }

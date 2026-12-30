@@ -27,7 +27,7 @@ console.log(JSON.stringify(said))
 def test_rads_own_vectors_hold_on_the_copy():
     """rad asks this of whoever takes its core. Mutation: change `r0`."""
     said = json.loads(subprocess.run(
-        ["node", "-e", REPLAY, str(app.WINDOW / "rad.js"), str(app.WINDOW / "vectors.json")],
+        ["node", "-e", REPLAY, str(app.WINDOW / "vendor" / "rad.js"), str(app.WINDOW / "vectors.json")],
         capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     cases = json.loads((app.WINDOW / "vectors.json").read_text(encoding="utf-8"))["cases"]
     assert len(said) == len(cases) > 50
