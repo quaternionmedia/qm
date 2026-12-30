@@ -1,4 +1,7 @@
-"""Every system the org has and what passes between them, for the splash page to browse.
+"""Every system the org has and what passes between them: the one map every view draws.
+
+    uv run qm systems                # the map, as JSON on stdout
+    uv run qm systems --out FILE     # or into a file
 
 `read` joins the files that already state it, and states nothing itself:
 
@@ -7,9 +10,12 @@
     the family record's section 3   the families, and which sits within which
     ci/interop-registry.yaml    who publishes a contract, and who pins a version of it
     ci/credits-registry.yaml    the tools the work stands on, and what passes between two systems
+    ci/family-demo.yaml         who is to join the performing family, and what each still needs
 
-`panels` draws that as the splash page's Map, Inventory, System, Tools and
-Machines. A private repository is its reference, as in every committed file, so
+The dashboard's Map, the Space panel's families (`ci/scene.py`) and the page
+`docs/catalogue/systems-map.md` are drawn from it, and so is any other view: a
+link is declared in one of those files and nowhere else. `panels` draws the
+dashboard's Map, Inventory, System and Tools. A private repository is its reference, as in every committed file, so
 nothing here can print its name.
 
 What this cannot see: a link nobody declared, or whether a declared one holds.
@@ -18,7 +24,9 @@ A repository's activity is as old as the inventory, whose date the page prints.
 
 from __future__ import annotations
 
+import argparse
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -35,9 +43,11 @@ INVENTORY = HERE / "status" / "inventory.yaml"
 ROSTER = HERE / "ci" / "workspace.yaml"
 CONTRACTS = HERE / "ci" / "interop-registry.yaml"
 TOOLS = HERE / "ci" / "credits-registry.yaml"
+FAMILY = HERE / "ci" / "family-demo.yaml"
 RECORD = HERE / families.RECORD
-SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, RECORD)
+SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, FAMILY, RECORD)
 
+SCHEMA = "systems/1"
 NO_FAMILY, OUTSIDE = "in no family", "made elsewhere"
 _KEPT: dict = {}
 
@@ -85,8 +95,22 @@ def to_settle(systems: list[dict]) -> list[dict]:
     return found
 
 
+def planned(family: dict, links: list[dict]) -> list[dict]:
+    """hearth to each member the family's plan names and does not run yet, with
+    what that member still needs. A member that is linked already is left out."""
+    runs = {phase["id"] for phase in family.get("phases") or [] if phase.get("runs")}
+    have = {(link["from"], link["to"]) for link in links}
+    return [{"from": "hearth", "to": one["name"], "planned": True,
+             "what": "Planned: the contract by which one app cues another",
+             "needs": [" ".join(str(need).split()) for need in one.get("needs") or []],
+             "source": "ci/family-demo.yaml"}
+            for one in family.get("members") or []
+            if one["phase"] not in runs and ("hearth", one["name"]) not in have]
+
+
 def build(host: dict, entries: list[dict], declared: dict[str, str],
-          parents: dict[str, str | None], contracts: dict, tools: dict) -> dict:
+          parents: dict[str, str | None], contracts: dict, tools: dict,
+          family: dict | None = None) -> dict:
     """The join itself, from documents already read."""
     claims = {entry.get("ref") or entry["name"]: entry for entry in entries}
     org = (host.get("generator") or {}).get("org") or inventory.DEFAULT_ORG
@@ -104,6 +128,7 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                "source": "ci/interop-registry.yaml"}
               for surface in contracts.get("surfaces") or []
               for one in surface.get("implementations") or []]
+    links += planned(family or {}, links)
     known = {s["id"] for s in systems}
     listed = {t["id"]: t for t in tools.get("tools") or []}
     named = {o["name"]: o.get("url") for o in tools.get("outside") or []}
@@ -112,7 +137,7 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                 "url": listed.get(end, {}).get("url") or named.get(end)}
                for end in ends if end not in known]
     return {
-        "as_of": host.get("generated_at"), "org": org,
+        "schema": SCHEMA, "as_of": host.get("generated_at"), "org": org,
         "families": [{"name": name, "drives": drives.replace("**", "").strip(),
                       "within": parents.get(name)} for name, drives in declared.items()],
         "systems": systems, "outside": outside, "links": links,
@@ -129,7 +154,8 @@ def read() -> dict:
     if _KEPT.get("stamp") != stamp:
         _KEPT.update(document=build(
             documents.load(INVENTORY), documents.load(ROSTER)["repositories"], families.declared(RECORD),
-            families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS)),
+            families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS),
+            documents.load(FAMILY)),
             stamp=stamp)
     return _KEPT["document"]
 
@@ -139,7 +165,8 @@ def stated() -> dict:
     the inventory: that is a generated file, and only the host can renew it.
     What a repository is on the host is therefore unknown here."""
     return build({}, documents.load(ROSTER)["repositories"], families.declared(RECORD),
-                 families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS))
+                 families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS),
+                 documents.load(FAMILY))
 
 
 # --- the map: one band to a family, a chip to a repository, a curve to a link
@@ -218,7 +245,7 @@ def draw(document: dict, state: dict[str, str]) -> str:
         a, b = min(((a, b) for a in at[link["from"]] for b in at[link["to"]]),
                    key=lambda pair: (abs(pair[0]["y"] - pair[1]["y"]),
                                      abs(pair[0]["x"] - pair[1]["x"])))
-        out.append(f'<path class="link" data-from="{e(link["from"])}" data-to="{e(link["to"])}" '
+        out.append(f'<path class="link{" planned" if link.get("planned") else ""}" data-from="{e(link["from"])}" data-to="{e(link["to"])}" '
                    f'd="{_curve(a, b)}" marker-end="url(#tip)"></path>')
     for chip in chips:
         said = state.get(chip["id"], "")
@@ -254,11 +281,21 @@ def _facts(pairs: list[tuple[str, str]]) -> str:
 
 
 def _passes(document: dict, one: str, names: dict[str, str]) -> str:
-    """What reaches this system, and what it reaches."""
-    rows = [f'<li>{_link(link["from"], names)} to {_link(link["to"], names)}'
-            f'<p class="note">{html.escape(link["what"])}.</p>'
-            "</li>" for link in document["links"] if one in (link["from"], link["to"])]
-    return "<h4>What passes</h4><ul>" + "".join(rows) + "</ul>" if rows else ""
+    """What reaches this system and what it reaches, then what is planned, and
+    what that waits for."""
+    out = []
+    for title, later in (("What passes", False), ("Planned", True)):
+        rows = []
+        for link in document["links"]:
+            if one not in (link["from"], link["to"]) or bool(link.get("planned")) != later:
+                continue
+            what = (f'It still needs {"; ".join(link["needs"])}.' if link.get("needs")
+                    else f'{link["what"]}.')
+            rows.append(f'<li>{_link(link["from"], names)} to {_link(link["to"], names)}'
+                        f'<p class="note">{html.escape(what)}</p></li>')
+        if rows:
+            out.append(f'<h4>{title}</h4><ul>{"".join(rows)}</ul>')
+    return "".join(out)
 
 
 def _article(one: str, title: str, body: str) -> str:
@@ -367,7 +404,7 @@ def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str]) ->
     return [
         Panel("map", "Map", draw(document, state)
               + '<p class="note">Choose a system to open it. A curve points to what uses it. '
-                'A dot is running here.</p>',
+                'A dashed one is planned. A dot is running here.</p>',
               still=True),
         Panel("inventory", "Inventory", _inventory(document, names), still=True),
         Panel("system", "System",
@@ -375,3 +412,19 @@ def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str]) ->
               + "".join(articles), still=True),
         Panel("tools", "Tools", _tools(document), still=True),
     ]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="qm systems", description=__doc__.split("\n")[0])
+    parser.add_argument("--out", type=Path, help="write it here instead of on stdout")
+    args = parser.parse_args(argv)
+    text = json.dumps(read(), indent=2, ensure_ascii=False) + "\n"
+    if args.out:
+        args.out.write_text(text, encoding="utf-8", newline="\n")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

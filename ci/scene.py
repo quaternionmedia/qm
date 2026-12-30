@@ -278,6 +278,7 @@ def estate(document: dict, only: str | None = None) -> dict:
     return {"nodes": nodes, "edges": [
         {"source": a, "target": b, "kind": kind} for a, b, kind in edges] + [
         {"source": k["from"], "target": k["to"], "kind": k["what"],
+         **({"style": "dashed"} if k.get("planned") else {}),
          "color": palette.NEUTRAL["accent"][palette.DARK]} for k in links]}
 
 

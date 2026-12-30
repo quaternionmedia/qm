@@ -464,7 +464,7 @@ def _entry(entry: dict, row: dict | None = None) -> str:
     return (f'<li><div class="line"><span class="name">{name}</span>'
             f'<span class="lead"></span><span class="state {state}">{words}</span></div>'
             f'<p>{what}</p>'
-            + (f'<p class="note">{e(look)}</p>' if look else "")
+            + (f'<p class="note">{systems.code(look)}</p>' if look else "")
             + (f'<p class="note">{e(entry["note"])}</p>' if entry.get("note") else "")
             + (f'<ul class="links">{links}</ul>' if links else "")
             + ("" if row and "start" in row["acts"] else _run(entry.get("start"), entry.get("where")))

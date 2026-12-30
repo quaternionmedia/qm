@@ -71,6 +71,21 @@ def test_links_come_from_both_registries(document):
         ("ed", "Ed", "https://example.org/ed"), ("Elsewhere", "Elsewhere", "https://example.org")}
 
 
+def test_who_is_to_join_the_family_is_a_planned_link_until_it_runs():
+    """Mutation: plan a link to a member that runs, or to one already linked."""
+    plan = {"phases": [{"id": "core", "runs": True}, {"id": "next", "runs": False}], "members": [
+        {"name": "hub", "phase": "core"}, {"name": "part", "phase": "next", "needs": ["a <test>"]},
+        {"name": "joined", "phase": "next"}]}
+    link, = systems.planned(plan, [{"from": "hearth", "to": "joined"}])
+    assert (link["from"], link["to"], link["planned"], link["needs"]) == (
+        "hearth", "part", True, ["a <test>"])
+    entries = [{"name": "hearth"}, {"name": "part"}]
+    document = systems.build({}, entries, {}, {}, {}, {}, plan)
+    panels = drawn(document)
+    assert panels["map"].count('class="link planned"') == 1 + 1     # part, and joined is outside
+    assert "It still needs a &lt;test&gt;." in panels["system"]
+
+
 def test_what_the_files_disagree_about_is_left_for_a_person(document):
     """Mutation: test the host alone, and `gone` is said to be in no family."""
     why = {s["id"]: s["title"] for s in document["to_settle"]}
@@ -111,7 +126,7 @@ def test_every_chip_and_every_name_leads_to_a_page_of_its_own():
     ids = re.findall(r'<article id="([^"]+)"', body)
     assert len(ids) == len(set(ids))
     assert set(re.findall(r'href="#([^"]+)"', body)) <= set(ids)
-    assert body.count('class="link"') == len(systems.read()["links"]) > 0
+    assert body.count('class="link') == len(systems.read()["links"]) > 0
 
 
 def test_every_family_has_a_colour_of_its_own():

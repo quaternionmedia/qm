@@ -94,9 +94,13 @@ def test_a_link_with_an_end_nobody_lists_is_refused(link, says):
 
 
 def test_a_link_is_a_row_under_the_names_a_reader_knows():
-    """Mutation: print the id, and the row names `tool`."""
-    rows = credits.links({**registry(), "links": [{"from": "tool", "to": "qmcp", "crosses": "a file"}]})
-    assert rows.splitlines()[-1] == "| Tool | qmcp | a file |"
+    """Mutation: print the id, draw a planned link as one that is there, or
+    leave out what it still needs."""
+    text = credits.links({"outside": [{"id": "tool", "name": "Tool"}], "links": [
+        {"from": "tool", "to": "qmcp", "what": "a file"},
+        {"from": "tool", "to": "later", "what": "x", "planned": True, "needs": ["a test", "a port"]}]})
+    assert "| Tool | qmcp | a file |" in text and "| Tool | later | a test; a port |" in text
+    assert 'n0["Tool"] --> n1["qmcp"]' in text and 'n0 -.-> n2["later"]' in text
 
 
 def test_the_table_is_replaced_and_the_prose_around_it_is_kept():

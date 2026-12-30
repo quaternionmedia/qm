@@ -165,7 +165,7 @@ SURFACES: tuple[Surface, ...] = (
         also={"/topology/gjgf": "the same graph, as data",
               "/topology/available": "whether the harness answered, without "
                                      "drawing anything"},
-        look="the Estate tab says which seams answered; + then Topology "
+        look="the Estate tab shows what answered; + then Topology "
              "draws the harness's flows",
         prepare="uv sync, then in web/: npm install && npm run build",
         note="draws the harness's topology as a graph"),
@@ -173,8 +173,8 @@ SURFACES: tuple[Surface, ...] = (
         name="terminal", repo="dossier",
         role="front end in a terminal", port=1618, constant="phi",
         command=("dossier", "dashboard"), detachable=False,
-        look="Seams, then Harness, says whether the harness answers",
-        note="run this in the terminal you want to watch; in it, Seams then "
+        look="`Seams`, then `Harness`, says whether the harness answers",
+        note="run this in the terminal you want to watch; in it, `Seams` then "
              "Harness says whether the harness answers. `dossier serve "
              "--port 1618` is its API, which is a different thing"),
     Surface(

@@ -71,6 +71,13 @@
 # artifacts -- that second one would quietly redefine adoption as a filename
 # check, which is the substitution the status generator refuses to make.
 
+# `note` is what a person reads about the repository on the dashboard: what it
+# does and who uses it, in plain words. Why it sits in its family is the
+# record's to say. `handbook/style-guide.md`, *A description*, has the rule.
+#
+# A `ref` stands for a private repository. Its name and paths are in
+# ci/workspace-private.yaml, which is not committed.
+
 schema: 1
 
 # --- Org-level parameters: what this corpus is working toward ---------------
@@ -130,7 +137,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     attention: active
-    note: the constitution; every other entry adopts it by reference
+    note: "The decisions every project here follows, and the tools that check them."
     paths: [qm/qm]
 
   # The categories live in fields a tool can read and check, not in comment
@@ -142,7 +149,7 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     attention: active
-    note: the intended durable surface for governance review
+    note: "Shows the state of every project in a terminal, for governance review."
     paths: [qm/dossier, dossier]
 
   - name: qmcp
@@ -160,16 +167,9 @@ repositories:
     phase_source: scaffolded
     attention: active
     note: >
-      the voice-interaction seam. States an EngineContract an HTTP speech
-      engine must answer and names no engine; qmcp vendors it as a submodule
-      to answer its human-in-the-loop queue by speaking. Placed in core by
-      the border test in
-      records/DRAFT-a-family-is-bordered-by-what-it-drives.md 2 -- what its
-      output acts on is the corpus's own tooling, not the sound it emits and
-      not the family of the engine it talks to. In irl as well: at a bench
-      it recognises and speaks the word said over the work, and that output
-      acts on the record of the making and on the person at the work
-      (records/DRAFT-a-family-is-bordered-by-what-it-drives.md 3).
+      Asks a question aloud and hears the answer. qmcp uses it to reach a
+      person by voice. Any speech engine that answers its contract can sit
+      behind it.
     paths: [qm/vox, vox]
 
   - name: hearth
@@ -178,11 +178,9 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     note: >
-      the contract a family's members keep, family/1, its vector set and check,
-      the member library and the coordinator an exemplar runs. Placed in core by
-      the border test in records/DRAFT-a-family-is-bordered-by-what-it-drives.md
-      2: its output is a contract and a check other families' hubs run, not a
-      show
+      What a family's applications agree on so that one can cue another: the
+      contract, the check that an application keeps it, and the library that
+      sends the cues.
     paths: [qm/hearth]
 
   - name: rad
@@ -191,7 +189,8 @@ repositories:
     phase: v0.0.1
     phase_source: stated
     attention: active
-    note: radial menu; defined the phase ladder above
+    note: >
+      A menu in a ring round the pointer.
     paths: [qm/rad]
 
   - name: alfred
@@ -200,10 +199,8 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     note: >
-      video editor; UI migration and Playwright coverage in flight. In irl
-      as well: at a bench its output acts on the video of the making, the
-      frames a camera keeps of the work
-      (records/DRAFT-a-family-is-bordered-by-what-it-drives.md 3).
+      A video editor. Its interface is being moved to a new framework, with
+      browser tests alongside.
     paths: [qm/alfred]
 
   - name: otto
@@ -213,14 +210,9 @@ repositories:
     phase_source: scaffolded
     attention: active
     note: >
-      the picture engine: renders alfred's previews, frames, sound and
-      presets, published as the `al-otto` package and vendored in alfred at
-      `alfred/otto`. Placed in performing by the border test in
-      records/DRAFT-a-family-is-bordered-by-what-it-drives.md 2 -- what its
-      output acts on is the video of a show, before it and after it, as
-      alfred's does. In irl as well, as alfred is: at a bench the picture
-      it renders is the video of the making
-      (records/DRAFT-a-family-is-bordered-by-what-it-drives.md 3).
+      The picture engine behind alfred: it renders the previews, frames, sound
+      and presets. alfred carries it as `alfred/otto`, and it is published as
+      `al-otto`.
     paths: [qm/otto, otto, qm/alfred/alfred/otto]
 
   - name: apothecary
@@ -229,8 +221,8 @@ repositories:
     phase: v0.0.2
     phase_source: stated
     note: >
-      parametric assembly; named as a v0.0.2 integration consumer; the irl
-      family's hub, running hearth's coordinator on family/1
+      Parts designed by their measurements, and the bench that makes them. It
+      is the irl family's hub.
     paths: [qm/apothecary]
 
   - name: datum
@@ -238,7 +230,8 @@ repositories:
     family: irl
     phase: v0.0.1
     phase_source: scaffolded
-    note: schema and wire contract; governance propagation open
+    note: >
+      The schema for measurements, and how they are sent.
     paths: [qm/datum]
 
   - name: codecartographer
@@ -246,7 +239,7 @@ repositories:
     family: core
     phase: v0.0.2
     phase_source: stated
-    note: code maps; named itself a v0.0.2 RAD consumer
+    note: "Draws code, and the systems here, as maps in the browser."
     paths: [qm/codecartographer, codecartographer]
 
   - ref: private-32
@@ -254,22 +247,12 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     family: games
-    note: >
-      Name and paths live in ci/workspace-private.yaml, which is not
-      committed. This repository is private, and a public roster that
-      named it would defeat the inventory's own redaction of the same
-      repository as private-32.
 
   - ref: private-33
     role: project
     phase: v0.0.1
     phase_source: scaffolded
     family: games
-    note: >
-      Name and paths live in ci/workspace-private.yaml, which is not
-      committed. This repository is private, and a public roster that
-      named it would defeat the inventory's own redaction of the same
-      repository as private-33.
 
   - name: factorio-sysops
     role: project
@@ -286,13 +269,8 @@ repositories:
     phase: v0.0.1
     phase_source: stated
     note: >
-      Browser workspace for sketching synth rigs, governed via project/carlos.
-      `stated`, not `scaffolded`: carlos names the rung in its own
-      GOVERNANCE.md, so the claim is the project's rather than an inference
-      drawn from what it happens to contain. It is what the project works
-      toward and not an attainment -- nothing here is evidence, and the tag
-      that would assert arrival has not been cut. Its default branch is `they`,
-      not `main`.
+      Sketch a synth rig in the browser and patch it. Its default branch is
+      `they`.
     paths: [carlos, qm/carlos]
 
   - name: loopwall
@@ -300,19 +278,12 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     family: [instruments, performer-display]
-    note: >
-      Public on the host. Governed through its project/<name> branch here.
     paths: [qm/loopwall, loopwall]
 
   - ref: private-36
     role: project
     phase: v0.0.1
     phase_source: scaffolded
-    note: >
-      Name and paths live in ci/workspace-private.yaml, which is not
-      committed, for the same reason as private-32 through private-34 above.
-      Governed via a project/<name> branch here, which carries its records as
-      drafts; no family claimed until governance has run for it.
 
   - name: streaming-infrastructure
     role: project
@@ -320,11 +291,8 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     note: >
-      Governed via project/streaming-infrastructure here, whose one record
-      calls the codebase the `qmstream` control plane. No repository by either
-      name is on the host under this org, so there is nothing to clone and
-      status/governance.yaml reports its host layer as unknown. The paths are
-      where a clone would go.
+      Runs streaming servers. It has records here and no repository on the
+      host.
     paths: [streaming-infrastructure, qm/streaming-infrastructure]
 
   - name: qmetronome
@@ -332,7 +300,7 @@ repositories:
     family: instruments
     phase: v0.0.3
     phase_source: stated
-    note: named as the v0.0.3 Android target
+    note: "A metronome for Android: tap tempo, set lists and MIDI clock."
     paths: [qmetronome, qm/qmetronome]
 
   - name: benchmark
@@ -340,7 +308,7 @@ repositories:
     family: commons
     phase: v0.0.2
     phase_source: stated
-    note: named alongside apothecary as a v0.0.2 consumer
+    note: "Keeps track of public benches on a map."
     paths: [benchmark, qm/benchmark]
 
   - name: looksatwords
@@ -349,9 +317,7 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     note: >
-      language data -- make, gather, analyze, visualise. Named in
-      plans/governance-prose-signals.md as where prose analysis belongs, rather
-      than in ci/.
+      Gathers language data, and measures and draws it.
     paths: [qm/looksatwords, looksatwords]
 
   - name: cathy
@@ -360,10 +326,8 @@ repositories:
     phase: v0.0.1
     phase_source: scaffolded
     note: >
-      a digital assistant whose subject is the public internet. Reads a site's
-      export into pages its owner keeps and fetches the public assets those
-      pages show; it posts nothing, per its adoption record's 2 on
-      project/cathy.
+      Turns a site's export into pages its owner keeps. It reads the public
+      internet and posts nothing.
     paths: [qm/cathy, cathy]
 
   - name: moat
@@ -372,9 +336,8 @@ repositories:
     phase: v0.0.0
     phase_source: scaffolded
     note: >
-      homelab infrastructure -- Helm charts, OpenTofu/Proxmox/Talos, OpenWRT
-      networking. status/governance.yaml lists it under org.unmanaged_named;
-      adoption is drafted on an unmerged pull request and nothing binds yet.
+      Runs servers at home: Kubernetes, virtual machines and the network. It
+      has not adopted the corpus.
     paths: [qm/moat, moat]
 
   # --- The performing estate --------------------------------------------
@@ -400,7 +363,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: show control for live performances; the hub the periphery names itself after
+    note: "Runs a live show from its cues. It is the performing family's hub."
     paths: [ShowRunner, qm/ShowRunner]
 
   - name: Cuelist-python
@@ -408,7 +371,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: helpers for Cuelist, and a ShowRunner plugin by its own description
+    note: "Helpers for Cuelist, and a plugin for ShowRunner."
     paths: [Cuelist-python, qm/Cuelist-python]
 
   - name: QLab-python
@@ -416,7 +379,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: interface to a third-party cue system
+    note: "Lets Python drive QLab, a cue system."
     paths: [QLab-python, qm/QLab-python]
 
   - name: TheatreMix-python
@@ -424,7 +387,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: interface to a third-party mixing system
+    note: "Lets Python drive TheatreMix, a mixing system."
     paths: [TheatreMix-python, qm/TheatreMix-python]
 
   - name: cesar
@@ -432,7 +395,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: a unified lighting, sound and video controller for theatre
+    note: "Controls light, sound and video in a theatre from one place."
     paths: [cesar, qm/cesar]
 
   - name: ira
@@ -440,7 +403,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: [irl, show-control]
-    note: LED control for live theatre
+    note: "Controls LED lighting for theatre."
     paths: [ira, qm/ira]
 
   - name: ShowStopper
@@ -448,7 +411,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: timing for the performing arts
+    note: "A stopwatch for a show, which its cues can start and stop."
     paths: [ShowStopper, qm/ShowStopper]
 
   - name: aes
@@ -456,7 +419,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: show-control
-    note: audio-over-IP transport scripts
+    note: "Scripts that carry audio over a network."
     paths: [aes, qm/aes]
 
   - name: holophonor
@@ -464,7 +427,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: instruments
-    note: live looping; the hub two others name themselves after
+    note: "Loops what is played, live."
     paths: [holophonor, qm/holophonor]
 
   - name: midiphonor
@@ -472,7 +435,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: instruments
-    note: a holophonor implementation in the browser, by its own description
+    note: "holophonor in the browser."
     paths: [midiphonor, qm/midiphonor]
 
   - name: uPhonor
@@ -480,7 +443,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: [irl, instruments]
-    note: a micro-holophonor, by its own description
+    note: "A small holophonor."
     paths: [uPhonor, qm/uPhonor]
 
   - name: stomp
@@ -488,7 +451,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: [irl, instruments]
-    note: a MIDI foot controller
+    note: "A foot controller for MIDI."
     paths: [stomp, qm/stomp]
 
   - name: wolf
@@ -496,7 +459,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: instruments
-    note: a remote MIDI controller
+    note: "Controls MIDI from another device."
     paths: [wolf, qm/wolf]
 
   - name: ludwig
@@ -504,7 +467,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: instruments
-    note: remote mixing
+    note: "Controls a mixing desk from another device."
     paths: [ludwig, qm/ludwig]
 
   - name: waveofhormuz
@@ -512,7 +475,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: instruments
-    note: an oscillator module
+    note: "An oscillator for VCV Rack."
     paths: [waveofhormuz, qm/waveofhormuz]
 
   - name: joe
@@ -521,11 +484,8 @@ repositories:
     phase_source: n/a
     family: [performer-display, irl]
     note: >
-      an audio workbench: chroma visualisations and MIDI from audio files,
-      and the media API that alfred's captions reach through vox. In irl as
-      well: at a bench it is the mic, and its output acts on the record of
-      the making and on the person at the work, who hears it spoken back
-      (records/DRAFT-a-family-is-bordered-by-what-it-drives.md 3).
+      An audio workbench: sound in, notes and pictures out. alfred gets its
+      captions from it, through vox.
     paths: [joe, qm/joe]
 
   - name: leo
@@ -533,7 +493,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: performer-display
-    note: a web document viewer, annotator and collaborator
+    note: "Shows a performer sheet music in the browser, to read and mark up."
     paths: [leo, qm/leo]
 
   # --- The rest of the irl family ----------------------------------------
@@ -553,7 +513,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: irl
-    note: a chess set designed in OpenSCAD; the deliverable is the printed set
+    note: "A chess set to print, designed in OpenSCAD."
     paths: [scad-chess, qm/scad-chess]
 
   - ref: private-03
@@ -562,8 +522,7 @@ repositories:
     phase_source: n/a
     family: irl
     note: >
-      A parametric physical assembly. Name and paths live in
-      ci/workspace-private.yaml, which is not committed.
+      A physical part designed by its measurements.
 
   - ref: private-05
     role: unmanaged
@@ -571,8 +530,7 @@ repositories:
     phase_source: n/a
     family: irl
     note: >
-      A parametric physical assembly. Name and paths live in
-      ci/workspace-private.yaml, which is not committed.
+      A physical part designed by its measurements.
 
   - ref: private-07
     role: unmanaged
@@ -580,8 +538,7 @@ repositories:
     phase_source: n/a
     family: irl
     note: >
-      A parametric physical assembly. Name and paths live in
-      ci/workspace-private.yaml, which is not committed.
+      A physical part designed by its measurements.
 
   # --- The rest of the infra family --------------------------------------
   #
@@ -596,7 +553,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: infra
-    note: a interface onto the overlay network members are reached across
+    note: "A window onto the private network the machines share."
     paths: [ztgui, qm/ztgui]
 
   - ref: private-23
@@ -605,8 +562,7 @@ repositories:
     phase_source: n/a
     family: infra
     note: >
-      Cloud configuration. Name and paths live in ci/workspace-private.yaml,
-      which is not committed.
+      Cloud configuration.
 
   - ref: private-26
     role: unmanaged
@@ -614,8 +570,7 @@ repositories:
     phase_source: n/a
     family: infra
     note: >
-      Functions for systems and operating systems. Name and paths live in
-      ci/workspace-private.yaml, which is not committed.
+      Functions for operating systems.
 
   # --- The games family ----------------------------------------------------
   #
@@ -630,7 +585,7 @@ repositories:
     phase: n/a
     phase_source: n/a
     family: games
-    note: arcade physics golf with asymmetric defence, built in Godot
+    note: "Golf with physics, where one side defends. Built in Godot."
     paths: [golfvs, qm/golfvs]
 
   - ref: private-38
@@ -639,9 +594,7 @@ repositories:
     phase_source: n/a
     family: games
     note: >
-      A game built in Godot; a sibling of golfvs by shape. Private on the
-      host, so name and paths live in ci/workspace-private.yaml, which is not
-      committed -- the same reason as every other ref: entry here.
+      A game built in Godot, laid out as golfvs is.
 
   - name: rad-godot
     role: unmanaged
@@ -649,8 +602,7 @@ repositories:
     phase_source: n/a
     family: games
     note: >
-      rad, the radial menu, as a Godot addon: the contract's vectors replayed
-      in GDScript. In games because that is where the Godot work is.
+      rad, the radial menu, as an addon for Godot games.
     paths: [qm/rad-godot, rad-godot]
 
   - name: qmcli-godot
@@ -659,9 +611,7 @@ repositories:
     phase_source: n/a
     family: games
     note: >
-      Named as a games member. No repository by this name is on the host or
-      under the org yet, so there is nothing to clone; the paths are where a
-      clone would go.
+      A planned game. It has no repository on the host.
     paths: [qmcli-godot, qm/qmcli-godot]
 
   - name: sheetopia
@@ -670,21 +620,15 @@ repositories:
     phase_source: n/a
     attention: external
     note: >
-      The org's fork of a sheet music application its own author develops.
+      Our fork of a sheet music application that its own author develops.
     paths: [sheetopia, qm/sheetopia]
 
   - ref: private-35
     role: unmanaged
     phase: n/a
     phase_source: n/a
-    note: >
-      Private on the host, so name and paths live in ci/workspace-private.yaml,
-      which is not committed; no family claimed.
 
   - ref: private-39
     role: unmanaged
     phase: n/a
     phase_source: n/a
-    note: >
-      Private on the host, so name and paths live in ci/workspace-private.yaml,
-      which is not committed; no family claimed.

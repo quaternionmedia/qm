@@ -47,6 +47,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import systems  # noqa: E402
 from interop import clone_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -158,12 +159,29 @@ def table(document: dict) -> str:
     return "\n".join(rows)
 
 
-def links(document: dict) -> str:
-    """What passes between them as a Markdown table, in registry order."""
-    names = {entry["id"]: entry["name"] for entry in document["tools"]}
-    return "\n".join(["| From | To | What crosses |", "|---|---|---|"] + [
-        f"| {names.get(link['from'], link['from'])} | {names.get(link['to'], link['to'])} "
-        f"| {link['crosses']} |" for link in document.get("links") or []])
+def links(joined: dict) -> str:
+    """What passes between two systems, and what is planned, as Markdown: a
+    drawing and a table of each, from the map every view draws."""
+    names = {one["id"]: one["name"] for one in joined["outside"]}
+    ids: dict[str, str] = {}
+
+    def box(end: str) -> str:
+        first = end not in ids
+        name = ids.setdefault(end, f"n{len(ids)}")
+        return f'{name}["{names.get(end, end)}"]' if first else name
+
+    out = ["```mermaid", "flowchart LR"]
+    out += [f'  {box(link["from"])} {"-.->" if link.get("planned") else "-->"} {box(link["to"])}'
+            for link in joined["links"]]
+    out += ["```", "", "A dotted arrow is planned.", "", "| From | To | What passes |", "|---|---|---|"]
+    out += [f'| {names.get(link["from"], link["from"])} | {names.get(link["to"], link["to"])} '
+            f'| {link["what"]} |' for link in joined["links"] if not link.get("planned")]
+    later = [link for link in joined["links"] if link.get("planned")]
+    if later:
+        out += ["", "### Planned", "", "| From | To | What it still needs |", "|---|---|---|"]
+        out += [f'| {names.get(link["from"], link["from"])} | {names.get(link["to"], link["to"])} '
+                f'| {"; ".join(link["needs"])} |' for link in later]
+    return "\n".join(out)
 
 
 def with_block(page: str, begin: str, end: str, body: str) -> str:
@@ -177,7 +195,7 @@ def with_block(page: str, begin: str, end: str, body: str) -> str:
 def with_table(page: str, document: dict) -> str:
     """The page with both its blocks written from the registry."""
     return with_block(with_block(page, BEGIN, END, table(document)),
-                      LINKS_BEGIN, LINKS_END, links(document))
+                      LINKS_BEGIN, LINKS_END, links(systems.stated()))
 
 
 # -- one repository -----------------------------------------------------------
@@ -453,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
             PAGE.write_text(fresh, encoding="utf-8", newline="\n")
             print(f"wrote {PAGE.relative_to(ROOT).as_posix()}")
         elif fresh != page:
-            print(f"{PAGE.relative_to(ROOT).as_posix()} differs from ci/credits-registry.yaml. "
+            print(f"{PAGE.relative_to(ROOT).as_posix()} differs from what it is written from. "
                   "Run: uv run qm credits --write")
             return 1
         else:

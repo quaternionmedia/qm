@@ -82,6 +82,7 @@ section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
 .chip:focus-visible { outline: none; }
 .map .chip:focus-visible rect { stroke: var(--qm-accent); stroke-width: 3; }
 .link { fill: none; stroke: var(--qm-muted); stroke-width: 1.25; opacity: .55; }
+.link.planned { stroke-dasharray: 5 5; }
 .chosen .link { opacity: .15; }
 .chosen .link.on { stroke: var(--qm-accent); stroke-width: 2; opacity: 1; }
 .chosen .chip:not(.near) { opacity: .5; }
