@@ -6,9 +6,11 @@ document, `scene/1`. Every view in three dimensions reads it and works out
 nothing of its own, so two views of one graph show the same thing in the same
 place.
 
-`ci/scene.py` makes scenes from the graphs codecartographer draws. The
-[splash page](ci/demos.md#the-splash-page)'s **Space** panel draws them in a
-browser.
+`ci/scene.py` makes a scene when it is asked for one, and no scene is
+committed. The [splash page](ci/demos.md#the-splash-page)'s **Space** panel asks
+for them and draws them in a browser. A view that is not a page asks the same
+server, or runs the command. A scene packed into an application is made when
+the application is built, and is no more tracked than the rest of the build.
 
 ```sh
 uv run qm scene                              # every scene there is
@@ -19,17 +21,24 @@ uv run qm scene --check FILE                 # is a file a sound scene?
 
 ## Which there are
 
-| The id | It is | It is there |
-|---|---|---|
-| `index/estate` | every family and its repositories | always |
-| `family/<name>/estate` | one family | where `docs/show/` holds its export |
-| `project/<name>/estate` | one repository and what is said of it | the same |
-| `project/<name>/code` | its directories, files and symbols | the same |
-| `live/...` | the [harness](../ref/glossary.md#harness){ .glossary-term }'s capabilities and topologies, and the words of each language | while codecartographer is serving |
+| The id | It is | It is made from | It is there |
+|---|---|---|---|
+| `index/estate` | every family and its repositories | the roster, the family [record](../ref/glossary.md#record){ .glossary-term }, and the contracts and links registries | always |
+| `family/<name>/estate` | one family, the families within it, and what its repositories are linked to | the same | always |
+| `project/<name>/code` | its directories, files and symbols | its clone, by codecartographer's own command | where the repository is public, on the roster and cloned beside this one, and codecartographer's clone has its environment |
+| `live/...` | the [harness](../ref/glossary.md#harness){ .glossary-term }'s capabilities and topologies, and the words of each language | codecartographer's own answer | while it is serving |
 
-An exported graph is as old as its export, and the scene's `source` says which
-commit it was drawn from. A private repository is in a scene only as the export
-has it.
+**Nothing here reads a generated file.** The families are what a person wrote,
+as it stands in this checkout. What only the host knows, such as whether a
+repository is archived, is in no scene. A private repository has its reference
+and nothing said of it.
+
+**Code is one commit's.** It is the default branch as the clone last fetched it,
+so nothing uncommitted is in it, and `source` gives the commit, its date and
+when it was read. It is as current as the last fetch, which the **Repositories**
+panel repeats. A commit is read once while a server runs. Reading a large
+repository takes a minute or more, and the panel says that it is reading.
+Imports, and modules from elsewhere, are left out and counted in `says`.
 
 ## What a scene says
 
@@ -38,7 +47,7 @@ has it.
 | `schema` | `scene/1` |
 | `id`, `title` | its address, and its name for a person |
 | `says` | what the graph says of its own limits, to be shown with it |
-| `source` | the `document` it came from, and the `repo`, `commit`, `drawn_by` and `drawn_at` where they are known |
+| `source` | `from`, what it was made from; `read_at`, when; and for code the `repo`, the `commit` and `committed_at` |
 | `size` | the radius of the sphere, about the origin, that holds everything |
 | `left_out` | how many edges named a node the graph lacks |
 | `nodes` | everything there is, each after the node that holds it |
@@ -70,7 +79,7 @@ any depth. `opens` goes further: it names a scene of its own.
 says nothing of how close two things are. The same graph is always placed the
 same way.
 
-**A kind an export leaves out** is `unstated`. An edge with no kind, from a node
+**A kind a graph leaves out** is `unstated`. An edge with no kind, from a node
 drawn shallower than the one it reaches, is read as holding it: that is how
 codecartographer joins a file to its symbols.
 

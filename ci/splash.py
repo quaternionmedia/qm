@@ -14,8 +14,8 @@ reads itself again while it is open. Its window is the standard one,
 
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
-`ci/scene.py` gives its Space panel the graphs codecartographer drew, in three
-dimensions, and reads nothing of them until that panel is opened.
+`ci/scene.py` makes what its Space panel draws in three dimensions when it is
+asked for, and nothing before that panel is opened.
 
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from

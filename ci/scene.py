@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A graph codecartographer drew, as a scene: what is in what, where each thing
-is in space, and what is tied to what.
+"""A graph, as a scene: what is in what, where each thing is in space, and
+what is tied to what.
 
     uv run qm scene                              # every scene there is
     uv run qm scene project/rad/code             # one, as JSON on stdout
@@ -11,26 +11,33 @@ A scene is one JSON document, `scene/1`, that every view in three dimensions
 reads and none changes. The splash page's Space panel is one.
 `docs/ref/scenes.md` states the fields and the rules.
 
-**Where the graphs come from.** `docs/show/` holds the graphs codecartographer
-exported, and those are read as committed. While codecartographer is serving,
-the graphs it can draw of the harness, the registry and the languages are
-offered beside them, under `live/`. Nothing is parsed or drawn here.
+**A scene is made when it is asked for, and none is committed.** The families
+come from what a person wrote: the roster, the family record and the two
+registries. A repository's code is read out of its clone by codecartographer's
+own command. While codecartographer is serving, what it can draw of the harness
+and the languages is offered beside them, under `live/`.
 
 **A node can stand for a whole graph.** What a node holds is inside it, to any
 depth, and `opens` names another scene that is the same thing in more detail.
 
-What this cannot see: whether an edge is true, which is the graph's to say in
-`says`; and what kind an edge is where the export left its kind out. An edge
-with no kind, from a node drawn shallower than the one it reaches, is read as
-holding it, which is how codecartographer joins a file to its symbols.
+What this cannot see: whether a claim or an edge is true, which is its source's
+to say; what a clone has not fetched; and what kind an edge is where its graph
+leaves the kind out. An edge with no kind, from a node drawn shallower than the
+one it reaches, is read as holding it.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
+import os
+import subprocess
 import sys
+import tarfile
+import tempfile
+import threading
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -38,19 +45,20 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
+import families  # noqa: E402
 import instances  # noqa: E402
+import inventory  # noqa: E402
+import palette  # noqa: E402
+import systems  # noqa: E402
 from dock import Panel  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
-SHOWS = HERE / "docs" / "show"
 SCHEMA = "scene/1"
 WEB = dashboard.BY_NAME["web"]
 
 # The edge kinds that say one thing holds another, beside any that starts `has_`.
 HOLDS = ("contains", "field_of")
-VIEWS = {("index", "estate"): "Every family and its repositories",
-         ("family", "estate"): "{}, the family", ("project", "estate"): "{} and what is said of it",
-         ("project", "code"): "{}, its code"}
+_READING = threading.Lock()      # one repository is read at a time
 
 
 # --- the measure and the places
@@ -223,44 +231,152 @@ def problems(scene: dict) -> list[str]:
     return found
 
 
-# --- which scenes there are
+# --- the families, from what a person wrote
 
 
-def _listed(path: Path, view: str) -> dict | None:
-    kind, *rest = path.parent.relative_to(SHOWS).parts
-    title = VIEWS.get((kind, view))
-    if not title:
-        return None
-    return {"id": "/".join([kind, *rest, view]), "title": title.format("/".join(rest)),
-            "group": {"index": "Everything", "family": "Families", "project": "Projects"}[kind]}
+def estate(document: dict, only: str | None = None) -> dict:
+    """The graph of every family and what is in it, or of one family, from the
+    join `ci/systems.py` makes of the roster, the family record and the two
+    registries. A repository two families claim is in neither, with a link to
+    each. One family's graph also has whatever its members are linked to."""
+    parents = {f["name"]: f["within"] for f in document["families"]}
+    drives = {f["name"]: f["drives"] for f in document["families"]}
+
+    def reaches(name: str | None) -> bool:
+        while name and name != only:
+            name = parents.get(name)
+        return only is None or name == only
+
+    inside = {name for name in parents if reaches(name)}
+    rows = {s["id"]: s for s in document["systems"]}
+    home = {name for name, s in rows.items() if only is None or inside & set(s["family"])}
+    links = [k for k in document["links"] if k["from"] in home or k["to"] in home]
+    drawn = home | {end for k in links for end in (k["from"], k["to"])}
+
+    nodes, edges = {}, []
+    for name in parents:
+        if name in inside:
+            nodes[f"family:{name}"] = {"label": name, "kind": "family", "hover": drives[name],
+                                       "color": palette.hue(name, palette.DARK), "family": name}
+            if parents[name] in inside:
+                edges.append((f"family:{parents[name]}", f"family:{name}", "contains"))
+    for name, one in rows.items():
+        if name not in drawn:
+            continue
+        mine = [f for f in one["family"] if f in inside]
+        first = one["family"][0] if one["family"] else ""
+        said = [one["phase"], one["note"]] if not one["private"] else []
+        nodes[name] = {"label": name, "hover": ". ".join(str(w) for w in said if w),
+                       "kind": "private repository" if one["private"] else "repository",
+                       "color": palette.hue(first, palette.DARK),
+                       **({} if one["private"] else {"repository": name})}
+        edges += [(f"family:{f}", name, "contains" if len(one["family"]) == 1 else "claims")
+                  for f in mine]
+    for one in document["outside"]:
+        if one["id"] in drawn:
+            nodes[one["id"]] = {"label": one["name"], "kind": "made elsewhere"}
+    return {"nodes": nodes, "edges": [
+        {"source": a, "target": b, "kind": kind} for a, b, kind in edges] + [
+        {"source": k["from"], "target": k["to"], "kind": k["what"],
+         "color": palette.NEUTRAL["accent"][palette.DARK]} for k in links]}
 
 
-@lru_cache(maxsize=4)
-def _document(path: Path, stamp: int) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+# --- a repository's code, from its clone
+
+# What a code graph has that a scene leaves out: an import is a node of its own
+# there beside the link it makes, and a module from elsewhere is in nothing here.
+ASIDE = ("import", "external_module")
+SECONDS = 240
 
 
-def _path(name: str) -> Path:
-    return SHOWS.joinpath(*name.split("/")[:-1], "show.json")
+def _git(clone: Path, *args: str) -> str:
+    done = subprocess.run(["git", "-C", str(clone), *args], capture_output=True, text=True,
+                          encoding="utf-8", timeout=30, check=True)
+    return done.stdout.strip()
 
 
 @lru_cache(maxsize=1)
-def _committed(stamps: tuple) -> tuple[dict, ...]:
-    found = []
-    for path, _ in stamps:
-        views = json.loads(path.read_text(encoding="utf-8"))["views"]
-        for view, held in views.items():
-            one = _listed(path, view)
-            if one and isinstance(held.get("graph"), dict):
-                found.append(one)
-    rank = {"Everything": 0, "Families": 1, "Projects": 2}
-    return tuple(sorted(found, key=lambda s: (rank[s["group"]], s["id"].lower())))
+def beside() -> Path:
+    """The folder the clones are in, from a worktree of this one too."""
+    try:
+        return Path(_git(HERE, "rev-parse", "--path-format=absolute",
+                         "--git-common-dir")).parent.parent
+    except (OSError, subprocess.SubprocessError):
+        return HERE.parent
 
 
-def committed() -> list[dict]:
-    """Every graph `docs/show/` holds, the whole corpus first."""
-    return list(_committed(tuple((p, p.stat().st_mtime_ns)
-                                 for p in sorted(SHOWS.rglob("show.json")))))
+def cartographer() -> list[str]:
+    """codecartographer's own command, in the environment its clone keeps."""
+    found = beside() / WEB.repo / ".venv"
+    return next(([str(p)] for p in (found / "Scripts" / "codecarto.exe",
+                                    found / "bin" / "codecarto") if p.is_file()), [])
+
+
+def cloned(names) -> list[str]:
+    return [name for name in names if (beside() / name / ".git").exists()]
+
+
+def _parsed(clone: Path, commit: str, program: list[str]) -> dict:
+    """What codecartographer reads in one commit. It is given the files of that
+    commit alone, so nothing uncommitted or untracked is in the graph."""
+    archive = subprocess.run(["git", "-C", str(clone), "archive", "--format=tar", commit],
+                             capture_output=True, timeout=60, check=True).stdout
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        root = Path(folder).resolve() / clone.name
+        with tarfile.open(fileobj=io.BytesIO(archive)) as packed:
+            files = [m for m in packed if m.isfile() or m.isdir()]
+            packed.extractall(root, members=files, filter="data")
+        kinds = sorted({Path(m.name).suffix for m in files if m.isfile()} - {""})
+        said = subprocess.run(
+            [*program, "repo", "graph", str(root), "-o", "json",
+             *[part for kind in kinds for part in ("-e", kind)]],
+            capture_output=True, text=True, encoding="utf-8", timeout=SECONDS, check=True,
+            env={**os.environ, "PYTHONUTF8": "1"}).stdout
+        # Where it was unpacked is this machine's, and no part of the graph.
+        here = json.dumps(str(root.parent) + os.sep)[1:-1]
+        return json.loads(said.replace(here, ""))
+
+
+def _as_graph(parsed: dict) -> tuple[dict, int]:
+    """(codecartographer's answer in the form `build` reads, how much of it is
+    set aside)."""
+    kept = {n["id"]: n for n in parsed["nodes"] if n.get("kind") not in ASIDE}
+    for one in kept.values():
+        place = str(one.get("file") or "").replace("\\", "/")
+        one["hover"] = f'{place}, line {one["line"]}' if place and one.get("line") else place
+    aside = {n["id"] for n in parsed["nodes"]} - set(kept)
+    return {"nodes": kept, "edges": [e for e in parsed["edges"] if not
+                                     {e["source"], e["target"]} & aside]}, len(aside)
+
+
+@lru_cache(maxsize=4)
+def _code(name: str, commit: str) -> dict:
+    graph, aside = _as_graph(_parsed(beside() / name, commit, cartographer()))
+    return {"graph": graph, "read_at": inventory.now(), "says":
+            f"{aside} imports and modules from elsewhere are left out." if aside else ""}
+
+
+def code(name: str) -> dict | str:
+    """A repository's code at its default branch as its clone last fetched it,
+    or why there is none. A commit is read once for as long as this runs."""
+    if not cloned([name]):
+        return f"{name} is not cloned here. The Repositories panel clones it"
+    if not cartographer():
+        return (f"its code is read by codecartographer's own command, and there is none in "
+                f"{WEB.repo}'s clone. `uv sync` there makes it")
+    clone = beside() / name
+    try:
+        commit = _git(clone, "rev-parse", "origin/HEAD")
+        with _READING:
+            return {**_code(name, commit), "commit": commit,
+                    "committed_at": _git(clone, "show", "-s", "--format=%cI", commit)}
+    except subprocess.TimeoutExpired:
+        return f"{name} was not read in time"
+    except (OSError, subprocess.CalledProcessError, ValueError, tarfile.TarError) as error:
+        return f"{name} could not be read: {type(error).__name__}"
+
+
+# --- which scenes there are
 
 
 def _ask(path: str, fetch) -> dict | None:
@@ -287,46 +403,71 @@ def live(fetch=instances.fetch) -> dict[str, tuple[dict, str]]:
             for name, (title, route) in found.items()}
 
 
+def here(document: dict | None = None) -> list[dict]:
+    """What this corpus and the clones beside it can make, the whole corpus first."""
+    document = document or systems.stated()
+    public = [s["id"] for s in document["systems"] if not s["private"]]
+    return [{"id": "index/estate", "title": "Every family and its repositories",
+             "group": "Everything"}] + [
+        {"id": f'family/{f["name"]}/estate', "title": f'{f["name"]}, the family',
+         "group": "Families"} for f in document["families"]] + [
+        {"id": f"project/{name}/code", "title": f"{name}, its code", "group": "Code"}
+        for name in (cloned(public) if cartographer() else [])]
+
+
 def listed(fetch=instances.fetch) -> list[dict]:
-    return committed() + [row for row, _ in live(fetch).values()]
+    return here() + [row for row, _ in live(fetch).values()]
 
 
 def _opens(have: set[str], name: str):
-    """What a node drawn for a family or a project is in more detail."""
+    """What a node drawn for a family or a repository is in more detail. One
+    live from codecartographer says so in `show`."""
     def of(node: dict) -> str | None:
         kind, _, one = str(node.get("show") or "").partition(":")
-        views = (f"{kind}/{one}/code", f"{kind}/{one}/estate")
+        family = node.get("family") if node.get("kind") == "family" else None
+        views = (f'family/{family or (one if kind == "family" else "")}/estate',
+                 f'project/{node.get("repository") or (one if kind == "project" else "")}/code')
         return next((v for v in views if v in have and v != name), None)
     return of
 
 
 def read(name: str, fetch=instances.fetch) -> dict | str:
-    """The scene by this id, or why there is none."""
-    rows = {row["id"]: row for row in committed()}
-    if name in rows:
-        path = _path(name)
-        document = _document(path, path.stat().st_mtime_ns)
-        view, came = document["views"][name.rsplit("/", 1)[1]], document["provenance"]
-        of = came.get("source") or came.get("claims") or {}
-        return build(view["graph"], name=name, title=rows[name]["title"],
-                     says=(view.get("metadata") or {}).get("caveat") or "",
-                     source={"document": path.relative_to(HERE).as_posix(),
-                             "repo": of.get("repo"), "commit": of.get("commit"),
-                             "drawn_by": (came.get("drawn_by") or {}).get("graph"),
-                             "drawn_at": came.get("drawn_at")},
-                     opens=_opens(set(rows), name))
-    if not name.startswith("live/"):
+    """The scene by this id, made now, or why there is none."""
+    document = systems.stated()
+    rows = {row["id"]: row for row in here(document)}
+    opens = _opens(set(rows), name)
+    kind, *rest = name.split("/")
+    if kind == "live":
+        row, route = live(fetch).get(name, (None, None))
+        if not row:
+            return (f"codecartographer is not serving {name}. "
+                    "`uv run qm dashboard --start web` starts it")
+        said = _ask(route, fetch) or {}
+        if not isinstance(said.get("graph"), dict):
+            return said.get("problem") or "codecartographer answered, and not with a graph"
+        return build(said["graph"], name=name, title=row["title"],
+                     says=(said.get("metadata") or {}).get("caveat") or "", opens=opens,
+                     source={"from": f"codecartographer, {route}", "read_at": inventory.now()})
+    if kind == "project" and len(rest) == 2 and rest[1] == "code":
+        public = {s["id"] for s in document["systems"] if not s["private"]}
+        if rest[0] not in public:
+            return f"no public repository on the roster is called {rest[0]}"
+        said = code(rest[0])
+        if isinstance(said, str):
+            return said
+        return build(said["graph"], name=name, title=f"{rest[0]}, its code", says=said["says"],
+                     opens=opens, source={
+                         "from": "its clone's default branch, as last fetched", "repo": rest[0],
+                         **{k: said[k] for k in ("commit", "committed_at", "read_at")}})
+    if name not in rows:
         return f"there is no scene {name}; `uv run qm scene` lists them"
-    row, route = live(fetch).get(name, (None, None))
-    if not row:
-        return (f"codecartographer is not serving {name}. "
-                "`uv run qm dashboard --start web` starts it")
-    said = _ask(route, fetch) or {}
-    if not isinstance(said.get("graph"), dict):
-        return said.get("problem") or "codecartographer answered, and not with a graph"
-    return build(said["graph"], name=name, title=row["title"],
-                 says=(said.get("metadata") or {}).get("caveat") or "",
-                 source={"document": f"codecartographer, {route}"}, opens=_opens(set(rows), name))
+    return build(estate(document, rest[0] if kind == "family" else None), name=name,
+                 title=rows[name]["title"], opens=opens, source={
+                     "from": "the roster, the family record and two registries",
+                     "read_at": inventory.now()},
+                 says="A family and a link are what a person stated. A missing link is a missing "
+                      "statement, and not evidence that nothing passes. A repository two families "
+                      "claim is outside both, with a link to each.")
 
 
 # --- the panel that draws one

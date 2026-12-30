@@ -162,7 +162,7 @@ COMMANDS: tuple[tuple[str, str], ...] = (
     ("instances", "every server running on this machine, and which one each is"),
     ("splash", "one local page with every repository and demo, its state and its controls"),
     ("app", "that page as an application: full screen, in an openly licensed browser"),
-    ("scene", "a graph codecartographer drew, as the document every 3D view reads"),
+    ("scene", "the families, or a repository's code, as the document every 3D view reads"),
     ("demo", "run one topology through every window and check they agree"),
     ("journey-pictures", "take the journeys' pictures from the surfaces that are up"),
     ("mathematics", "every mathematical mapping states what it has not earned"),

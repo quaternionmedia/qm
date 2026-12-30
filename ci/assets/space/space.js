@@ -487,7 +487,7 @@ const named = () => {
 
 async function load(id) {
   const turn = ++asked
-  said.textContent = 'Reading'
+  said.textContent = /^project\//.test(id) ? 'Reading its code, which can take a minute' : 'Reading'
   try {
     const scene = await read(`/scene.json?of=${encodeURIComponent(id)}`)
     if (turn !== asked) return
@@ -505,8 +505,9 @@ async function load(id) {
     const from = scene.source
     part('says').textContent = [scene.says,
       scene.left_out ? `${many(scene.left_out, 'edge names', 'edges name')} something the graph lacks, and are left out.` : '',
-      `From ${from.document}` + (from.commit ? `, ${from.repo} at ${from.commit.slice(0, 7)}` : '')
-      + (from.drawn_at ? `, drawn ${from.drawn_at.slice(0, 10)}` : '') + '.'].filter(Boolean).join(' ')
+      `From ${from.from}`
+      + (from.commit ? `: ${from.repo} at ${from.commit.slice(0, 7)}, of ${from.committed_at.slice(0, 10)}` : '')
+      + (from.read_at ? `. Read ${new Date(from.read_at).toLocaleString()}` : '') + '.'].filter(Boolean).join(' ')
     said.textContent = `${scene.title}: ${many(scene.nodes.length, 'node')}, ${many(scene.links.length, 'link')}`
     list.setAttribute('aria-label', scene.title)
     space?.show()

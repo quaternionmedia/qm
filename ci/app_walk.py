@@ -67,9 +67,12 @@ def space(page, soon):
     page.keyboard.press("Enter")
     yield "Enter goes into the graph it stands for", has(
         "part('pick').value === 'project/codecartographer/code'"
-        " && document.activeElement === rows[0]", timeout=20000)
-    page.keyboard.press("ArrowDown")
+        " && document.activeElement === rows[0]", timeout=90000)     # its code is read now
     few = now("rows.length")
+    for _ in range(few):                             # past what holds nothing
+        page.keyboard.press("ArrowDown")
+        if now("document.activeElement.getAttribute('aria-expanded')") == "false":
+            break
     page.keyboard.press("ArrowRight")
     yield "an arrow opens a node", has("rows.length > arg", few)
     page.evaluate("() => document.querySelector('main').dispatchEvent(new Event('dock:again'))")
