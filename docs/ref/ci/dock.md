@@ -32,7 +32,7 @@ page = dock.page(
   each panel, keeping the arrangement, the scroll and the focus. `lost` is what
   the page says when its server stops answering.
 - **`styles`** is the path of the page's own stylesheet, for what is inside its
-  panels. It names colours as tokens: `var(--qm-ok)`, never a value.
+  panels, or a tuple of several. It names colours as tokens: `var(--qm-ok)`, never a value.
 - **`script`** is the path of the page's own module, for a panel with controls.
   It sends `main` a `dock:again` event to have the page read again now, and a
   control with a `data-hold` of its own keeps the focus across a reading. A tuple

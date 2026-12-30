@@ -1,0 +1,79 @@
+{
+  "schema": "scene-vectors/1",
+  "says": "What every view in three dimensions answers for one scene. docs/ref/scenes.md states the rules, and ci/tests/test_scene.py holds ci/scene.py and ci/assets/space/core.js to these.",
+  "graph": {"directed": true, "nodes": {
+    "root": {"label": "root", "metadata": {"kind": "directory", "depth": 0}},
+    "src": {"label": "src", "metadata": {"kind": "directory", "depth": 1}},
+    "src/a.py": {"label": "a.py", "metadata": {"kind": "file", "depth": 2}},
+    "src/b.py": {"label": "b.py", "metadata": {"kind": "file", "depth": 2}},
+    "run": {"label": "run", "metadata": {"kind": "function", "depth": 3, "color": "#6db2ff", "hover": "def run()"}},
+    "stop": {"label": "stop", "metadata": {"kind": "function", "depth": 3}},
+    "docs": {"label": "docs", "metadata": {"kind": "directory", "depth": 1}},
+    "docs/x.md": {"label": "x.md", "metadata": {"kind": "file", "depth": 2}},
+    "away": {"label": "away", "metadata": {"kind": "project", "show": "project:away"}}
+  }, "edges": [
+    {"source": "root", "target": "src", "metadata": {"kind": "contains"}},
+    {"source": "root", "target": "docs", "metadata": {"kind": "contains"}},
+    {"source": "src", "target": "src/a.py", "metadata": {"kind": "contains"}},
+    {"source": "src", "target": "src/b.py", "metadata": {"kind": "contains"}},
+    {"source": "docs", "target": "docs/x.md", "metadata": {"kind": "contains"}},
+    {"source": "src/a.py", "target": "run"},
+    {"source": "src/a.py", "target": "stop"},
+    {"source": "run", "target": "stop", "metadata": {"kind": "calls"}},
+    {"source": "run", "target": "run", "metadata": {"kind": "calls"}},
+    {"source": "src/b.py", "target": "run", "metadata": {"kind": "imports", "color": "#e5a83b"}},
+    {"source": "src/b.py", "target": "stop", "metadata": {"kind": "imports", "color": "#e5a83b"}},
+    {"source": "docs/x.md", "target": "src/b.py", "metadata": {"kind": "names", "style": "dashed"}},
+    {"source": "docs/x.md", "target": "run", "metadata": {"kind": "names", "color": "#888888"}},
+    {"source": "away", "target": "docs/x.md", "metadata": {"kind": "names", "style": "dashed"}},
+    {"source": "run", "target": "gone", "metadata": {"kind": "calls"}}
+  ]},
+  "scene": {"schema": "scene/1", "id": "vectors", "title": "Two folders and a neighbour", "says": "", "source": {}, "size": 14.3, "left_out": 1, "nodes": [
+    {"id": "root", "label": "root", "kind": "directory", "in": null, "at": [0.0, 0.0, 0.0], "size": 10.57, "parts": 2, "within": 7, "levels": 3, "ties": 1},
+    {"id": "src", "label": "src", "kind": "directory", "in": "root", "at": [0.0, 0.0, 0.0], "size": 5.84, "parts": 2, "within": 4, "levels": 2, "ties": 2},
+    {"id": "src/a.py", "label": "a.py", "kind": "file", "in": "src", "at": [0.0, 0.0, 0.0], "size": 2.55, "parts": 2, "within": 2, "levels": 1, "ties": 3},
+    {"id": "run", "label": "run", "kind": "function", "in": "src/a.py", "at": [1.05, 0.61, 0.0], "size": 1.0, "parts": 0, "within": 0, "levels": 0, "ties": 3, "colour": "#6db2ff", "note": "def run()"},
+    {"id": "stop", "label": "stop", "kind": "function", "in": "src/a.py", "at": [-0.78, -0.61, 0.71], "size": 1.0, "parts": 0, "within": 0, "levels": 0, "ties": 2},
+    {"id": "src/b.py", "label": "b.py", "kind": "file", "in": "src", "at": [4.08, 0.0, 0.0], "size": 1.0, "parts": 0, "within": 0, "levels": 0, "ties": 3},
+    {"id": "docs", "label": "docs", "kind": "directory", "in": "root", "at": [8.04, 0.0, 0.0], "size": 1.15, "parts": 1, "within": 1, "levels": 1, "ties": 3},
+    {"id": "docs/x.md", "label": "x.md", "kind": "file", "in": "docs", "at": [8.04, 0.0, 0.0], "size": 1.0, "parts": 0, "within": 0, "levels": 0, "ties": 3},
+    {"id": "away", "label": "away", "kind": "project", "in": null, "at": [13.3, 0.0, 0.0], "size": 1.0, "parts": 0, "within": 0, "levels": 0, "ties": 1, "opens": "project/away/estate"}
+  ], "links": [
+    {"from": "run", "to": "stop", "kind": "calls"},
+    {"from": "run", "to": "run", "kind": "calls"},
+    {"from": "src/b.py", "to": "run", "kind": "imports", "colour": "#e5a83b"},
+    {"from": "src/b.py", "to": "stop", "kind": "imports", "colour": "#e5a83b"},
+    {"from": "docs/x.md", "to": "src/b.py", "kind": "names", "dashed": true},
+    {"from": "docs/x.md", "to": "run", "kind": "names", "colour": "#888888"},
+    {"from": "away", "to": "docs/x.md", "kind": "names", "dashed": true}
+  ]},
+  "sight": [
+    {"open": [], "shown": ["root", "away"], "ties": [{"from": "away", "to": "root", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root"], "shown": ["root", "src", "docs", "away"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "src"], "shown": ["root", "src", "src/a.py", "src/b.py", "docs", "away"], "ties": [{"from": "src/b.py", "to": "src/a.py", "count": 2, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}, {"from": "docs", "to": "src/a.py", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "docs"], "shown": ["root", "src", "docs", "docs/x.md", "away"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "src", "src/a.py", "docs"], "shown": ["root", "src", "src/a.py", "run", "stop", "src/b.py", "docs", "docs/x.md", "away"], "ties": [{"from": "run", "to": "stop", "count": 1, "dashed": false, "kinds": ["calls"], "colour": null}, {"from": "src/b.py", "to": "run", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "src/b.py", "to": "stop", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs/x.md", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}, {"from": "docs/x.md", "to": "run", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["src"], "shown": ["root", "away"], "ties": [{"from": "away", "to": "root", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]}
+  ],
+  "node": [
+    {"open": ["root"], "node": "src", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}], "loops": []},
+    {"open": ["root", "src", "src/a.py", "docs"], "node": "src", "holders": ["root"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}], "loops": []},
+    {"open": ["root", "src", "src/a.py", "docs"], "node": "run", "holders": ["root", "src", "src/a.py"], "ties": [{"from": "run", "to": "stop", "count": 1, "dashed": false, "kinds": ["calls"], "colour": null}, {"from": "src/b.py", "to": "run", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs/x.md", "to": "run", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}], "loops": ["calls"]},
+    {"open": ["root"], "node": "docs", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}], "loops": []}
+  ],
+  "stands": [
+    {"open": [], "node": "stop", "stands_for": "root"},
+    {"open": ["src"], "node": "src/b.py", "stands_for": "root"},
+    {"open": ["root"], "node": "run", "stands_for": "src"},
+    {"open": ["root", "src"], "node": "run", "stands_for": "src/a.py"},
+    {"open": ["root", "src", "src/a.py"], "node": "run", "stands_for": "run"},
+    {"open": [], "node": "away", "stands_for": "away"}
+  ],
+  "first": [
+    {"most": 1, "open": []},
+    {"most": 2, "open": []},
+    {"most": 4, "open": ["root"]},
+    {"most": 6, "open": ["root"]},
+    {"most": 9, "open": ["root", "src", "docs", "src/a.py"]}
+  ]
+}

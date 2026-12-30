@@ -196,12 +196,13 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
-Five panels say what the org has, read from committed files by
-`ci/systems.py`, which states nothing of its own:
+These panels say what the org has. `ci/systems.py` reads them from committed
+files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 
 | Panel | It shows | It reads |
 |---|---|---|
 | Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
+| Space | Any graph codecartographer drew, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | `docs/show/`, and codecartographer while it is serving |
 | Inventory | Every repository on the host, to search and narrow, and what a person has to settle | `status/inventory.yaml` |
 | System | The one chosen: what runs here, what passes to and from it, what a person stated and what was measured | all of them |
 | Tools | What the work stands on, and which of it is open | `ci/credits-registry.yaml` |
