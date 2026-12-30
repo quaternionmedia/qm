@@ -1096,12 +1096,14 @@ re-checked and is re-derived before anyone acts on it.
   *Written, not merged* until they are. codecartographer#201 is stacked on
   codecartographer#200, and alfred#188 on alfred#187. qmcp#172 is on another
   subject and waits on none of them. (2026-12-29)
-- alfred's browser suite, run on alfred#188 against `./al host up` on one
-  Windows machine, fails for two reasons that are not that branch's: the text
-  templates want ImageMagick, which that machine lacks, and the shared cut
-  fixtures do not list the `dropped` count that `cutRanges` returns, on the
-  base branch too. The second is a repair to `fix/draft-numbers-per-title`,
-  not made. (2026-12-29)
+- alfred#188 carries two repairs to alfred's browser suite that the stack
+  beneath it wants too: the shared cut fixtures state the counts `cutRanges`
+  returns, and the transcript's drags have room on a phone. Until it lands,
+  each pull request of that stack from alfred#180 up fails those tests. Its
+  `slot` check fails on every one, because the corpus alfred pins asks that a
+  stacked pull request be a draft; looksatwords#26 fails `slot` while
+  looksatwords#25 is open, for the older rule its pin holds. A pin bump in
+  each clears it. (2026-12-29)
 - codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
   is on no remote, and its pull request, codecartographer#70, was closed
   unmerged. Whether it is kept is not established. (2026-12-29)
