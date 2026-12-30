@@ -40,14 +40,11 @@ CONTRACTS = {"surfaces": [{"id": "wire", "publisher": {"repo": "hub"},
 @pytest.fixture
 def document():
     return systems.build(HOST, ENTRIES, {"show": "shows", "core": "**core**", "inner": "in it"},
-                         {"inner": "show"}, CONTRACTS, TOOLS,
-                         {"roles": {"host": "serves"}, "requirements": [
-                             {"id": "r", "roles": ["host"], "needs": "a `key`", "whose": "person",
-                              "checked_by": "nothing"}]})
+                         {"inner": "show"}, CONTRACTS, TOOLS)
 
 
 def drawn(document, runs=None):
-    return {p.id: p.body for p in systems.panels(document, runs or {}, [("System", "One <1>")])}
+    return {p.id: p.body for p in systems.panels(document, runs or {}, {"hub": "<p>its clone</p>"})}
 
 
 def test_the_join_lists_every_repository_once(document):
@@ -74,11 +71,29 @@ def test_links_come_from_both_registries(document):
         ("ed", "Ed", "https://example.org/ed"), ("Elsewhere", "Elsewhere", "https://example.org")}
 
 
+def test_who_is_to_join_the_family_is_a_planned_link_until_it_runs():
+    """Mutation: plan a link to a member that runs, or to one already linked, or
+    list what is planned beside what passes."""
+    plan = {"phases": [{"id": "core", "runs": True}, {"id": "next", "runs": False}], "members": [
+        {"name": "hub", "phase": "core"}, {"name": "part", "phase": "next", "needs": ["a <test>"]},
+        {"name": "joined", "phase": "next"}]}
+    link, = systems.planned(plan, [{"from": "hearth", "to": "joined"}])
+    assert (link["from"], link["to"], link["planned"], link["needs"]) == (
+        "hearth", "part", True, ["a <test>"])
+    entries = [{"name": "hearth"}, {"name": "part"}]
+    document = systems.build({}, entries, {}, {}, {}, {}, plan)
+    panels = drawn(document)
+    assert panels["map"].count('class="link planned"') == 1 + 1     # part, and joined is outside
+    assert "It still needs a &lt;test&gt;." in panels["system"]
+    hub = panels["system"].split('id="system-hearth"')[1].split("</article>")[0]
+    assert hub.count("<h4>Planned</h4>") == 1 and "<h4>What passes</h4>" not in hub
+
+
 def test_what_the_files_disagree_about_is_left_for_a_person(document):
     """Mutation: test the host alone, and `gone` is said to be in no family."""
-    why = {s["id"]: s["why"] for s in document["to_settle"]}
+    why = {s["id"]: s["title"] for s in document["to_settle"]}
     assert set(why) == {"gone", "part", "private-01"}
-    assert "no repository by this name" in why["gone"] and "no family" in why["private-01"]
+    assert "not on the host" in why["gone"] and "no family" in why["private-01"]
 
 
 def test_an_inner_family_is_under_its_outer_one(document):
@@ -114,7 +129,7 @@ def test_every_chip_and_every_name_leads_to_a_page_of_its_own():
     ids = re.findall(r'<article id="([^"]+)"', body)
     assert len(ids) == len(set(ids))
     assert set(re.findall(r'href="#([^"]+)"', body)) <= set(ids)
-    assert body.count('class="link"') == len(systems.read()["links"]) > 0
+    assert body.count('class="link') == len(systems.read()["links"]) > 0
 
 
 def test_every_family_has_a_colour_of_its_own():
@@ -129,10 +144,22 @@ def test_every_family_has_a_colour_of_its_own():
 
 
 def test_what_a_file_says_is_escaped(document):
-    """Mutation: drop the escape from a description, or from a machine's fact."""
+    """Mutation: drop the escape from a description, ."""
     panels = drawn(document)
-    assert "The &lt;hub&gt;" in panels["system"] and "One &lt;1&gt;" in panels["machines"]
-    assert "<hub>" not in "".join(panels.values()) and "<1>" not in panels["machines"]
+    assert "The &lt;hub&gt;" in panels["system"]
+    assert "<hub>" not in "".join(panels.values())
+
+
+def test_a_systems_page_has_its_clone_and_leaves_out_what_nobody_said(document):
+    """Mutation: write a fact whose value is empty or `unstated`."""
+    body = drawn(document)["system"]
+    assert body.count("<p>its clone</p>") == 1
+    assert "unstated" not in body and "<dd></dd>" not in body and "No link is" not in body
+
+
+def test_what_a_file_puts_in_backticks_is_code_and_nothing_else():
+    """Mutation: set the code before the escape."""
+    assert systems.code("a `b<c`") == "a <code>b&lt;c</code>"
 
 
 def test_a_dot_is_drawn_only_for_what_is_up_and_is_said_in_words(document):
@@ -166,3 +193,14 @@ def test_the_join_is_read_again_when_a_file_changes(tmp_path, monkeypatch):
     import os
     os.utime(copy, ns=(1, 1))
     assert systems.read()["org"] == "another"
+
+
+def test_the_map_is_printed_in_utf_8_and_names_what_it_was_read_from():
+    """Mutation: print it as text, and a console's own encoding reaches the reader."""
+    import os
+    import subprocess
+    done = subprocess.run([sys.executable, str(CI_DIR / "systems.py")], capture_output=True, check=True,
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+    said = json.loads(done.stdout.decode("utf-8"))
+    assert said["schema"] == "systems/1" and "\u2014" in json.dumps(said, ensure_ascii=False)
+    assert all((CI_DIR.parent / path).is_file() for path in said["read_from"])

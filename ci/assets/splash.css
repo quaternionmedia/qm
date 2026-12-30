@@ -36,6 +36,21 @@ h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
 #said { flex: none; margin: 0; padding: 6px 16px; background: var(--qm-sunken); border-top: 1px solid var(--qm-line); }
 #said:empty { padding: 0; border: 0; }
 
+/* ---- what needs a person ---- */
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps > li { padding: 4px 0 16px; border-bottom: 1px solid var(--qm-line); }
+.steps > li:last-child { border-bottom: 0; }
+.brief { margin-top: 8px; }
+.brief li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 3px 0; }
+.brief .name { font-size: 1rem; }
+.brief .acts { margin: 0 0 0 auto; }
+.brief .job { flex-basis: 100%; }
+pre { margin: 4px 0 0; font: .8125rem/1.5 var(--qm-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.how { padding-left: 20px; }
+.how li { margin-top: 12px; }
+.stacked { display: block; }
+.stacked dd { margin-bottom: 8px; }
+
 /* ---- the systems, drawn by `ci/systems.py` ---- */
 .map { display: block; width: 100%; min-width: 660px; height: auto; margin-top: 12px; }
 section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
@@ -68,6 +83,7 @@ section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
 .chip:focus-visible { outline: none; }
 .map .chip:focus-visible rect { stroke: var(--qm-accent); stroke-width: 3; }
 .link { fill: none; stroke: var(--qm-muted); stroke-width: 1.25; opacity: .55; }
+.link.planned { stroke-dasharray: 5 5; }
 .chosen .link { opacity: .15; }
 .chosen .link.on { stroke: var(--qm-accent); stroke-width: 2; opacity: 1; }
 .chosen .chip:not(.near) { opacity: .5; }

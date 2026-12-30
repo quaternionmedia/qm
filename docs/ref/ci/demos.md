@@ -196,29 +196,84 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
+**To do** is the first panel, and holds what needs a person: each thing, what to
+do about it, and the press or the command that does it. `ci/todo.py` decides
+what is there and in what order.
+
+| It lists | Its way out |
+|---|---|
+| A request in the harness that waits for an answer | the command that answers it |
+| A clone git cannot read, or one with work no other machine holds | its folder |
+| A clone that is out of date, with nothing in the way | **Update**, or **Update all** |
+| A clone nothing has been fetched to for a week | **Fetch every clone** |
+| A port an application needs, held by something unknown | the command that names the holder |
+| An entry the roster and the host disagree about | the file and the field to correct |
+
+A panel shows what a person can act on and what they came to look up. What is in
+order is a count to open, and how a thing is known is on this page and not on
+that one.
+
 These panels say what the org has. `ci/systems.py` reads them from committed
 files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 
 | Panel | It shows | It reads |
 |---|---|---|
-| Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
-| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the files the map reads, the clones here, and codecartographer |
-| Inventory | Every repository on the host, to search and narrow, and what a person has to settle | `status/inventory.yaml` |
-| System | The one chosen: what runs here, what passes to and from it, what a person stated and what was measured | all of them |
-| Tools | What the work stands on, and which of it is open | `ci/credits-registry.yaml` |
-| Machines | This machine, unnamed, and what each role needs | `ci/orchestration.yaml` |
+| Map | Every rostered repository by family, a curve for each declared link, and a dashed one for each that is planned | what `uv run qm systems` prints |
+| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the same map, the clones here, and codecartographer |
+| Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
+| System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |
+| Tools | What the work stands on that is not open source, then the rest | `ci/credits-registry.yaml` |
 
+- **There is one map.** `uv run qm systems` prints it as JSON, joined from the
+  roster, the family record and the registries. Map, Space and the
+  [systems map](../../catalogue/systems-map.md) are drawn from it, and any
+  other view reads it too.
 - **A link is one somebody declared**: a pinned contract in
   `ci/interop-registry.yaml`, or an entry under `links:` in
   `ci/credits-registry.yaml`. A missing curve is a missing declaration, and not
   evidence that nothing passes.
+- **A planned link** runs from hearth to each member of `ci/family-demo.yaml`
+  that does not run yet. The System panel says what it still needs. It becomes
+  a link once somebody declares one.
 - **By keyboard**: Tab reaches the map, the arrows move along it, Enter opens a
   system, and Escape goes back.
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
 
-**Repositories** holds every clone here, what needs a person first: uncommitted
-changes, commits no remote holds, a branch behind its remote copy. **Not on this
+**Families** opens each family's repositories. For the performing family it also
+starts the ways to bring it up, from the checkouts
+[develop a family member](../../usage/develop-a-family-member.md) says to make:
+
+| Setup | It runs | Then |
+|---|---|---|
+| Play Loopback | hearth's `demo/loopback.py` | press GO on the hub's page |
+| Work on the family | `qm family-demo --dev` | open the family's own dashboard, or restart one application |
+| Check each application | `qm family-demo` | open its report |
+| Check the show | `qm family-demo --stage` | open its report |
+
+While one is up, each application links to its page and says what became of the
+last cue sent to it. **Check the contract** asks hearth whether the hub keeps
+it. The source is `ci/setups.py`.
+
+- **It fires no cue.** GO is pressed on the hub's page or the family's own
+  dashboard, by a person.
+- **Three of the four share ports**, so one of those runs at a time.
+- **Stop ends what this page started**, and every application under it. One
+  started from a terminal is shown and is stopped there.
+- **The checks are the ones that go with the members.** Where the checkouts'
+  folder holds this repository too, as `qm`, its `family-demo` is run.
+- **Loopback starts empty each time**: its state is under the checkouts' own
+  folder, in `loopback`.
+
+**Machines** lists each machine that `uv run qm orchestrator --expect` has named,
+whether it is connected now, and the one command that opens it or connects it.
+Where there is none it gives the two steps that add one. What each role needs
+in full is `uv run qm orchestrator --requirements` and
+[machines that come and go](../../journeys/machines-that-come-and-go.md).
+
+**Repositories** holds every clone here, and folds away those in order: what is
+left has uncommitted changes, commits no remote holds, or a branch behind its
+remote copy. **Not on this
 machine** holds the rest, the roster's first. Between them they list every
 repository in `status/inventory.yaml`, every roster entry, and every clone
 beside this one that neither names. A row that offers nothing says why.
@@ -227,7 +282,7 @@ beside this one that neither names. A row that offers nothing says why.
 |---|---|---|
 | Clone | Clones the repository beside this one, with `gh` | where it is on the host and not here |
 | Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
-| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own |
+| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own; **Update all** does each of those |
 | Open folder | Shows it in the file manager | on any clone |
 | Start | Starts its application, as `qm dashboard --start` does | where nothing holds its port |
 | Stop | Stops its application | only where `qm dashboard --start` or this page started it |
@@ -245,17 +300,13 @@ beside this one that neither names. A row that offers nothing says why.
 - **A private repository is called by its reference**, as in `qm estate`. Its
   link and its folder carry its name.
 
-It also lists the surfaces above, the performing family's demo, hearth's Loopback,
-any other server a run-file declares, and the demos that run in a terminal,
+It also lists the surfaces above, any other server a run-file declares, and the demos that run in a terminal,
 with the command for each entry that is not up. An open page reads the machine
 again every ten seconds, and says so when its server stops answering.
 
 - **`up` needs more than a held port.** A surface is up when a run-file for its
-  own repository names the process that answers; a performing demo is up when an
-  application on one of its ports answers `GET /family/identity`. Any other
+  own repository names the process that answers. Any other
   listener reads `unidentified`.
-- **A show is started by its command.** The page gives the command for the
-  performing family and for Loopback, and a person runs it.
 - **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
   addressed to loopback by name.
 - **It claims no state for a demo that opens no port.** The terminal front end
@@ -286,7 +337,7 @@ browser's installer puts it.
 | To | Press |
 |---|---|
 | Close it | Alt+F4, or Cmd+Q on macOS |
-| Come back from a link | Alt+Left |
+| Come back from a link | [Right-click](service.md#the-window) in Chromium, Alt+Left in the others |
 | Leave full screen and keep the window | F11, in ungoogled-chromium |
 
 - **It installs nothing.** Where none is found it names the three and where each
@@ -297,6 +348,8 @@ browser's installer puts it.
 - **It uses the splash page that is up**, known by its run-file and its health
   answer. Where none is, it serves one for as long as the window is open. A port
   something else holds is refused, and `--port` names another.
+- **It can be kept up.** [The standing service](service.md) starts the page at
+  sign-in and gives it a shortcut.
 - **One window to a browser.** A second is refused while the first is open.
 - **`--walk` is the check a person or a session runs**, since no test here opens
   a browser. It needs a screen, and takes over that screen while it runs. It

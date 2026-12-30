@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon  # noqa: E402
 import palette  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -37,7 +38,7 @@ FONTS = (("Big Shoulders Display", 800, "big-shoulders-display-latin-800-normal.
 
 # What a server sends with a page made here.
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
-       "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+       "connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 class Panel(NamedTuple):
@@ -95,6 +96,7 @@ def assets() -> dict[str, tuple[str, bytes]]:
     found = {f"/dock/{path.name}": (kinds[path.suffix], path.read_bytes())
              for path in sorted(FILES.iterdir()) if path.suffix in kinds}
     found["/dock/tokens.css"] = (kinds[".css"], tokens().encode("utf-8"))
+    found["/dock/icon.png"] = ("image/png", icon.png(128))
     for _, _, file in FONTS:
         found[f"/dock/fonts/{file}"] = ("font/woff2", (FONT_FILES / file).read_bytes())
     return found
@@ -103,11 +105,12 @@ def assets() -> dict[str, tuple[str, bytes]]:
 def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, *,
          refresh: int | None = None, lost: str = "",
          styles: str | tuple[str, ...] = "",
-         script: str | tuple[str, ...] = "") -> str:
+         script: str | tuple[str, ...] = "", window: str | None = None) -> str:
     """The whole page. `name` keys the arrangement a browser keeps; `status`
     and `lost` are HTML; `refresh` is seconds between readings; `styles` is the
     path of the caller's own stylesheet, or stylesheets, for what is inside its
-    panels, and `script` of its own module, or modules. One asks for a new reading by
+    panels, and `script` of its own module, or modules; `window` names the
+    window where that is not the title. One asks for a new reading by
     sending `main` a `dock:again` event, brings a panel forward with a
     `dock:show` event whose detail is the panel's id, and hears `dock:read`
     after a reading. A control in a panel keeps the focus across a reading
@@ -131,7 +134,7 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)}</title><script src="/dock/theme.js"></script>{sheets}</head>
+<title>{e(window or title)}</title><link rel="icon" type="image/png" href="/dock/icon.png"><script src="/dock/theme.js"></script>{sheets}</head>
 <body><header class="bar"><h1>{e(title)}</h1><div id="status">{status}</div>
 <div class="panels"><button id="panels-button" type="button" aria-haspopup="menu"
 aria-expanded="false" aria-controls="panels-menu" hidden>Panels</button>

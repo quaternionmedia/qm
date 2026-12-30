@@ -2,28 +2,50 @@
 
 The [media tools](index.md) stand on a second set of tools: the ones used to write, check and ship them. This page shows how the two connect, and says which of them are open source.
 
-```mermaid
-flowchart TB
-  work["<b>Where the work happens</b><br/>Windows, macOS, Ubuntu, Linux Mint and other Unix-like systems<br/>VS Code, Android Studio, Obsidian<br/>Claude Code, Codex, Copilot, Open WebUI · Ollama<br/>Talk: Discord, Slack, SMS"]
-  track["<b>How it is kept track of</b><br/>qm: rules and decisions · qmcp: tools and approvals<br/>dossier: status · Codecarto: maps · hearth: shared contract"]
-  media["<b>Media tools made here</b><br/>Run a show: ShowRunner, ShowStopper, ShowEos<br/>Play live: uPhonor, qMetronome, Carlos<br/>Read and rehearse: Leo, Joe, vox<br/>Edit video: Alfred, Otto"]
-  community["<b>Community tools</b><br/>WLED, OpenDeck, Open Stage Control,<br/>Chataigne, screenplay-tools"]
-  ship["<b>How it is built and shipped</b><br/>Git, GitHub · uv, npm, Vite<br/>pytest, Playwright · Pages, PyPI, Docker<br/>Hosts: Squarespace, AWS, Google Cloud, Vultr, Akamai"]
-  work -->|agents read AGENTS.md| track
-  track -->|cues, renders, captions| media
-  media -.->|OSC, MIDI, sACN, Art-Net| community
-  media --> ship
-```
-
-A solid line is a link in a project's code or documentation. The dotted line is recommended and has not been tested, except for screenplay-tools, which ShowRunner already uses.
+Every view of the systems draws one map, which `uv run qm systems` prints: this page, and the Map and Space panels of the [dashboard](../ref/ci/demos.md#the-splash-page). To add a link, add a line under `links:` in `ci/credits-registry.yaml`.
 
 ## The links between tools
 
 <!-- links: begin, written by `uv run qm credits --write` -->
 
-| From | To | What crosses |
+```mermaid
+flowchart LR
+  n0["Agent harness"] --> n1["qm"]
+  n2["Ollama"] --> n3["qmcp"]
+  n3 --> n4["alfred"]
+  n5["hearth"] --> n6["ShowRunner"]
+  n5 --> n7["ShowStopper"]
+  n5 --> n8["carlos"]
+  n5 --> n9["joe"]
+  n5 --> n10["leo"]
+  n9 --> n4
+  n11["otto"] --> n4
+  n12["screenplay-tools"] --> n6
+  n13["rad"] --> n14["codecartographer"]
+  n13 --> n15["dossier"]
+  n5 --> n16["apothecary"]
+  n5 -.-> n17["holophonor"]
+  n5 -.-> n18["midiphonor"]
+  n5 -.-> n19["wolf"]
+  n5 -.-> n20["ludwig"]
+  n5 -.-> n21["waveofhormuz"]
+  n5 -.-> n22["loopwall"]
+  n5 -.-> n23["qmetronome"]
+  n5 -.-> n24["stomp"]
+  n5 -.-> n25["uPhonor"]
+  n5 -.-> n26["Cuelist-python"]
+  n5 -.-> n27["QLab-python"]
+  n5 -.-> n28["TheatreMix-python"]
+  n5 -.-> n29["cesar"]
+  n5 -.-> n30["aes"]
+  n5 -.-> n31["ira"]
+```
+
+A dotted arrow is planned.
+
+| From | To | What passes |
 |---|---|---|
-| Agent harness | qm | `AGENTS.md`, read before any work starts |
+| Agent harness | qm | AGENTS.md, read before any work starts |
 | Ollama | qmcp | Answers from a local model, in tests and in real work |
 | qmcp | alfred | Renders and captions, behind a person's approval |
 | hearth | ShowRunner | The contract by which one app cues another |
@@ -34,10 +56,33 @@ A solid line is a link in a project's code or documentation. The dotted line is 
 | joe | alfred | Transcribed sound, through vox |
 | otto | alfred | Every frame and render |
 | screenplay-tools | ShowRunner | Scripts in Fountain format |
+| rad | codecartographer | The rad-interaction-contract, at a version it pins |
+| rad | dossier | The rad-interaction-contract, at a version it pins |
+| hearth | apothecary | The family-contract, at a version it pins |
+
+### Planned
+
+| From | To | What it still needs |
+|---|---|---|
+| hearth | holophonor | to answer hearth's contract without opening a MIDI or audio device; a fixed set of messages to replay in the demo |
+| hearth | midiphonor | to name the browser it runs in; to answer hearth's contract on a given port; a real check of its own |
+| hearth | wolf | to answer hearth's contract, sending MIDI nowhere; tests |
+| hearth | ludwig | a stand-in for the mixing desk, so that no real one is reached |
+| hearth | waveofhormuz | a branch somebody is working on; to answer hearth's contract |
+| hearth | loopwall | to answer hearth's contract without opening a browser; a working link to ShowRunner |
+| hearth | qmetronome | an Android emulator the demo can start |
+| hearth | stomp | a stand-in for its hardware; to answer hearth's contract |
+| hearth | uPhonor | a stand-in for its hardware; to answer hearth's contract |
+| hearth | Cuelist-python | a plugin that ShowRunner loads |
+| hearth | QLab-python | a stand-in for QLab |
+| hearth | TheatreMix-python | a stand-in for TheatreMix |
+| hearth | cesar | a way to run with no lighting or video device |
+| hearth | aes | a sender and a receiver on one machine, with lost sound counted |
+| hearth | ira | a stand-in for the lights, so that no real rig is reached |
 
 <!-- links: end -->
 
-To browse these beside every repository, its family and whether it is running here, open the [splash page](../ref/ci/demos.md#the-splash-page) and its Map panel.
+OSC, MIDI, sACN and Art-Net would link the media tools to WLED, OpenDeck, Open Stage Control and Chataigne. Nobody has tested one.
 
 ## The tools, layer by layer
 

@@ -37,22 +37,21 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
+import documents  # noqa: E402
 import roster  # noqa: E402
 from make_workspace import resolve  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 INVENTORY = HERE / "status" / "inventory.yaml"
-PRIVATE = HERE / "inventory-private.json"
-BESIDE = HERE.parent
+PRIVATE = roster.CLONE / "inventory-private.json"
+BESIDE = roster.CLONE.parent
 
 # How long a reading of every clone stands before an open page has it taken
 # again. It runs git several times for each, so it is not taken per request.
 FRESH = 60.0
-READERS = 8     # clones read at once
+READERS = min(8, 2 * (os.cpu_count() or 1))     # clones read at once
 WORKERS = 4     # acts under way at once
 PATIENCE = {"clone": 1800, "fetch": 180, "update": 120}
 
@@ -110,7 +109,7 @@ def listed(inventory: dict | None = None, entries: list[dict] | None = None,
     """Every repository once: its label, its name on the host where known, what
     is said of it, and the folder it is in here."""
     if inventory is None:
-        inventory = yaml.safe_load(INVENTORY.read_text(encoding="utf-8"))
+        inventory = documents.load(INVENTORY)
     entries = roster.load() if entries is None else entries
     names = _private_names() if names is None else names
     beside = beside or BESIDE
@@ -122,7 +121,7 @@ def listed(inventory: dict | None = None, entries: list[dict] | None = None,
     def add(label: str, name: str | None, claim: dict | None, on_host: bool, **said) -> None:
         # The clone beside this one is the one `qm dashboard` runs, so it is
         # the row; a second, where the roster also looks, is a row of its own.
-        path = HERE if claim and claim.get("role") == "corpus" else None
+        path = roster.CLONE if claim and claim.get("role") == "corpus" else None
         if path is None and name and (beside / name / ".git").exists():
             path = (beside / name).resolve()
         other = resolve(claim, [beside.parent]) if claim else None
@@ -261,15 +260,26 @@ def update(row: dict) -> tuple[bool, str]:
     return _said(*git(path, "merge", "--ff-only", "@{upstream}", wait=PATIENCE["update"]), well)
 
 
-def open_folder(row: dict) -> tuple[bool, str]:
+def show(path: str | Path) -> tuple[bool, str]:
+    """Open a folder or a page with what this machine opens it with."""
+    path = str(path)
     try:
         if sys.platform == "win32":
-            os.startfile(row["path"])                      # noqa: S606
+            os.startfile(path)                      # noqa: S606
         else:
-            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", row["path"]])
+            if os.environ.get("WSL_DISTRO_NAME"):          # it has no file manager of its own
+                _, shown, _ = run(["wslpath", "-w", path], 10)
+                command = ["explorer.exe", shown.strip()]
+            else:
+                command = ["open" if sys.platform == "darwin" else "xdg-open", path]
+            subprocess.Popen(command)
     except OSError as error:
-        return False, f"its folder could not be opened: {error.strerror}"
-    return True, "folder opened"
+        return False, f"it could not be opened: {error.strerror}"
+    return True, "opened"
+
+
+def open_folder(row: dict) -> tuple[bool, str]:
+    return show(row["path"])
 
 
 # `qm dashboard` keeps one record of what it started; two acts must not write it at once.
@@ -288,6 +298,11 @@ def stop(row: dict) -> tuple[bool, str]:
 
 ACTS = {"clone": clone, "fetch": fetch, "update": update, "open": open_folder,
         "start": start, "stop": stop}
+
+
+# What one press may do to every clone it is offered on. An update is forward
+# only, on a clean tree, and is asked again of each.
+EVERY = {"fetch": "fetching every clone", "update": "updating every clone that is behind"}
 
 
 class Estate:
@@ -340,11 +355,11 @@ class Estate:
     def press(self, repository: str, act: str) -> tuple[int, str]:
         """An HTTP status and a sentence. Only a repository in the list, and
         only what its row offers; the request supplies no path and no command."""
-        if act == "fetch" and repository == "*":
+        if act in EVERY and repository == "*":
             for row in self.now():
-                if "fetch" in row["acts"]:
-                    self.press(row["id"], "fetch")
-            return 202, "fetching every clone"
+                if act in row["acts"]:
+                    self.press(row["id"], act)
+            return 202, EVERY[act]
         with self.lock:
             row = self.rows.get(repository)
             if row is None:

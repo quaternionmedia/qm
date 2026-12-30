@@ -17,8 +17,14 @@ asks, and runs on Windows, macOS and Linux. It installs none: a browser is
 looked for in `~/.qm/browsers/<name>`, then on the path, then where its
 installer puts it.
 
-To leave: Alt+F4 on Windows and Linux, Cmd+Q on macOS. Alt+Left goes back from
-a page a link opened. In Chromium, F11 leaves full screen and keeps the window.
+To leave: Alt+F4 on Windows and Linux, Cmd+Q on macOS. In Chromium, F11 leaves
+full screen and keeps the window.
+
+The window has no toolbar, so what a link opens needs its own way back. In
+Chromium that is `ci/assets/window`, an extension only this profile loads: a
+right-click on any page opens rad's ring, with QM, Back, Forward and Reload on
+it, and every page but QM's own has a button back to QM. The Gecko browsers
+load no unsigned extension, so there it is Alt+Left (Cmd+[ on macOS).
 
 What this cannot do: tell a browser that calls itself by another's name, when
 `--at` hands it one; or keep a browser up to date.
@@ -38,9 +44,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import instances  # noqa: E402
+import palette  # noqa: E402
 import splash  # noqa: E402
 
 HOME = Path.home() / ".qm" / "browsers"
+WINDOW = Path(__file__).resolve().parent / "assets" / "window"
 GECKO, BLINK = "gecko", "blink"
 
 # What a Gecko profile is told. LibreWolf empties a site's storage when it
@@ -137,28 +145,37 @@ def choose(asked: str | None, at: str | None, look=find) -> tuple[Browser, Path]
 # --- opening it
 
 
-def prepare(browser: Browser, profile: Path) -> None:
-    """The profile's folder, and what a Gecko browser reads from it as it starts."""
+def prepare(browser: Browser, profile: Path, url: str) -> None:
+    """The profile's folder, and what its browser reads from it as it starts:
+    preferences for Gecko, and for Blink the ring that leads back to `url`."""
     profile.mkdir(parents=True, exist_ok=True)
     if browser.engine == GECKO:
         (profile / "user.js").write_text("".join(
             f"user_pref({json.dumps(name)}, {json.dumps(value)});\n"
             for name, value in PREFERENCES.items()), encoding="utf-8", newline="\n")
+        return
+    shutil.copytree(WINDOW, profile / "window", dirs_exist_ok=True)
+    colours = {k: v for k, v in palette.variables(palette.DARK).items() if v.startswith("#")}
+    (profile / "window" / "settings.js").write_text(
+        f"'use strict';\nconst qm = {json.dumps({'home': url, 'colours': colours})};\n",
+        encoding="utf-8", newline="\n")
 
 
-def fullscreen(browser: Browser, url: str) -> list[str]:
-    """What makes it fill the screen with the page and nothing of its own."""
+def fullscreen(browser: Browser, url: str, windowed: bool = False) -> list[str]:
+    """What makes it fill the screen with the page and nothing of its own.
+    `windowed` is a plain window with nothing of its own, which only Blink has."""
     if browser.engine == BLINK:
-        return [f"--app={url}", "--start-fullscreen", "--no-first-run",
+        return [f"--app={url}", *([] if windowed else ["--start-fullscreen"]), "--no-first-run",
                 "--no-default-browser-check"]
     return ["--kiosk"]
 
 
 def command(browser: Browser, program: Path, profile: Path, url: str,
-            platform: str = sys.platform) -> list[str]:
+            platform: str = sys.platform, windowed: bool = False) -> list[str]:
     """The whole command, which runs until the window is closed."""
     if browser.engine == BLINK:
-        return [str(program), f"--user-data-dir={profile}", *fullscreen(browser, url)]
+        return [str(program), f"--user-data-dir={profile}", f"--load-extension={profile}/window",
+                *fullscreen(browser, url, windowed)]
     # On Windows its first process hands over to a second and leaves.
     wait = ["--wait-for-browser"] if platform == "win32" else []
     return [str(program), *wait, "--no-remote", "--profile", str(profile),
@@ -176,13 +193,16 @@ def serving(port: int, fetch=instances.fetch, declared=None) -> bool:
                and r.get("port") == port for r in rows)
 
 
-def in_use(profile: Path) -> bool:
-    """Whether a window this command opened still has the profile. A second
-    would hand its page to the first and leave at once."""
+def in_use(profile: Path) -> int:
+    """The process of a window this command opened that still has the profile,
+    or 0. A second would hand its page to the first and leave at once. When it
+    started is asked as well: a machine that restarts leaves the file, and
+    hands its pid to something else."""
     try:
-        return instances.alive(int((profile / "qm-app.pid").read_text(encoding="utf-8")))
+        pid, began = map(int, (profile / "qm-app.pid").read_text(encoding="utf-8").split())
     except (OSError, ValueError):
-        return False
+        return 0
+    return pid if instances.alive(pid) and (instances.created(pid) or 0) == began else 0
 
 
 def page_at(port: int):
@@ -205,7 +225,7 @@ def page_at(port: int):
 
 
 def open_app(browser: Browser, program: Path, port: int, home: Path | None = None,
-             run=subprocess.Popen) -> int:
+             run=subprocess.Popen, windowed: bool = False) -> int:
     profile = (home or HOME) / "profiles" / browser.name
     if in_use(profile):
         print(f"app: it is already open in {browser.name}", file=sys.stderr)
@@ -216,9 +236,9 @@ def open_app(browser: Browser, program: Path, port: int, home: Path | None = Non
         return 1
     held = profile / "qm-app.pid"
     try:
-        prepare(browser, profile)
-        opened = run(command(browser, program, profile, url))
-        held.write_text(str(opened.pid), encoding="utf-8")
+        prepare(browser, profile, url)
+        opened = run(command(browser, program, profile, url, windowed=windowed))
+        held.write_text(f"{opened.pid} {instances.created(opened.pid) or 0}", encoding="utf-8")
         leave = "Cmd+Q" if sys.platform == "darwin" else "Alt+F4"
         print(f"app: {url} in {browser.name}; {leave} closes it", flush=True)
         return opened.wait()

@@ -56,6 +56,7 @@ The working decisions sessions follow are kept, dated and in full, in [the queue
 - **Private repositories.** A private repository appears by reference, never by name.
 - **Shared development state.** A family uses [one standing share](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md), reached from enrolled devices.
 - **The window.** A page with more than one panel is [one dock in one palette](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-persons-window-is-one-dock.md).
+- **What stays running.** A server a person wants always up is [kept by the operating system](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md), from a copy at one commit.
 
 ## Where every repository stands
 

@@ -10,7 +10,7 @@ hide:
 
 # <span class="qm-name">loopwall</span><span class="qm-dot">.</span> { .qm-family-title .qm-f-many style="--qm-rainbow: linear-gradient(90deg, var(--qm-family-instruments), var(--qm-family-performer-display))" }
 
-<p class="qm-lede">Public on the host.</p>
+<p class="qm-lede">A video wall for live music: each loop a performer records becomes a tile.</p>
 
 [`v0.0.1`](../usage/next-steps.md#the-project-phase-ladder) · Python
 { .qm-caption }

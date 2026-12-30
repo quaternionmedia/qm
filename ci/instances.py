@@ -75,7 +75,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import documents  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILY_DEMO = ROOT / "ci" / "family-demo.yaml"
@@ -233,7 +234,7 @@ def reserved_ports() -> dict[int, str]:
     except Exception:                                # noqa: BLE001
         pass
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))["ports"]
+        block = documents.load(FAMILY_DEMO)["ports"]
         for port in range(int(block["first"]), int(block["last"]) + 1):
             ports.setdefault(port, "the family demo's range")
     except Exception:                                # noqa: BLE001
@@ -266,7 +267,7 @@ def servers() -> dict[str, str]:
     repository absent here may well serve; nothing in this corpus says how."""
     known: dict[str, str] = {}
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))
+        block = documents.load(FAMILY_DEMO)
         for member in block.get("members") or []:
             if member.get("serves"):
                 known[member["name"]] = "uv run qm family-demo"
@@ -429,7 +430,10 @@ def collect(directories: list[Path] | None = None, world: World | None = None,
     world = world or World()
     directories = run_dirs() if directories is None else directories
     reserved = reserved_ports() if reserved is None else reserved
-    rows = [judge(declared, world) for declared in read_run_files(directories)]
+    # At once: a port nobody holds can take a moment to say so, and a restart
+    # leaves a run-file for every server it ended.
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        rows = list(pool.map(lambda declared: judge(declared, world), read_run_files(directories)))
     machine = None
     if registered:
         members, gone = expected(registered, families() if known_families is None
@@ -525,7 +529,8 @@ def free_port(host: str = HOST) -> int:
 
 def _git(*args: str) -> str | None:
     try:
-        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10)
+        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                                # noqa: BLE001
         return None
     if done.returncode != 0:

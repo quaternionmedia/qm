@@ -1,4 +1,7 @@
-"""Every system the org has and what passes between them, for the splash page to browse.
+"""Every system the org has and what passes between them: the one map every view draws.
+
+    uv run qm systems                # the map, as JSON on stdout
+    uv run qm systems --out FILE     # or into a file
 
 `read` joins the files that already state it, and states nothing itself:
 
@@ -7,10 +10,12 @@
     the family record's section 3   the families, and which sits within which
     ci/interop-registry.yaml    who publishes a contract, and who pins a version of it
     ci/credits-registry.yaml    the tools the work stands on, and what passes between two systems
-    ci/orchestration.yaml       what a machine needs, by the role it plays
+    ci/family-demo.yaml         who is to join the performing family, and what each still needs
 
-`panels` draws that as the splash page's Map, Inventory, System, Tools and
-Machines. A private repository is its reference, as in every committed file, so
+The dashboard's Map, the Space panel's families (`ci/scene.py`) and the page
+`docs/catalogue/systems-map.md` are drawn from it, and so is any other view: a
+link is declared in one of those files and nowhere else. `panels` draws the
+dashboard's Map, Inventory, System and Tools. A private repository is its reference, as in every committed file, so
 nothing here can print its name.
 
 What this cannot see: a link nobody declared, or whether a declared one holds.
@@ -19,19 +24,18 @@ A repository's activity is as old as the inventory, whose date the page prints.
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
-import platform
 import re
 import sys
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import credits  # noqa: E402
+import documents  # noqa: E402
 import families  # noqa: E402
 import inventory  # noqa: E402
+import palette  # noqa: E402
 import roster  # noqa: E402
 from dock import Panel  # noqa: E402
 
@@ -40,25 +44,18 @@ INVENTORY = HERE / "status" / "inventory.yaml"
 ROSTER = HERE / "ci" / "workspace.yaml"
 CONTRACTS = HERE / "ci" / "interop-registry.yaml"
 TOOLS = HERE / "ci" / "credits-registry.yaml"
-MACHINES = HERE / "ci" / "orchestration.yaml"
+FAMILY = HERE / "ci" / "family-demo.yaml"
 RECORD = HERE / families.RECORD
-SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, MACHINES, RECORD)
+SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, FAMILY, RECORD)
 
+# What a reader that keeps the map watches: a hue is code, and changes it too.
+READ_FROM = [path.relative_to(HERE).as_posix() for path in (*SOURCES, HERE / "ci" / "palette.py")]
+SCHEMA = "systems/1"
 NO_FAMILY, OUTSIDE = "in no family", "made elsewhere"
 _KEPT: dict = {}
 
 
 # --- what the files say
-
-
-def _yaml(path: Path) -> dict:
-    """A document. The inventory is JSON under a .yaml name, and JSON reads
-    far faster than YAML."""
-    text = path.read_text(encoding="utf-8")
-    try:
-        return json.loads(text)
-    except ValueError:
-        return yaml.safe_load(text) or {}
 
 
 def _repository(label: str, row: dict | None, claim: dict | None, org: str) -> dict:
@@ -71,7 +68,8 @@ def _repository(label: str, row: dict | None, claim: dict | None, org: str) -> d
         # A private repository's own description is withheld with its name.
         "what": (row.get("description") or "") if not private else "",
         "note": " ".join(str(said.get("note") or "").split()),
-        "phase": said.get("phase"), "attention": inventory.attention_of(claim),
+        "phase": said.get("phase"), "phase_source": said.get("phase_source"),
+        "role": said.get("role"), "attention": inventory.attention_of(claim),
         "recency": row.get("recency") or "unknown", "language": row.get("language"),
         "last_commit": (row.get("default_branch_commit_at") or "")[:10] or None,
         "fork": bool(row.get("fork")), "archived": bool(row.get("archived")),
@@ -81,22 +79,42 @@ def _repository(label: str, row: dict | None, claim: dict | None, org: str) -> d
 
 def to_settle(systems: list[dict]) -> list[dict]:
     """Where two files disagree about a repository, or neither answers. Each is
-    a person's to close, and none is corrected here."""
+    a person's to close, and none is corrected here: `how` is what closes it."""
     found = []
     for one in systems:
-        why = inventory.disagrees(one) if one["on_host"] else None
+        said = inventory.disagrees(one) if one["on_host"] else None
         if one["rostered"] and not one["on_host"]:
-            why = "on the roster, and no repository by this name is on the host"
-        elif not why and one["rostered"] and not one["family"]:
-            why = "on the roster, and in no family"
-        if why:
-            found.append({"id": one["id"], "why": why})
+            title, how = "on the roster and not on the host", (
+                "Create it on the host, or delete its entry in `ci/workspace.yaml`.")
+        elif said and not one["rostered"]:
+            title, how = "in use and not on the roster", "Add it to `ci/workspace.yaml`."
+        elif said:
+            title, how = f"marked {one['attention']}, and measured {one['recency']}", (
+                "Correct its `attention` in `ci/workspace.yaml`, or pick the work up again.")
+        elif one["rostered"] and not one["family"]:
+            title, how = "in no family", "Give its entry a `family` in `ci/workspace.yaml`."
+        else:
+            continue
+        found.append({"id": one["id"], "title": title, "how": how})
     return found
+
+
+def planned(family: dict, links: list[dict]) -> list[dict]:
+    """hearth to each member the family's plan names and does not run yet, with
+    what that member still needs. A member that is linked already is left out."""
+    runs = {phase["id"] for phase in family.get("phases") or [] if phase.get("runs")}
+    have = {(link["from"], link["to"]) for link in links}
+    return [{"from": "hearth", "to": one["name"], "planned": True,
+             "what": "Planned: the contract by which one app cues another",
+             "needs": [" ".join(str(need).split()) for need in one.get("needs") or []],
+             "source": "ci/family-demo.yaml"}
+            for one in family.get("members") or []
+            if one["phase"] not in runs and ("hearth", one["name"]) not in have]
 
 
 def build(host: dict, entries: list[dict], declared: dict[str, str],
           parents: dict[str, str | None], contracts: dict, tools: dict,
-          machines: dict) -> dict:
+          family: dict | None = None) -> dict:
     """The join itself, from documents already read."""
     claims = {entry.get("ref") or entry["name"]: entry for entry in entries}
     org = (host.get("generator") or {}).get("org") or inventory.DEFAULT_ORG
@@ -114,6 +132,7 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                "source": "ci/interop-registry.yaml"}
               for surface in contracts.get("surfaces") or []
               for one in surface.get("implementations") or []]
+    links += planned(family or {}, links)
     known = {s["id"] for s in systems}
     listed = {t["id"]: t for t in tools.get("tools") or []}
     named = {o["name"]: o.get("url") for o in tools.get("outside") or []}
@@ -122,17 +141,16 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                 "url": listed.get(end, {}).get("url") or named.get(end)}
                for end in ends if end not in known]
     return {
+        "schema": SCHEMA, "read_from": READ_FROM,
         "as_of": host.get("generated_at"), "org": org,
         "families": [{"name": name, "drives": drives.replace("**", "").strip(),
-                      "within": parents.get(name)} for name, drives in declared.items()],
+                      "within": parents.get(name), "colours": list(palette.FAMILY.get(name) or [])}
+                     for name, drives in declared.items()],
         "systems": systems, "outside": outside, "links": links,
         "to_settle": to_settle(systems),
         "layers": tools.get("layers") or [],
         "tools": [{k: t.get(k) for k in ("id", "name", "url", "layer", "open", "licence",
                                          "basis", "note")} for t in tools.get("tools") or []],
-        "roles": machines.get("roles") or {},
-        "requirements": [{k: r.get(k) for k in ("id", "roles", "needs", "whose", "checked_by")}
-                         for r in machines.get("requirements") or []],
     }
 
 
@@ -141,8 +159,9 @@ def read() -> dict:
     stamp = tuple(path.stat().st_mtime_ns for path in SOURCES)
     if _KEPT.get("stamp") != stamp:
         _KEPT.update(document=build(
-            _yaml(INVENTORY), _yaml(ROSTER)["repositories"], families.declared(RECORD),
-            families.within(RECORD), _yaml(CONTRACTS), _yaml(TOOLS), _yaml(MACHINES)),
+            documents.load(INVENTORY), documents.load(ROSTER)["repositories"], families.declared(RECORD),
+            families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS),
+            documents.load(FAMILY)),
             stamp=stamp)
     return _KEPT["document"]
 
@@ -151,16 +170,9 @@ def stated() -> dict:
     """The join of what people wrote alone, for a reader that must not lean on
     the inventory: that is a generated file, and only the host can renew it.
     What a repository is on the host is therefore unknown here."""
-    return build({}, _yaml(ROSTER)["repositories"], families.declared(RECORD),
-                 families.within(RECORD), _yaml(CONTRACTS), _yaml(TOOLS), {})
-
-
-def this_machine(clones: int, up: int, docker: bool) -> list[tuple[str, str]]:
-    """What a person would ask of the machine this runs on. It is never named."""
-    return [("System", f"{platform.system()} {platform.release()}"),
-            ("Python", platform.python_version()),
-            ("Clones", str(clones)), ("Running", str(up)),
-            ("Docker", "answers" if docker else "does not answer")]
+    return build({}, documents.load(ROSTER)["repositories"], families.declared(RECORD),
+                 families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS),
+                 documents.load(FAMILY))
 
 
 # --- the map: one band to a family, a chip to a repository, a curve to a link
@@ -239,7 +251,7 @@ def draw(document: dict, state: dict[str, str]) -> str:
         a, b = min(((a, b) for a in at[link["from"]] for b in at[link["to"]]),
                    key=lambda pair: (abs(pair[0]["y"] - pair[1]["y"]),
                                      abs(pair[0]["x"] - pair[1]["x"])))
-        out.append(f'<path class="link" data-from="{e(link["from"])}" data-to="{e(link["to"])}" '
+        out.append(f'<path class="link{" planned" if link.get("planned") else ""}" data-from="{e(link["from"])}" data-to="{e(link["to"])}" '
                    f'd="{_curve(a, b)}" marker-end="url(#tip)"></path>')
     for chip in chips:
         said = state.get(chip["id"], "")
@@ -259,7 +271,12 @@ def draw(document: dict, state: dict[str, str]) -> str:
 # --- the panels
 
 
-def _link(one: str, names: dict[str, str]) -> str:
+def code(text: str) -> str:
+    """Escaped, with what is between backticks set as code."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
+
+
+def to_page(one: str, names: dict[str, str]) -> str:
     return (f'<a href="#system-{html.escape(_slug(one))}">'
             f'{html.escape(names.get(one, one))}</a>')
 
@@ -270,12 +287,21 @@ def _facts(pairs: list[tuple[str, str]]) -> str:
 
 
 def _passes(document: dict, one: str, names: dict[str, str]) -> str:
-    """What reaches this system, and what it reaches."""
-    rows = [f'<li>{_link(link["from"], names)} to {_link(link["to"], names)}'
-            f'<p class="note">{html.escape(link["what"])}. From {html.escape(link["source"])}.</p>'
-            "</li>" for link in document["links"] if one in (link["from"], link["to"])]
-    return ("<h4>What passes</h4><ul>" + "".join(rows) + "</ul>" if rows else
-            '<p class="note">No link is declared for it.</p>')
+    """What reaches this system and what it reaches, then what is planned, and
+    what that waits for."""
+    out = []
+    for title, later in (("What passes", False), ("Planned", True)):
+        rows = []
+        for link in document["links"]:
+            if one not in (link["from"], link["to"]) or bool(link.get("planned")) != later:
+                continue
+            what = (f'It still needs {"; ".join(link["needs"])}.' if link.get("needs")
+                    else f'{link["what"]}.')
+            rows.append(f'<li>{to_page(link["from"], names)} to {to_page(link["to"], names)}'
+                        f'<p class="note">{html.escape(what)}</p></li>')
+        if rows:
+            out.append(f'<h4>{title}</h4><ul>{"".join(rows)}</ul>')
+    return "".join(out)
 
 
 def _article(one: str, title: str, body: str) -> str:
@@ -284,32 +310,30 @@ def _article(one: str, title: str, body: str) -> str:
             f'<h3 tabindex="-1" data-hold="system {slug}">{html.escape(title)}</h3>{body}</article>')
 
 
-def _system(one: dict, document: dict, names: dict[str, str], runs: list[dict]) -> str:
+def _system(one: dict, document: dict, names: dict[str, str], runs: list[dict], here: str) -> str:
+    """What it is, what to do about it, what it touches, and then the facts."""
     e = html.escape
-    claims = [("Family", e(", ".join(one["family"]) or ("not placed" if one["rostered"] else ""))),
-              ("On the roster", "yes" if one["rostered"] else "no"),
-              ("Phase", e(one["phase"] or "") if one["phase"] != "n/a" else ""),
-              ("Attention", e(one["attention"]) if one["rostered"] else "")]
     kind = [w for w, so in (("fork", one["fork"]), ("archived", one["archived"]),
                             ("private", one["private"])) if so]
-    measured = [("Activity", e(one["recency"])), ("Last commit", e(one["last_commit"] or "")),
-                ("Language", e(one["language"] or "")), ("Kind", ", ".join(kind))]
-    here = "".join(
+    facts = [("Family", e(", ".join(one["family"]))),
+             ("Phase", e(one["phase"] or "") if one["phase"] != "n/a" else ""),
+             ("Attention", e(one["attention"]) if one["attention"] not in ("unstated", "unrostered") else ""),
+             ("Last commit", e(one["last_commit"] or "")), ("Language", e(one["language"] or "")),
+             ("Kind", ", ".join(kind))]
+    apps = "".join(
         '<li><div class="line"><span class="name">'
         + (f'<a href="{e(run["url"])}">{e(run["name"])}</a>' if run.get("url") else e(run["name"]))
         + f'</span><span class="lead"></span><span class="state {e(run["state"])}">'
-          f'{e(run["words"])}</span></div><p class="note">{e(run["what"])}, port {run["port"]}'
-          "</p></li>" for run in runs)
-    settle = [s["why"] for s in document["to_settle"] if s["id"] == one["id"]]
+          f'{e(run["words"])}</span></div><p class="note">{e(run["what"])}</p></li>' for run in runs)
+    settle = [s for s in document["to_settle"] if s["id"] == one["id"]]
     return _article(one["id"], one["id"], (
         (f'<p>{e(one["what"])}</p>' if one["what"] else "")
-        + "".join(f'<p class="settle">{e(why)}</p>' for why in settle)
-        + (f'<h4>Runs here as</h4><ul class="toc">{here}</ul>' if here else "")
-        + _passes(document, one["id"], names)
-        + "<h4>Stated by a person</h4>" + _facts(claims)
         + (f'<p class="note">{e(one["note"])}</p>' if one["note"] else "")
-        + (f"<h4>Measured on the host, {e((document['as_of'] or '')[:10])}</h4>" + _facts(measured)
-           if one["on_host"] else '<p class="note">Not on the host.</p>')
+        + "".join(f'<p class="settle">{e(s["title"][0].upper() + s["title"][1:])}. {code(s["how"])}</p>'
+                  for s in settle)
+        + here
+        + (f'<h4>Runs here as</h4><ul class="toc">{apps}</ul>' if apps else "")
+        + _passes(document, one["id"], names) + _facts(facts)
         + (f'<p><a href="{e(one["url"])}">On the host</a></p>' if one["url"] else "")))
 
 
@@ -326,19 +350,15 @@ def _inventory(document: dict, names: dict[str, str]) -> str:
         f'<tr data-row data-family="{e(" ".join(s["family"]) or "none")}" '
         f'data-activity="{e(s["recency"] if s["on_host"] else "not on the host")}" '
         f'data-roster="{"yes" if s["rostered"] else "no"}">'
-        f'<th scope="row">{_link(s["id"], names)}</th>'
+        f'<th scope="row">{to_page(s["id"], names)}</th>'
         f'<td>{e(", ".join(s["family"]))}</td><td>{e(s["attention"])}</td>'
         f'<td>{e(s["recency"] if s["on_host"] else "not on the host")}</td>'
         f'<td>{e(s["last_commit"] or "")}</td><td>{e(s["language"] or "")}</td></tr>'
         for s in systems)
-    settle = "".join(f'<li>{_link(s["id"], names)} <span class="note">{e(s["why"])}</span></li>'
-                     for s in document["to_settle"])
     activity = list(dict.fromkeys(["live", "quiet", "cold", "archived", "unknown",
                                    *("not on the host" for s in systems if not s["on_host"])]))
     return (
-        (f'<details><summary>For a person to settle: {len(document["to_settle"])}</summary>'
-         f"<ul>{settle}</ul></details>" if settle else "")
-        + '<div class="filters" role="search"><label>Find <input type="search" data-filter="text" '
+        '<div class="filters" role="search"><label>Find <input type="search" data-filter="text" '
           'data-hold="filter text" autocomplete="off"></label>'
         + _choice("family", "Family", [f["name"] for f in document["families"]] + ["none"])
         + _choice("activity", "Activity", activity) + _choice("roster", "Rostered", ["yes", "no"])
@@ -351,46 +371,37 @@ def _inventory(document: dict, names: dict[str, str]) -> str:
 
 
 def _tools(document: dict) -> str:
-    e, out = html.escape, []
-    for layer in document["layers"]:
-        rows = []
-        for tool in (t for t in document["tools"] if t["layer"] == layer):
-            name = e(tool["name"])
-            if tool["url"]:
-                name = f'<a href="{e(tool["url"])}">{name}</a>'
-            well = {"yes": ("up", "open source"), "partly": ("held", "partly open"),
-                    "no": ("held", "not open source")}[tool["open"]]
-            rows.append(f'<li><div class="line"><span class="name">{name}</span>'
-                        f'<span class="lead"></span><span class="state {well[0]}">{well[1]}</span>'
-                        f'</div><p class="note">{e(tool["licence"])}. '
-                        f'{e(credits.BASIS[tool["basis"]])}.'
-                        + (f' {e(tool["note"])}.' if tool["note"] else "") + "</p></li>")
-        if rows:
-            out.append(f'<h3>{e(layer)}</h3><ul class="toc">{"".join(rows)}</ul>')
-    return "".join(out) or '<p class="note">No tool is listed.</p>'
-
-
-def _machines(document: dict, machine: list[tuple[str, str]]) -> str:
+    """What is not open source, since that is what there is to decide; the rest
+    is a list to look a name up in."""
     e = html.escape
-    out = ["<h3>This machine</h3>", _facts([(k, e(v)) for k, v in machine])]
-    for role, what in document["roles"].items():
-        needs = "".join(
-            f'<li><p>{e(str(r["needs"]).replace("`", ""))}</p><p class="note">a {e(r["whose"])}\'s '
-            f'to supply; {"nothing checks it" if r["checked_by"] == "nothing" else "checked"}</p>'
-            "</li>" for r in document["requirements"] if role in (r["roles"] or []))
-        out.append(f'<details><summary>To be {e(role)}: {e(what)}</summary>'
-                   f'<ul class="toc">{needs}</ul></details>')
-    return "".join(out) + ('<p class="note"><code>uv run qm orchestrator</code> says whether this '
-                           "machine is ready. No file lists other machines.</p>")
+
+    def name(tool: dict) -> str:
+        return f'<a href="{e(tool["url"])}">{e(tool["name"])}</a>' if tool["url"] else e(tool["name"])
+    out = []
+    for kept, title in (("no", "Not open source"), ("partly", "Partly open source")):
+        rows = [f'<li><div class="line"><span class="name">{name(t)}</span><span class="lead"></span>'
+                f'<span class="state">{e(t["layer"])}</span></div>'
+                + (f'<p class="note">{e(t["note"][0].upper() + t["note"][1:])}.</p>' if t["note"] else "")
+                + "</li>" for t in document["tools"] if t["open"] == kept]
+        if rows:
+            out.append(f'<h3>{title}</h3><ul class="toc">{"".join(rows)}</ul>')
+    free = [t for t in document["tools"] if t["open"] == "yes"]
+    layers = "".join(f'<dt>{e(layer)}</dt><dd>{", ".join(map(name, some))}</dd>'
+                     for layer in document["layers"]
+                     if (some := [t for t in free if t["layer"] == layer]))
+    return ('<p class="note">Each of the first is a choice to keep or to replace. Replace one, change its '
+            "line in <code>ci/credits-registry.yaml</code>, and this follows.</p>" + "".join(out)
+            + (f'<details data-fold="open source"><summary>Open source: {len(free)}</summary>'
+               f'<dl class="stacked">{layers}</dl></details>' if free else ""))
 
 
-def panels(document: dict, runs: dict[str, list[dict]], machine: list[tuple[str, str]]
-           ) -> list[Panel]:
-    """The five panels. `runs` is repository -> its applications on this machine."""
+def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str]) -> list[Panel]:
+    """The four panels. `runs` is repository -> its applications on this machine,
+    and `here` is repository -> its clone's state and buttons, as HTML."""
     names = {o["id"]: o["name"] for o in document["outside"]}
     state = {repo: next((r["words"] for r in some if r["state"] == "up"), "")
              for repo, some in runs.items()}
-    articles = [_system(s, document, names, runs.get(s["id"], [])) for s in document["systems"]]
+    articles = [_system(s, document, names, runs.get(s["id"], []), here.get(s["id"], "")) for s in document["systems"]]
     articles += [_article(o["id"], o["name"],
                           '<p class="note">Made elsewhere.</p>'
                           + _passes(document, o["id"], names)
@@ -398,13 +409,28 @@ def panels(document: dict, runs: dict[str, list[dict]], machine: list[tuple[str,
                              if o["url"] else "")) for o in document["outside"]]
     return [
         Panel("map", "Map", draw(document, state)
-              + '<p class="note">Choose a system to read about it. A curve is a link somebody '
-                'declared, and points to what uses it. A dot is an application running here.</p>',
+              + '<p class="note">Choose a system to open it. A curve points to what uses it. '
+                'A dashed one is planned. A dot is running here.</p>',
               still=True),
         Panel("inventory", "Inventory", _inventory(document, names), still=True),
         Panel("system", "System",
               '<p class="note" data-none hidden>Choose a system on the map or in the inventory.</p>'
               + "".join(articles), still=True),
         Panel("tools", "Tools", _tools(document), still=True),
-        Panel("machines", "Machines", _machines(document, machine), still=True),
     ]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="qm systems", description=__doc__.split("\n")[0])
+    parser.add_argument("--out", type=Path, help="write it here instead of on stdout")
+    args = parser.parse_args(argv)
+    text = json.dumps(read(), indent=2, ensure_ascii=False) + "\n"
+    if args.out:
+        args.out.write_text(text, encoding="utf-8", newline="\n")
+    else:
+        sys.stdout.buffer.write(text.encode("utf-8"))   # whatever the console is set to
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

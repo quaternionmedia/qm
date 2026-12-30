@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "QM window",
+  "version": "1",
+  "description": "Back, forward, reload and QM, from a ring on any page the QM window shows.",
+  "permissions": ["webNavigation"],
+  "background": {"service_worker": "worker.js"},
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["settings.js", "vendor/rad.js", "ring.js"],
+    "run_at": "document_start"
+  }]
+}

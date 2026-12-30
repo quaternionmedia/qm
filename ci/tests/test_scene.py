@@ -132,7 +132,7 @@ def test_a_repository_is_in_its_family_and_one_in_two_is_in_neither():
         "one": "family:core", "private-01": "family:core", "far": "family:games",
         "both": None, "alone": None, "engine": None}
     assert {(k["from"], k["to"], k["kind"]) for k in found["links"]} == {
-        ("family:core", "both", "claims"), ("family:games", "both", "claims"),
+        ("family:core", "both", "also in this family"), ("family:games", "both", "also in this family"),
         ("one", "far", "a contract"), ("engine", "far", "sound")}
 
 

@@ -270,7 +270,7 @@ def estate(document: dict, only: str | None = None) -> dict:
                        "kind": "private repository" if one["private"] else "repository",
                        "color": palette.hue(first, palette.DARK),
                        **({} if one["private"] else {"repository": name})}
-        edges += [(f"family:{f}", name, "contains" if len(one["family"]) == 1 else "claims")
+        edges += [(f"family:{f}", name, "contains" if len(one["family"]) == 1 else "also in this family")
                   for f in mine]
     for one in document["outside"]:
         if one["id"] in drawn:
@@ -278,6 +278,7 @@ def estate(document: dict, only: str | None = None) -> dict:
     return {"nodes": nodes, "edges": [
         {"source": a, "target": b, "kind": kind} for a, b, kind in edges] + [
         {"source": k["from"], "target": k["to"], "kind": k["what"],
+         **({"style": "dashed"} if k.get("planned") else {}),
          "color": palette.NEUTRAL["accent"][palette.DARK]} for k in links]}
 
 
@@ -465,9 +466,8 @@ def read(name: str, fetch=instances.fetch) -> dict | str:
                  title=rows[name]["title"], opens=opens, source={
                      "from": "the roster, the family record and two registries",
                      "read_at": inventory.now()},
-                 says="A family and a link are what a person stated. A missing link is a missing "
-                      "statement, and not evidence that nothing passes. A repository two families "
-                      "claim is outside both, with a link to each.")
+                 says="A dashed line is planned. A repository in two families stands outside both, "
+                      "with a line to each.")
 
 
 # --- the panel that draws one

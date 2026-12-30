@@ -202,6 +202,19 @@ def test_a_press_is_carried_out_once_and_only_where_it_is_offered():
     assert ran == ["alpha"] and row["acts"] == ["clone"]
 
 
+def test_one_press_updates_only_the_clones_an_update_is_offered_on():
+    """Mutation: press every row whatever it offers, or let `*` clone."""
+    ran = []
+    late = {**a_row(), "state": manage.CLONED, "origin": True, "dirty": 0, "only_here": 0,
+            "ahead": 0, "behind": 1, "branch": "main", "upstream": "origin/main"}
+    rows = [{**late, "id": "late"}, {**late, "id": "touched", "dirty": 1}]
+    estate = manage.Estate(lambda: rows, dict, {"update": lambda row: (ran.append(row["id"]), (True, ""))[1]})
+    assert ["update" in row["acts"] for row in estate.now()] == [True, False]
+    assert estate.press("*", "update")[0] == 202
+    settled(estate, "late")
+    assert ran == ["late"] and estate.press("*", "clone")[0] == 404
+
+
 def test_an_act_that_breaks_is_said_to_have_failed():
     def broken(row):
         raise RuntimeError("no")

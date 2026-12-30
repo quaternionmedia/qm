@@ -48,10 +48,6 @@ def surfaces(document):
     return {entry["name"]: entry for entry in document["surfaces"]}
 
 
-def shows(document):
-    return {entry["name"]: entry for entry in document["shows"]}
-
-
 def test_a_surface_is_up_only_where_its_own_repository_declares_the_answer():
     """Mutation: say up of any held port and the web front end, held by a
     server nothing declares, reads as up; drop the repository comparison and
@@ -84,29 +80,6 @@ def test_a_stale_run_file_is_counted_and_never_listed():
     assert document["stale"] == 1 and document["others"] == [] and document["up"] == 0
 
 
-def test_a_performing_demo_is_up_only_where_an_application_says_what_it_is():
-    """Mutation: say up of any held performing port and this fails."""
-    held = splash.read(collected(undeclared=[18700, 18720]), silent)
-    assert shows(held)["Loopback"]["state"] == splash.HELD
-
-    def hub(url):
-        return (200, {"hub": "showrunner"}) if url == (
-            "http://127.0.0.1:18700/family/identity") else (0, None)
-    loopback = shows(splash.read(collected(undeclared=[18700, 18720, 18731]), hub))["Loopback"]
-    assert loopback["state"] == splash.UP
-    assert [link["url"] for link in loopback["links"]] == [
-        "http://127.0.0.1:18700/programmer", "http://127.0.0.1:18720/rack"]
-
-
-def test_the_dev_loops_family_is_an_entry_only_while_it_runs():
-    """Mutation: list every offset and a second family stands on every page."""
-    offset = "The performing family, ports +100"
-    assert offset not in shows(splash.read(collected(), silent))
-    found = shows(splash.read(collected(undeclared=[18500]), silent))
-    assert found[offset]["state"] == splash.HELD
-    assert found["The performing family"]["state"] == splash.DOWN
-
-
 def test_a_server_a_run_file_declares_is_listed_once_and_the_page_never_is():
     """Mutation: drop `placed` from the filter and the harness is listed twice;
     drop the page's own port and it lists itself."""
@@ -116,13 +89,36 @@ def test_a_server_a_run_file_declares_is_listed_once_and_the_page_never_is():
         ("dossier", "http://127.0.0.1:9000/")]
 
 
-def test_only_the_identity_path_of_a_performing_port_is_asked():
-    """A read of a harness's queue can write to it. Mutation: fetch any other
-    path, or a surface's port, and this fails."""
+def test_nothing_but_the_harness_list_is_asked_of_what_answers():
+    """Reading one request of a harness's queue expires it, and reading the list
+    does not. Mutation: fetch any other path, or another surface's port."""
     asked = []
     splash.read(collected(row("qmcp", 3141), undeclared=[18400, 2718, 9999]),
                 lambda url: (asked.append(url), (0, None))[1])
-    assert asked == ["http://127.0.0.1:18400/family/identity"]
+    assert asked == ["http://127.0.0.1:3141/v1/human/requests?status=pending"]
+
+
+def test_a_setups_ports_are_its_own_and_a_family_elsewhere_is_listed():
+    """Mutation: leave out the setups' ports and Loopback's hub is listed twice;
+    leave out the family's own and one started by hand is nowhere."""
+    document = splash.read(collected(undeclared=[18700, 18505, 18400]), silent)
+    assert [one["port"] for one in document["others"]] == [18400]
+
+
+def test_a_setup_is_drawn_with_what_it_offers_and_escaped():
+    """Mutation: draw a member that is down as a link, or print unescaped."""
+    one = {"id": "loopback", "name": "Play", "what": "One show.", "state": "up", "words": "up",
+           "why": "", "acts": ["stop"], "report": None, "next": "Press GO.", "restart": True,
+           "links": [{"what": "GO", "url": "http://127.0.0.1:1/go"}], "printed": ["<b>"],
+           "job": {"act": "restart", "of": "loopback/leo", "state": "done", "said": "leo is back"},
+           "parts": [{"name": "hub", "up": True, "url": "http://127.0.0.1:1/", "last": "cue 2: done"},
+                     {"name": "leo", "up": False, "url": None, "last": ""}]}
+    text = splash._setup(one)
+    assert 'data-act="stop" data-repository="setup/loopback"' in text
+    assert 'data-act="restart" data-repository="setup/loopback/leo"' in text
+    assert 'href="http://127.0.0.1:1/go"' in text and "cue 2: done" in text
+    assert 'data-said="setup/loopback/leo">leo is back' in text       # the button pressed finds it
+    assert "not up yet" in text and "&lt;b&gt;" in text and "<b>" not in text
 
 
 def test_the_live_demo_names_the_surfaces_it_waits_for():
@@ -172,9 +168,58 @@ def test_every_repository_is_drawn_and_what_needs_a_person_comes_first():
 
 def test_only_what_is_offered_has_a_button():
     text = drawn(repository("qmcp", acts=["fetch", "stop"]))
-    assert text.count('data-act="stop"') == 2      # its row, and its application's
-    assert text.count('data-act="fetch" data-repository="qmcp"') == 1
+    assert text.count('data-act="stop"') == 3      # its row, its page, and its application's
+    assert text.count('data-act="fetch" data-repository="qmcp"') == 2
     assert 'data-act="update"' not in text and 'data-act="start"' not in text
+
+
+def test_a_command_is_shown_only_where_nothing_can_be_pressed():
+    """Mutation: write the command whatever the row offers."""
+    command = "uv run qm dashboard --start harness"
+    assert command in drawn(repository("qmcp"))
+    assert command not in drawn(repository("qmcp", acts=["start"]))
+
+
+def machine_panel(*others):
+    return splash._machines(list(others), "This one.")
+
+
+def test_another_machine_has_its_state_and_the_one_command_that_changes_it():
+    """Mutation: give a machine that is away the command of one that is here."""
+    text = machine_panel({"name": "a", "here": True}, {"name": "<b>", "here": False})
+    assert "--window a" in text and "--expect a" not in text
+    assert "--expect &lt;b&gt;" in text and "--window &lt;b" not in text and "<b>" not in text
+
+
+def test_with_no_other_machine_the_panel_is_how_to_add_one():
+    """Mutation: fold the two steps away whether or not a machine is listed."""
+    assert "<details" not in machine_panel() and "--listen" in machine_panel()
+    assert "<details" in machine_panel({"name": "a", "here": False})
+
+
+def test_a_machine_is_asked_only_where_its_port_is_held(tmp_path, monkeypatch):
+    """Mutation: say a machine is here because the file names it."""
+    import orchestrator
+    kept = tmp_path / "peers.json"
+    monkeypatch.setattr(orchestrator, "PEERS", kept)
+    assert splash.machines(lambda port: True) == []
+    kept.write_text('{"b": 2, "a": 1}', encoding="utf-8")
+    assert splash.machines(lambda port: "since" if port == 1 else None) == [
+        {"name": "a", "here": True}, {"name": "b", "here": False}]
+    kept.write_text("not json", encoding="utf-8")
+    assert splash.machines(lambda port: True) == []
+
+
+def test_who_waits_is_counted_from_the_list_and_only_of_a_harness_that_is_up():
+    """Reading one request expires it. Mutation: ask for a request by its name."""
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return 200, {"requests": [{}, {}]}
+    assert splash.waiting([{"name": "harness", "state": "down", "port": 1}], fetch) == 0 and not asked
+    assert splash.waiting([{"name": "harness", "state": splash.UP, "port": 1}], fetch) == 2
+    assert asked == ["http://127.0.0.1:1/v1/human/requests?status=pending"]
 
 
 def test_how_a_press_ended_is_on_its_row_and_escaped():
@@ -222,7 +267,7 @@ def ask(port, path, host=None, method="GET"):
 
 def test_the_page_the_data_and_the_health_answer_are_served(served):
     status, text = ask(served, "/")
-    assert status == 200 and "<h1>Dashboard</h1>" in text
+    assert status == 200 and "<h1>Dashboard</h1>" in text and "<title>QM</title>" in text
     status, text = ask(served, "/status.json")
     assert status == 200 and json.loads(text)["schema"] == 1
     assert ask(served, "/splash.css")[0] == 200
@@ -240,6 +285,22 @@ def press(port, body='{"repository": "alpha", "act": "fetch"}', path="/act", **h
 def test_a_press_from_the_page_is_passed_on(served, estate):
     assert press(served) == 202
     assert estate.asked == [("alpha", "fetch")]
+
+
+def test_a_press_on_a_setup_goes_to_the_setups(estate):
+    """Mutation: pass it to the clones, which hold nothing by that name."""
+    some = Pressed()
+    some.now = list
+    server = splash.Server(("127.0.0.1", 0), splash.handler(
+        splash.Reading(lambda: splash.read(collected(), silent)), {}, estate, some))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert press(server.server_port, '{"repository": "setup/family/leo", "act": "restart"}') == 202
+        assert ask(server.server_port, "/")[0] == 200
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert some.asked == [("family/leo", "restart")] and estate.asked == []
 
 
 def test_a_press_from_anywhere_else_is_refused(served, estate):

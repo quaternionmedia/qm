@@ -77,6 +77,13 @@ def test_every_browser_fills_the_screen_under_its_own_profile(browser):
     assert sum("http://127.0.0.1:1/" in word for word in said) == 1
 
 
+def test_a_plain_window_is_blinks_alone():
+    """Mutation: keep `--start-fullscreen`, or drop `--app` and show an address bar."""
+    said = app.command(CHROMIUM, Path("p"), Path("d"), "u", windowed=True)
+    assert "--app=u" in said and "--start-fullscreen" not in said
+    assert "--kiosk" in app.command(FOX, Path("p"), Path("d"), "u", windowed=True)
+
+
 def test_on_windows_a_gecko_browser_is_waited_for():
     """Its first process leaves at once, and the page's server with it.
     Mutation: drop the flag, or pass it on every system."""
@@ -86,11 +93,11 @@ def test_on_windows_a_gecko_browser_is_waited_for():
 
 def test_a_gecko_profile_keeps_what_the_page_keeps(tmp_path):
     """Mutation: leave out the preference, and LibreWolf forgets the arrangement."""
-    app.prepare(WOLF, tmp_path / "wolf")
-    app.prepare(CHROMIUM, tmp_path / "chromium")
+    app.prepare(WOLF, tmp_path / "wolf", "http://127.0.0.1:1/")
+    app.prepare(CHROMIUM, tmp_path / "chromium", "http://127.0.0.1:1/")
     told = (tmp_path / "wolf" / "user.js").read_text(encoding="utf-8").splitlines()
     assert 'user_pref("privacy.sanitize.sanitizeOnShutdown", false);' in told
-    assert not list((tmp_path / "chromium").iterdir())
+    assert not (tmp_path / "chromium" / "user.js").exists()
 
 
 def test_a_page_already_up_is_known_by_its_declaration_and_not_its_port():
@@ -153,9 +160,15 @@ def test_a_second_window_on_one_profile_is_refused(tmp_path, monkeypatch):
     count, so its pid is asked about: mutation, count any file."""
     monkeypatch.setattr(app, "page_at", lambda port: ("u", lambda: None))
     held = program(tmp_path / "profiles" / "firefox" / "qm-app.pid")
-    held.write_text(str(os.getpid()), encoding="utf-8")
+    began = app.instances.created(os.getpid()) or 0
+    held.write_text(f"{os.getpid()} {began}", encoding="utf-8")
     assert app.open_app(FOX, Path("f"), 5, tmp_path, Opened) == 1
     assert held.is_file()
+    # The same pid, handed to another process since the machine restarted.
+    # Mutation: leave out when it started.
+    held.write_text(f"{os.getpid()} {began + 1}", encoding="utf-8")
+    assert app.in_use(held.parent) == 0
+    held.write_text(f"{os.getpid()} {began}", encoding="utf-8")
     monkeypatch.setattr(app.instances, "alive", lambda pid: False)
     assert app.open_app(FOX, Path("f"), 5, tmp_path, Opened) == 0
 
