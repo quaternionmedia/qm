@@ -279,6 +279,7 @@ repositories:
     phase_source: scaffolded
     family: [instruments, performer-display]
     paths: [qm/loopwall, loopwall]
+    note: "A video wall for live music: each loop a performer records becomes a tile."
 
   - ref: private-36
     role: project

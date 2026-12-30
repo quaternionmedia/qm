@@ -50,7 +50,7 @@ Browser workspace for sketching hardware rigs from real gear, patched on the fac
 
 <span class="qm-meta">v0.0.1</span> · also in [`performer-display`](performer-display.md)
 
-Public on the host.
+A video wall for live music: each loop a performer records becomes a tile.
 
 </div>
 

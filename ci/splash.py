@@ -269,7 +269,7 @@ def _setup(one: dict) -> str:
                                       else e(p["name"])) + "</span>"
         + (f'<span class="note">{e(p["last"])}</span>' if p["last"] else "")
         + ("" if p["up"] else '<span class="state">not up yet</span>')
-        + (f'<div class="acts">{_button(f"{key}/{p['name']}", "restart", name=p["name"])}</div>'
+        + (f'<div class="acts">{_button(key + "/" + p["name"], "restart", name=p["name"])}</div>'
            if one["restart"] else "") + "</li>" for p in one["parts"])
     links = "".join(f'<li><a href="{e(link["url"])}">{e(link["what"])}</a></li>' for link in one["links"])
     said = ""

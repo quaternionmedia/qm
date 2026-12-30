@@ -22,7 +22,7 @@ Drives the performer — what a player reads while playing.
 
 <span class="qm-meta">v0.0.1</span> · also in [`instruments`](instruments.md)
 
-Public on the host.
+A video wall for live music: each loop a performer records becomes a tile.
 
 </div>
 

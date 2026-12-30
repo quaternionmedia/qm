@@ -34,14 +34,14 @@ A version is a project's phase: `v0.0.0` has not adopted the corpus, `v0.0.1` ha
 | [joe](joe.md) | `v0.0.0` | Realtime sheet music visualization | [irl](../families/irl.md), [performer-display](../families/performer-display.md) | [GitHub](https://github.com/quaternionmedia/joe) |
 | [leo](leo.md) | `v0.0.0` | Web pdf viewer, annotator, collaborator | [performer-display](../families/performer-display.md) | [GitHub](https://github.com/quaternionmedia/leo) |
 | [looksatwords](looksatwords.md) | `v0.0.1` | A python module to make, gather, analyze, and visualize language data. | [core](../families/core.md) | [GitHub](https://github.com/quaternionmedia/looksatwords) |
-| [loopwall](loopwall.md) | `v0.0.1` | Public on the host. | [instruments](../families/instruments.md), [performer-display](../families/performer-display.md) | [GitHub](https://github.com/quaternionmedia/loopwall) |
+| [loopwall](loopwall.md) | `v0.0.1` | A video wall for live music: each loop a performer records becomes a tile. | [instruments](../families/instruments.md), [performer-display](../families/performer-display.md) | [GitHub](https://github.com/quaternionmedia/loopwall) |
 | [ludwig](ludwig.md) | `v0.0.0` | remote mixing | [instruments](../families/instruments.md) | [GitHub](https://github.com/quaternionmedia/ludwig) |
 | [midiphonor](midiphonor.md) | `v0.0.0` | A Holophonor implementation, using Tone.js | [instruments](../families/instruments.md) | [GitHub](https://github.com/quaternionmedia/midiphonor) |
 | [moat](moat.md) | `v0.0.0` | simple reverse proxy with Traefik | [infra](../families/infra.md) | [GitHub](https://github.com/quaternionmedia/moat) |
 | [otto](otto.md) | `v0.0.0` | automatic video generation | [irl](../families/irl.md), [performing](../families/performing.md) | [GitHub](https://github.com/quaternionmedia/otto) |
 | [QLab-python](QLab-python.md) | `v0.0.0` | QLab interface for Python | [show-control](../families/show-control.md) | [GitHub](https://github.com/quaternionmedia/QLab-python) |
 | [qm](qm.md) | `v0.0.1` | The Quaternion Media constitution: the org-level decision records every QM project adopts by reference, the process that keeps them coherent, and the template each new project forks from. | [core](../families/core.md) | [GitHub](https://github.com/quaternionmedia/qm) |
-| <span id="qmcli-godot"></span>qmcli-godot | `v0.0.0` | Named as a games member. | [games](../families/games.md) | not on the host yet |
+| <span id="qmcli-godot"></span>qmcli-godot | `v0.0.0` | A planned game. | [games](../families/games.md) | not on the host yet |
 | [qmcp](qmcp.md) | `v0.0.1` | Quaternion MCP | [core](../families/core.md) | [GitHub](https://github.com/quaternionmedia/qmcp) |
 | [qmetronome](qmetronome.md) | `v0.0.3` | Metronome and tempo visualizer for Android 13+: tap tempo, set queues, MIDI clock sync, and the Nothing Phone Glyph Matrix | [instruments](../families/instruments.md) | [GitHub](https://github.com/quaternionmedia/qmetronome) |
 | [rad](rad.md) | `v0.0.1` | QM's default radial menu: an interaction contract, conformance vectors and a single-file web reference | [core](../families/core.md) | [GitHub](https://github.com/quaternionmedia/rad) |
@@ -50,7 +50,7 @@ A version is a project's phase: `v0.0.0` has not adopted the corpus, `v0.0.1` ha
 | [ShowRunner](ShowRunner.md) | `v0.0.0` | Show control for live performances | [show-control](../families/show-control.md) | [GitHub](https://github.com/quaternionmedia/ShowRunner) |
 | [ShowStopper](ShowStopper.md) | `v0.0.0` | Stopwatch geared towards tracking need for the performing arts | [show-control](../families/show-control.md) | [GitHub](https://github.com/quaternionmedia/ShowStopper) |
 | [stomp](stomp.md) | `v0.0.0` | a midi foot controller for Arduino / Teensy | [instruments](../families/instruments.md), [irl](../families/irl.md) | [GitHub](https://github.com/quaternionmedia/stomp) |
-| <span id="streaming-infrastructure"></span>streaming-infrastructure | `v0.0.1` | Governed via project/streaming-infrastructure here, whose one record calls the codebase the `qmstream` control plane. | [infra](../families/infra.md) | not on the host yet |
+| <span id="streaming-infrastructure"></span>streaming-infrastructure | `v0.0.1` | Runs streaming servers. | [infra](../families/infra.md) | not on the host yet |
 | [TheatreMix-python](TheatreMix-python.md) | `v0.0.0` | Python components for interacting with TheatreMix | [show-control](../families/show-control.md) | [GitHub](https://github.com/quaternionmedia/TheatreMix-python) |
 | [uPhonor](uPhonor.md) | `v0.0.0` | Micro-Holophonor | [instruments](../families/instruments.md), [irl](../families/irl.md) | [GitHub](https://github.com/quaternionmedia/uPhonor) |
 | [vox](vox.md) | `v0.0.0` | The voice-interaction seam: speech-to-text and text-to-speech in one small vendored adapter | [core](../families/core.md), [irl](../families/irl.md) | [GitHub](https://github.com/quaternionmedia/vox) |
