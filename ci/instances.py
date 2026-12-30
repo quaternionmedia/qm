@@ -429,7 +429,10 @@ def collect(directories: list[Path] | None = None, world: World | None = None,
     world = world or World()
     directories = run_dirs() if directories is None else directories
     reserved = reserved_ports() if reserved is None else reserved
-    rows = [judge(declared, world) for declared in read_run_files(directories)]
+    # At once: a port nobody holds can take a moment to say so, and a restart
+    # leaves a run-file for every server it ended.
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        rows = list(pool.map(lambda declared: judge(declared, world), read_run_files(directories)))
     machine = None
     if registered:
         members, gone = expected(registered, families() if known_families is None

@@ -436,6 +436,7 @@ def page(document: dict) -> str:
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
         LAYOUT, refresh=REFRESH, styles="/splash.css", script=("/splash.js", "/systems.js"),
+        window="QM",
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
 

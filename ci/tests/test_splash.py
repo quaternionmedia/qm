@@ -222,7 +222,7 @@ def ask(port, path, host=None, method="GET"):
 
 def test_the_page_the_data_and_the_health_answer_are_served(served):
     status, text = ask(served, "/")
-    assert status == 200 and "<h1>Dashboard</h1>" in text
+    assert status == 200 and "<h1>Dashboard</h1>" in text and "<title>QM</title>" in text
     status, text = ask(served, "/status.json")
     assert status == 200 and json.loads(text)["schema"] == 1
     assert ask(served, "/splash.css")[0] == 200
