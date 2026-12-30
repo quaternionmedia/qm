@@ -56,16 +56,20 @@ class App:
 
     BY_NAME = {service.PREFERRED: SimpleNamespace(name=service.PREFERRED)}
     splash = SimpleNamespace(HOST="127.0.0.1")
+    HOME = Path("browsers")
 
     def __init__(self, held: bool = False) -> None:
         self.instances = SimpleNamespace(listening=lambda port: held)
-        self.up = True
+        self.up, self.window = True, 0
 
     def find(self, browser):
         return Path("browser")
 
     def choose(self, asked, at):
         return self.BY_NAME[service.PREFERRED], Path("browser")
+
+    def in_use(self, profile):
+        return self.window
 
     def serving(self, port):
         return self.up
@@ -169,6 +173,31 @@ def test_uninstalling_leaves_nothing_of_its_own(desk):
     assert not desk.home.exists() and "remove" in desk.keeper.asked
     with pytest.raises(service.Failed, match="not installed"):
         service.uninstall(None, desk.home, desk.keeper)
+
+
+def test_an_open_window_is_left_running_what_it_runs(desk):
+    """Windows deletes no program that is running, and the window runs from
+    the copy. Mutation: leave `no_window` out of either."""
+    service.install(desk.args, desk.home, desk.keeper)
+    desk.git("commit", "-qm", "two", "--allow-empty")
+    asked, desk.app.window = list(desk.keeper.asked), 7
+    for act in (service.uninstall, service.update):
+        with pytest.raises(service.Failed, match="close its window"):
+            act(SimpleNamespace(ref=None), desk.home, desk.keeper)
+    assert desk.keeper.asked == asked and len(desk.placed) == 1
+
+
+def test_a_folder_in_use_can_be_uninstalled_again(desk, monkeypatch):
+    """Mutation: let the error out, or take the whole folder at once."""
+    service.install(desk.args, desk.home, desk.keeper)
+    (desk.home / "corpus").mkdir()
+
+    def held(path, **_):
+        raise PermissionError(13, "in use", str(path))
+    monkeypatch.setattr(service.shutil, "rmtree", held)
+    with pytest.raises(service.Failed, match="uninstall again"):
+        service.uninstall(None, desk.home, desk.keeper)
+    assert service.load(desk.home)
 
 
 def test_a_worktree_shows_its_clones_neighbours(desk):

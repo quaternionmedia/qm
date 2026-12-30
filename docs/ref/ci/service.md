@@ -38,6 +38,8 @@ the log.
 - **Only the page is started.** Every other server waits for its button.
 - **What is not its own is left alone.** It refuses to install over a shortcut
   or a task of the same name, or on a port something already holds.
+- **Close the window before `update` or `uninstall`.** It runs from the same
+  copy, so both refuse while it is open, and change nothing.
 - **A page started by hand has its port.** The service stands aside until it
   ends, and `status` says so.
 

@@ -391,8 +391,22 @@ def discard(home: Path) -> None:
     def allow(remove, path, _):
         os.chmod(path, stat.S_IWRITE)
         remove(path)
-    if home.exists():
-        shutil.rmtree(home, **{"onexc" if sys.version_info >= (3, 12) else "onerror": allow})
+    how = {"onexc" if sys.version_info >= (3, 12) else "onerror": allow}
+    try:
+        # The copy first: `service.json` is what lets this be asked for again.
+        for folder in (home / "corpus", home):
+            if folder.exists():
+                shutil.rmtree(folder, **how)
+    except OSError as error:
+        raise Failed(f"{error.filename or home} is in use, so it is still there; close what "
+                     "uses it and uninstall again") from None
+
+
+def no_window(app, state: dict) -> None:
+    """Refuses while the window is open: it runs from the copy, and Windows
+    changes no program that is running."""
+    if app.in_use(app.HOME / "profiles" / state["browser"]):
+        raise Failed(f"{NAME} is open; close its window first. Nothing was changed")
 
 
 def await_page(app, port: int, up: bool) -> bool:
@@ -545,6 +559,7 @@ def update(args, home: Path, keeper) -> int:
         save(home, {**state, "ref": ref})
         print(f"It already runs {ref} at {commit[:7]}.")
         return 0
+    no_window(app, state)
     uv = shutil.which("uv")
     if not uv:
         raise Failed("uv is not on the path")
@@ -577,8 +592,10 @@ def uninstall(args, home: Path, keeper) -> int:
     state = _installed(home)
     if home in Path(sys.executable).parents:
         raise Failed("run this from a clone; the service cannot take away the copy it runs from")
+    app = the_app(state)
+    no_window(app, state)
     if keeper.registered() != "no":
-        halt(the_app(state), state, keeper)
+        halt(app, state, keeper)
     if not keeper.foreign():
         keeper.remove()
     discard(home)
