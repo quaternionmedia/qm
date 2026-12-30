@@ -9,6 +9,7 @@ Lookup pages: the rules, the layout, and the terms.
 - **[Handbook index](handbook.md)** — QM's policy and procedure pages.
 - **[Protocols index](protocols.md)** — the reviews somebody runs on purpose, including the plain-language review of the entry points.
 - **[Glossary](glossary.md)** — short definitions of the [corpus](../ref/glossary.md#corpus){ .glossary-term }'s terms.
+- **[Every repository's window](windows.md)** — where each repository stands against the standard window.
 
 !!! note "These pages summarize, they do not replace"
     Reference pages here restate rules whose sources are records and handbook pages, and they link to those sources. No page states a rule its source does not state.

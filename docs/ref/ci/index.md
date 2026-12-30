@@ -15,5 +15,7 @@ the commands share.
   they catch, and how the mutation score is read.
 - **[Documentation tooling](docs-tooling.md)**: the tools that link and audit
   this site.
+- **[The standard window](dock.md)**: a page with more than one panel, drawn in
+  one dock with the shared palette, menu and keys.
 - **[The trio demo and the surfaces](demos.md)**: one topology through every
   window, what their agreement shows, and how the surfaces are brought up.

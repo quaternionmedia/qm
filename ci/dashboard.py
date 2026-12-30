@@ -26,16 +26,19 @@ detaches a server into its own process, records its pid, and waits until its
 port answers; a server that exits first, or does not answer within `--wait`
 seconds, is reported as not started, with the end of its log. The terminal
 front end draws where it is run, so for it this prints the command instead.
-alfred's editor is a container stack that one session starts and every other
-shares, so for it this prints who starts it. `--stop` ends only a pid this
+alfred's editor is a stack that one session starts and every other shares, so
+for it this prints who starts it, and which command: its containers where
+Docker answers, the same programs as processes on this machine where it does
+not. Every other surface is a process already and needs no Docker. `--stop` ends only a pid this
 command started, and only while that pid is still the process it started;
 then it withdraws every run-file naming the port it freed whose process is
 gone, the server's own among them.
 
 The ports are defaults, each overridable: pi for the harness, e for the web
 front end, phi for the terminal one, root two for the prose reader, tau for
-apothecary's viewer, root three for alfred's editor, and the twelfth root of
-two, a semitone, for joe. Each is its constant's first four digits.
+apothecary's viewer, root three for alfred's editor, the twelfth root of
+two, a semitone, for joe, and root five for the splash page that lists them
+all. Each is its constant's first four digits.
 `docs/ref/ci/demos.md` describes the surfaces.
 """
 
@@ -127,6 +130,18 @@ class Surface:
     none of it, and `command` runs in its repository as written, not under
     `uv run`."""
 
+    without_docker: tuple[str, ...] = ()
+    """The command that brings the same thing up as processes on this machine,
+    for a surface whose `command` needs Docker. Empty for one that is a process
+    already."""
+
+    without_docker_needs: str = ""
+    """What that command wants of the machine that the containers brought."""
+
+    without_docker_file: str = ""
+    """The file in the repository that holds that command, so a checkout too
+    old to have it is told so rather than told to run it."""
+
 
 SURFACES: tuple[Surface, ...] = (
     Surface(
@@ -191,7 +206,11 @@ SURFACES: tuple[Surface, ...] = (
         also={"/api": "every route its API serves"},
         note="a container stack, with joe beside it: the session that owns "
              "alfred starts it once and the others use it. Ask that session "
-             "before starting a second"),
+             "before starting a second",
+        without_docker=("./al", "host", "up"),
+        without_docker_needs="a MongoDB this machine can reach, and the "
+                             "installs `docs/host-run.md` lists",
+        without_docker_file="scripts/host.py"),
     Surface(
         name="speech", repo="joe",
         role="the speech engine alfred hears with", port=1059,
@@ -203,13 +222,25 @@ SURFACES: tuple[Surface, ...] = (
         also={"/api/health": "whether it is up"},
         note="alfred's editor reaches it for captions, and `./al family up` "
              "starts it beside the editor"),
+    Surface(
+        name="splash", repo="qm",
+        role="one page with every repository and demo, its state and its controls",
+        port=2236, constant="root five",
+        command=("qm", "splash", "--port", "2236"), detachable=True,
+        declares_itself=True,
+        dataview="/",
+        also={"/status.json": "the same, as data"},
+        note="acts only on a press, and only as `ci/manage.py` allows"),
 )
 
 BY_NAME = {s.name: s for s in SURFACES}
 
 
 def repo_of(surface: Surface) -> Path | None:
-    """The repository beside this clone, or None."""
+    """The repository beside this clone, or None; for this corpus, this
+    clone, whatever its folder is called."""
+    if surface.repo == "qm":
+        return HERE
     for base in (SIBLINGS, SIBLINGS.parent):
         found = base / surface.repo
         if (found / "pyproject.toml").is_file():
@@ -221,6 +252,48 @@ def unprepared(repo: Path) -> bool:
     """Whether a repository has no environment of its own yet: a fresh clone
     that `uv sync` has not been run in."""
     return not (repo / ".venv").is_dir()
+
+
+_DOCKER: dict[str, float | bool] = {}
+
+
+def docker_answers(fresh_for: float = 30.0, wait: float = 5.0) -> bool:
+    """Whether a Docker engine answers on this machine.
+
+    The command alone is no evidence: it stays installed while the engine is
+    stopped. The answer is kept for `fresh_for` seconds, because the splash
+    page asks on every reading and a stopped engine can be slow to say so."""
+    now = time.monotonic()
+    if _DOCKER and now - _DOCKER["at"] < fresh_for:
+        return bool(_DOCKER["up"])
+    try:
+        asked = subprocess.run(["docker", "version", "--format", "{{.Server.Version}}"],
+                               capture_output=True, text=True, timeout=wait, check=False,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        up = asked.returncode == 0 and bool(asked.stdout.strip())
+    except (OSError, subprocess.TimeoutExpired):
+        up = False
+    _DOCKER.update(at=time.monotonic(), up=up)
+    return up
+
+
+def bring_up(surface: Surface, repo: Path) -> tuple[str, str]:
+    """The command that brings an owner's stack up on this machine now, and
+    what to know first: its containers where Docker answers, and the same
+    programs as local processes where it does not."""
+    containers = " ".join(surface.command)
+    if not surface.without_docker or docker_answers():
+        return containers, surface.note
+    local = " ".join(surface.without_docker)
+    if surface.without_docker_file and not (repo / surface.without_docker_file).is_file():
+        return containers, (f"Docker does not answer here, and this checkout of "
+                            f"{surface.repo} has no `{local}`, which runs it "
+                            f"without. Start Docker, or run `{local}` in a "
+                            f"checkout whose branch has it")
+    return local, (f"Docker does not answer here, so this runs it as processes "
+                   f"on this machine. It needs {surface.without_docker_needs}. "
+                   f"One session starts it and the others use it: ask before "
+                   f"starting a second")
 
 
 def listening(port: int, host: str = "127.0.0.1") -> bool:
@@ -331,10 +404,11 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
     alone is a process that may already have exited.
     """
     if surface.owner_starts:
+        command, note = bring_up(surface, repo)
         return False, (f"{surface.name} is {surface.repo}'s stack, which the "
                        f"session that owns it starts once for everyone. Ask "
-                       f"it; if none has, run `{' '.join(surface.command)}` "
-                       f"in {surface.repo} yourself")
+                       f"it; if none has, run `{command}` "
+                       f"in {surface.repo} yourself ({note})")
     if not surface.detachable:
         return False, (f"{surface.name} draws in the terminal it is run from. "
                        f"Run `{' '.join(surface.command)}` there yourself")
@@ -483,9 +557,9 @@ def start_registered(wait: float = WAIT,
         elif listening(surface.port):
             print(f"{surface.name}: {surface.port} already answers; left as it is")
         elif surface.owner_starts:
-            print(f"{surface.name}: cd {surface.repo} && "
-                  f"{' '.join(surface.command)}")
-            print(f"{'':<{len(surface.name) + 2}}({surface.note})")
+            command, note = bring_up(surface, repo)
+            print(f"{surface.name}: cd {surface.repo} && {command}")
+            print(f"{'':<{len(surface.name) + 2}}({note})")
         else:
             ok, detail = start(surface, repo, wait)
             print(f"{surface.name}: {detail}")
@@ -568,9 +642,9 @@ def report() -> int:
                       f"clone. Nothing here can start it")
                 continue
             if surface.owner_starts:
-                print(f"  {surface.name:<10} cd {surface.repo} && "
-                      f"{' '.join(surface.command)}")
-                print(f"  {'':<10} ({surface.note})")
+                command, note = bring_up(surface, repo)
+                print(f"  {surface.name:<10} cd {surface.repo} && {command}")
+                print(f"  {'':<10} ({note})")
                 continue
             if unprepared(repo):
                 print(f"  {surface.name:<10} first, once, in {surface.repo}: "
@@ -643,7 +717,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             s.name: {"repository": s.repo, "role": s.role, "port": s.port,
                      "constant": s.constant, "detachable": s.detachable,
-                     "owner_starts": s.owner_starts, "health": s.health,
+                     "owner_starts": s.owner_starts,
+                     "command": " ".join(s.command),
+                     "without_docker": " ".join(s.without_docker) or None,
+                     "health": s.health,
                      "present": repo_of(s) is not None,
                      "listening": listening(s.port),
                      "started_here": (s.name in started

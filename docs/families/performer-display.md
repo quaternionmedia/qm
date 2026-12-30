@@ -22,7 +22,7 @@ Drives the performer — what a player reads while playing.
 
 <span class="qm-meta">v0.0.1</span> · also in [`instruments`](instruments.md)
 
-Name and paths live in ci/workspace-private.yaml, which is not committed, for the same reason as private-32 and private-33 above.
+Public on the host.
 
 </div>
 

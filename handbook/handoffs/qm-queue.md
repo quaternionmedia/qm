@@ -41,7 +41,9 @@ Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
 `feat/sharing-the-family` `252f1ac`. Those that name 2026-12-13 were
 re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
 `784eedb2`, with `alfred`'s unpushed `fix/the-walks-findings` at
-`fb379710`.
+`fb379710`. Those that name 2026-12-28 were re-derived at `qm` `fa4f07b`, on
+its branch, `codecartographer` `6914800`, `alfred` `448d3e1` and `qmcp`
+`55a6448`, and those that name 2026-12-29 at `qm` `f272c79` and the same three.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -909,6 +911,15 @@ re-checked and is re-derived before anyone acts on it.
   command with the plan's question set as its test. Done is the plan's first
   job: a typed question about the workshop answered from a command a reader
   can run.
+- **Every model named carries an open license** (2026-12-29). Peter's ruling:
+  license governance applies to models. The open-license record §1 says so of
+  a model a machine pulls as of one that ships, and
+  `docs/journeys/use-a-model-with-an-application.md` lists which may be used.
+  looksatwords#26 makes `looksatwords`' default one that may. `qmcp`'s `main`
+  offers `llama3:70b` and `llama3:8b`, and its council flow's help names
+  `llama3.2`; the branch that removes them is stacked on qmcp#172. Nothing checks a model's license by machine. Done
+  is no repository on the roster naming a restricted model as a default, a
+  choice or an instruction, and a check that fails when one does.
 - **Two lightweight tags**, `alfred@v0.2.0` and `datum@v0.0.1`, assert what
   `records/DRAFT-version-tags-are-claims.md` §6 says a lightweight tag cannot.
   Done is each replaced by an annotated tag or removed, by a person.
@@ -1078,6 +1089,29 @@ re-checked and is re-derived before anyone acts on it.
   `fix/ci-empty-regions-dir`; and on holophonor's
   `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
   pushed, is not established. (2026-12-13)
+- The standard window lands in an order. The pull request from `qm`'s
+  `evolve/a-splash-page-for-the-demos` carries the record, the reference and
+  the dashboard that manages every repository, and lands first: the other two
+  windows name `qm`'s `ci/palette.py`, and `docs/ref/windows.md` calls both
+  *Written, not merged* until they are. codecartographer#201 is stacked on
+  codecartographer#200, and alfred#188 on alfred#187. qmcp#172 is on another
+  subject and waits on none of them. (2026-12-29)
+- alfred#188 carries two repairs to alfred's browser suite that the stack
+  beneath it wants too: the shared cut fixtures state the counts `cutRanges`
+  returns, and the transcript's drags have room on a phone. Until it lands,
+  each pull request of that stack from alfred#180 up fails those tests.
+- The governance pin moves in alfred#189, beneath alfred#188, and in
+  looksatwords#27, beneath looksatwords#26, which clears `slot` on all four.
+  #433 merges before looksatwords#27, with a merge commit, because
+  looksatwords pins its head. The rest of alfred's stack keeps the old pin,
+  and a red `slot`, until it carries alfred#189's change. (2026-12-29)
+- codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
+  is on no remote, and its pull request, codecartographer#70, was closed
+  unmerged. Whether it is kept is not established. (2026-12-29)
+- On 2026-12-28 `uv run qm estate` also finds commits no remote holds on
+  `feat/family-hearth` in carlos, ShowStopper and joe, on leo's
+  `feat/family-stream`, on ShowRunner's `restack/family-on-layers` and on `qm`'s
+  `stack/performing-family`; the family's handoff there is the live one.
 - `main` is never pushed directly; everything arrives by a pull request.
 - Project branches take changes in and never out: records reach them on a pull
   request based on `project/<name>`, and `main` reaches them as a

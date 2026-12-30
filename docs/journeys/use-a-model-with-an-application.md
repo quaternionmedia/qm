@@ -9,13 +9,28 @@ Run a language model on your own machine, start an application with it, and use 
 
 | Application | What it asks a model for | How you choose the model |
 |---|---|---|
-| `looksatwords` | **Generate** writes a conversation to read | `LOOKSATWORDS_OLLAMA_MODEL` when it starts; `llama3.1` if unset. It asks Ollama at `http://localhost:11434`. |
+| `looksatwords` | **Generate** writes a conversation to read | `LOOKSATWORDS_OLLAMA_MODEL` when it starts; name one that [may be used](#which-models-may-be-used). It asks Ollama at `http://localhost:11434`. |
 | `qmcp`, `--runtime local` | carries out an instruction recorded for a repository | fixed: `qwen2.5-coder:7b` at `http://127.0.0.1:11434`, the model `qmcp localmodel` stands up |
 | `qmcp`, `--runtime claude-code` | the same, through the `claude` command line | the `claude` command on your `PATH` |
 | `qmcp`, `--runtime ahp` | the same, on an agent another program hosts | `QMCP_AHP_URL`, the WebSocket address of a host that speaks the [Agent Host Protocol](https://microsoft.github.io/agent-host-protocol/); that host chooses the model. It needs `uv sync --extra ahp` |
 | `qmcp` flows | a council or ensemble of agents | `--llm-base-url`, `--llm-model` and `--llm-api-key`, for any endpoint that speaks OpenAI's chat completions; [qmcp's flows guide](https://github.com/quaternionmedia/qmcp/blob/main/docs/setup/flows.md) |
 
 The other front ends call no model. The direction the records take is that every model call goes through the harness ([Shrink the black box](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-shrink-the-black-box.md), [proposed](../ref/glossary.md#proposed){ .glossary-term }); `looksatwords` calls Ollama itself.
+
+## Which models may be used
+
+A model is a component like any other, so its weights carry an open license or it is not used: [the open-license record](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-open-license-exclusion-and-upstream-remediation.md) §1, [proposed](../ref/glossary.md#proposed){ .glossary-term }. This holds for a model you pull as for one that ships. Read the license for the exact size: one family can carry several. Each line below is what the model's publisher states on its own page, read 2026-12-29.
+
+| Model | License | May be used |
+|---|---|---|
+| `qwen2.5-coder:7b`, `qwen2.5:7b`, `qwen3:8b` | Apache-2.0 | yes |
+| `mistral:7b` | Apache-2.0 | yes |
+| `phi4-mini` | MIT | yes |
+| whisper `base`, which `joe` hears with | Apache-2.0 | yes |
+| `qwen2.5:3b`, `qwen2.5-coder:3b` | Qwen Research | no: restricted |
+| `llama3.1`, `llama3.2` | Meta's own, one for each release | no: restricted |
+
+Ollama shows the license a pulled model came with: `ollama show --license qwen2.5-coder:7b`.
 
 ## 1. Run a local model
 
@@ -67,7 +82,7 @@ If the reader asks for a model Ollama does not have, **Generate** fails with thi
 
 </figure>
 
-Pull the model it names, or start the reader with one you have, as in step 2.
+The model in this picture is one the license rule excludes, so do not pull it: start the reader with one that [may be used](#which-models-may-be-used), as in step 2.
 
 ## 4. The same model, through the harness
 
@@ -100,7 +115,7 @@ The harness also answers programs that are not its own command line.
 
 | What you see | What it means | What to do |
 |---|---|---|
-| `model '…' not found` in the reader | Ollama has no model by that name | `ollama pull` it, or step 2 with a model `ollama list` shows |
+| `model '…' not found` in the reader | Ollama has no model by that name | `ollama pull` it if it [may be used](#which-models-may-be-used), or step 2 with one that may |
 | the reader still asks for the old model | it read the variable when it started | step 2: stop it, then start it with the variable set |
 | `qmcp localmodel check` names no model it serves | Ollama is not running, or has no model | start Ollama, then `ollama list` |
 | `the system drive is tight` | Windows unpacks installers on the system drive | `uv run qmcp localmodel plan --models-dir` with a roomier drive |

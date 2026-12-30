@@ -143,11 +143,13 @@ speech engine it hears its captions with.
   the place in the application that answers "is my set up": the web front
   end's Estate tab, the prose reader's Harness tab. The terminal front end
   opens no port, so its row says that rather than "nothing listening".
-- **A stack its owner starts is never started here.** alfred's editor runs in
-  containers, with joe beside it, and one session starts it for every other,
+- **A stack its owner starts is never started here.** alfred's editor runs
+  with joe beside it, and one session starts it for every other,
   as [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
-  says. The dashboard prints `./al family up` and the advice to ask that
-  session first, and `--start editor` refuses.
+  says. The dashboard prints the command and the advice to ask that session first,
+  and `--start editor` refuses. The command is `./al family up`, the
+  containers, where Docker answers, and `./al host up` where it does not: see
+  [Without Docker](#without-docker).
 - **`--stop` acts on the recorded pid, never the port**, so it never stops a
   process it did not start. It also refuses a pid that has since been handed
   to another process: it records each process's start time and compares it.
@@ -175,10 +177,104 @@ speech engine it hears its captions with.
 - **The ports are defaults, each overridable**, chosen as a memory aid: pi
   (3141) for the harness, e (2718) for the web front end, phi for the terminal
   one, root two for the prose reader, tau for apothecary's viewer, root three
-  (1732) for alfred's editor, and the twelfth root of two (1059), a semitone,
-  for joe. Each is its constant's first four digits, and no two surfaces share
+  (1732) for alfred's editor, the twelfth root of two (1059), a semitone,
+  for joe, and root five (2236) for the splash page. Each is its constant's first four digits, and no two surfaces share
   one. A repository that joins the table takes a constant nobody holds; vox, a
   client of joe's, and otto, a library, serve nothing and hold none.
+
+## The splash page
+
+`uv run qm splash` serves the dashboard: one page with every repository and every
+demo, the state each is in on this machine, and the buttons that act on it. The
+source is `ci/splash.py`, the acts are `ci/manage.py`, and its window is
+[the standard one](dock.md).
+
+```sh
+uv run qm splash                     # http://127.0.0.1:2236/, until Ctrl+C
+uv run qm splash --open              # and open it in the browser
+uv run qm splash --json              # what the page says, once
+uv run qm dashboard --start splash   # in its own process, with the other surfaces
+```
+
+**Repositories** holds every clone here, what needs a person first: uncommitted
+changes, commits no remote holds, a branch behind its remote copy. **Not on this
+machine** holds the rest, the roster's first. Between them they list every
+repository in `status/inventory.yaml`, every roster entry, and every clone
+beside this one that neither names. A row that offers nothing says why.
+
+| Press | It does | It is offered |
+|---|---|---|
+| Clone | Clones the repository beside this one, with `gh` | where it is on the host and not here |
+| Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
+| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own |
+| Open folder | Shows it in the file manager | on any clone |
+| Start | Starts its application, as `qm dashboard --start` does | where nothing holds its port |
+| Stop | Stops its application | only where `qm dashboard --start` or this page started it |
+
+- **It does nothing that could lose work.** It never commits, pushes, merges a
+  pull request, switches a branch or deletes. The state is read again before an
+  update, so work done since the page was drawn is safe.
+- **It asks the host nothing until pressed.** Behind and only here are as of a
+  clone's last fetch, whose time is on its row.
+- **Only the page can press.** The server refuses a press whose `Origin` is not
+  its own, so another site open in the same browser cannot send one.
+- **It sees the clone, not its worktrees.** The commits only here are counted
+  over every branch, a worktree's included; uncommitted changes are the clone's
+  own folder's alone.
+- **A private repository is called by its reference**, as in `qm estate`. Its
+  link and its folder carry its name.
+
+It also lists the surfaces above, the performing family's demo, hearth's Loopback,
+any other server a run-file declares, and the demos that run in a terminal,
+with the command for each entry that is not up. An open page reads the machine
+again every ten seconds, and says so when its server stops answering.
+
+- **`up` needs more than a held port.** A surface is up when a run-file for its
+  own repository names the process that answers; a performing demo is up when an
+  application on one of its ports answers `GET /family/identity`. Any other
+  listener reads `unidentified`.
+- **A show is started by its command.** The page gives the command for the
+  performing family and for Loopback, and a person runs it.
+- **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
+  addressed to loopback by name.
+- **It claims no state for a demo that opens no port.** The terminal front end
+  and the terminal demos read `in a terminal`, running or not.
+- **A demo on a port it does not name is not listed**, unless a run-file
+  declares it: `uv run qm instances run` does that for any command. The
+  performing family is looked for on its declared ports and with
+  `--port-offset 100`, and Loopback on its default ports.
+
+## Without Docker
+
+Every surface the dashboard lists runs on a machine with no Docker. All but
+alfred's editor are processes whether or not Docker is there, and so are the
+members of the performing family and of Loopback.
+
+alfred's own command for it is `./al host up`: the api, a render worker and the
+site as processes on this machine, with joe beside them.
+
+```sh
+ALFRED_DEV_SKIP_AUTH=1 ./al host up   # serve it, with no login asked
+./al host                             # what answers, and what `up` started
+./al host down                        # stop what `up` started
+```
+
+- **It needs what the containers brought.** A MongoDB this machine can reach,
+  at `mongodb://127.0.0.1:27018` unless `ALFRED_HOST_DB` names another; the
+  api's and the site's own installs; and a signing key. alfred's
+  page on running on the host gives each, and `up` refuses, naming the reason, where
+  an install or the database is missing. Without ImageMagick, text templates
+  do not draw.
+- **The dashboard and the splash page choose the command.** They ask whether a
+  Docker engine answers, since the `docker` command stays installed while its
+  engine is stopped, and print the one that runs here. A checkout of alfred
+  whose branch has no `./al host` is told so.
+- **What stays in Docker is no surface.** alfred's `./al test` and
+  `./al pytest` bring up stacks of their own; its browser suite also runs
+  against `./al host up`. qmcp's cookbook
+  flows run in Docker, because Metaflow does not import on Windows, and the
+  harness serves without them. A `Dockerfile` in carlos, codecartographer or
+  leo makes an image to deploy, and none of them needs it to run.
 
 ## Which server is which
 
@@ -210,5 +306,5 @@ uv run qm instances register              # what is registered; --clear register
   repository by repository, or both. It is kept in `~/.qm/registered.json` and
   never committed. Each registered repository then reads as `up`, `silent`,
   `missing` (nothing declares it, and this [corpus](../../ref/glossary.md#corpus){ .glossary-term } says how it starts) or
-  `unjudged` (nothing in this corpus says how, as for `qm` itself).
+  `unjudged` (nothing in this corpus says how, as for `rad`).
   `--check` fails on `missing`.

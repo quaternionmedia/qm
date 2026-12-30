@@ -60,6 +60,7 @@ nav = [
         "ref/ratification.md",
         "ref/handbook.md",
         "ref/glossary.md",
+        "ref/windows.md",
         { "Tooling" = [
             "ref/ci/index.md",
             "ref/ci/gates-and-checks.md",
@@ -68,6 +69,7 @@ nav = [
             "ref/ci/measuring-the-suite.md",
             "ref/ci/docs-tooling.md",
             "ref/ci/demos.md",
+            "ref/ci/dock.md",
         ] },
     ] },
 ]

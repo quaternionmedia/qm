@@ -87,6 +87,13 @@ the surfaces in it, and `uv run qm instances` says which of them is up.
 [Bring your set up](../journeys/bring-your-set-up.md) walks it, with where
 to look in each front end.
 
+**"Do I need Docker?"**
+
+No. Every application the dashboard lists runs as a process on your machine.
+alfred's editor uses containers where Docker answers and has a command for
+where it does not, and the dashboard prints the one that will work.
+[Without Docker](../ref/ci/demos.md#without-docker) says what that one needs.
+
 **"How do I see the same data in both front ends, side by side?"**
 
 `uv run qm demo --side-by-side` runs one topology through every window and checks

@@ -243,7 +243,7 @@ repositories:
     phase: v0.0.2
     phase_source: stated
     note: code maps; named itself a v0.0.2 RAD consumer
-    paths: [codecartographer, qm/codecartographer]
+    paths: [qm/codecartographer, codecartographer]
 
   - ref: private-32
     role: project
@@ -297,12 +297,7 @@ repositories:
     phase_source: scaffolded
     family: [instruments, performer-display]
     note: >
-      Name and paths live in ci/workspace-private.yaml, which is not
-      committed, for the same reason as private-32 and private-33 above.
-      Governed via a project/<name> branch here.
-
-  # Both of these carry a project/<name> branch in this repository, so the
-  # corpus governs them.
+      Public on the host. Governed through its project/<name> branch here.
     paths: [qm/loopwall, loopwall]
 
   - ref: private-36

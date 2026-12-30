@@ -176,6 +176,7 @@ def test_start_registered_names_who_starts_a_stack_and_starts_none_of_it(machine
     started = []
     monkeypatch.setattr(dashboard, "repo_of", lambda s: tmp_path)
     monkeypatch.setattr(dashboard, "listening", lambda port: False)
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: True)
     monkeypatch.setattr(dashboard, "start",
                         lambda s, repo, wait: (started.append(s.name), (True, "up"))[1])
     assert dashboard.start_registered() == 0
@@ -184,6 +185,62 @@ def test_start_registered_names_who_starts_a_stack_and_starts_none_of_it(machine
     assert "editor: cd alfred && ./al family up" in out
     assert f"({dashboard.BY_NAME['editor'].note})" in out
     assert "draws in a terminal" not in out and "uv run" not in out
+
+
+def test_every_stack_that_needs_docker_names_its_run_without_it():
+    """Docker absent, every application still runs. Mutation: drop the
+    editor's `without_docker`, or add a stack with none, and this fails."""
+    stacks = [s for s in dashboard.SURFACES if s.owner_starts]
+    assert stacks
+    for surface in stacks:
+        assert surface.without_docker and surface.without_docker_needs, surface.name
+    for surface in dashboard.SURFACES:
+        assert "docker" not in " ".join((*surface.command, *surface.without_docker))
+
+
+def test_without_docker_the_local_run_is_the_one_named(tmp_path, monkeypatch):
+    """Mutation: give the containers' command whatever Docker says, and a
+    machine with none is told to run what cannot start."""
+    editor = dashboard.BY_NAME["editor"]
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "host.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: False)
+    command, note = dashboard.bring_up(editor, tmp_path)
+    assert command == "./al host up" and "MongoDB" in note
+    ok, detail = dashboard.start(editor, tmp_path)
+    assert ok is False and "./al host up" in detail
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: True)
+    assert dashboard.bring_up(editor, tmp_path) == ("./al family up", editor.note)
+
+
+def test_a_checkout_without_the_local_run_is_told_so(tmp_path, monkeypatch):
+    """Mutation: skip the file check, and an older checkout is told to run a
+    command it does not have."""
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: False)
+    command, note = dashboard.bring_up(dashboard.BY_NAME["editor"], tmp_path)
+    assert command == "./al family up"
+    assert "has no `./al host up`" in note and "Start Docker" in note
+
+
+@pytest.mark.parametrize("outcome, up", [
+    (subprocess.CompletedProcess([], 0, "27.3.1\n", ""), True),
+    (subprocess.CompletedProcess([], 1, "", "cannot connect"), False),
+    (subprocess.TimeoutExpired("docker", 5), False),
+    (FileNotFoundError("docker"), False)])
+def test_docker_answers_only_where_its_engine_does(monkeypatch, outcome, up):
+    """Mutation: ask only whether the command exists, and a stopped engine
+    reads as one that answers. The second ask is served from the first."""
+    asked = []
+
+    def run(*args, **kwargs):
+        asked.append(args)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+    monkeypatch.setattr(dashboard, "_DOCKER", {})
+    monkeypatch.setattr(dashboard.subprocess, "run", run)
+    assert dashboard.docker_answers() is up and dashboard.docker_answers() is up
+    assert len(asked) == 1
 
 
 def test_start_registered_refuses_when_nothing_is_registered(machine, capsys):

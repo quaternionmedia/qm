@@ -47,7 +47,7 @@ repository as well as each server:
     missing      nothing declares it running, and this corpus says how it starts
     unjudged     nothing declares it running, and nothing in this corpus says how
 
-A repository this corpus names no way to start, `qm` itself among them, is
+A repository this corpus names no way to start, `rad` among them, is
 `unjudged` rather than `missing`, so registering a family does not fail
 `--check` on the members that serve nothing. A server running outside the
 registration is reported, and is not a problem.
@@ -281,7 +281,10 @@ def servers() -> dict[str, str]:
             elif surface.owner_starts:
                 known[surface.repo] = (f"ask the session that owns {surface.repo}; "
                                        f"if none has, cd {surface.repo} && "
-                                       f"{' '.join(surface.command)}")
+                                       f"{' '.join(surface.command)}"
+                                       + (f", or {' '.join(surface.without_docker)} "
+                                          f"where Docker does not answer"
+                                          if surface.without_docker else ""))
     except Exception:                                # noqa: BLE001
         pass
     return known

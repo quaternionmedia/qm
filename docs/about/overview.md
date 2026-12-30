@@ -44,6 +44,26 @@ Each principle names its enforcement mechanism. Read the full charter for the re
 
 The org records are drafted and awaiting ratification. None is ratified yet, because [ratification](../ref/glossary.md#ratification){ .glossary-term } requires a second active code owner. The [records index](https://github.com/quaternionmedia/qm/blob/main/README.md#index--org-records) links to each record.
 
+## Decisions in force
+
+The working decisions sessions follow are kept, dated and in full, in [the queue's first section](https://github.com/quaternionmedia/qm/blob/main/handbook/handoffs/qm-queue.md#1-decisions-in-force). By subject:
+
+- **Asking a person.** A question concerns what a change says or does. How it is delivered follows the corpus rules, and a step that would destroy work nothing else holds is asked first.
+- **Delivery.** Work reaches a reviewer as a committed file or a page served locally, [never as a hosted page](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-work-is-delivered-into-a-repository.md). A finding in a pull request is fixed on that pull request, and an unsigned commit is rebuilt signed.
+- **Approval and spending.** A remembered approval covers only a run that [spends nothing](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-no-unattended-spending.md).
+- **Documents.** A project's own docs are timeless, and [its dated history lives in the corpus](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-projects-history-lives-in-the-corpus.md). Every tool reads one `AGENTS.md`.
+- **Credit.** A commit names no tool in its trailer or author field, and a check refuses one that does.
+- **Private repositories.** A private repository appears by reference, never by name.
+- **Shared development state.** A family uses [one standing share](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md), reached from enrolled devices.
+- **The window.** A page with more than one panel is [one dock in one palette](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-persons-window-is-one-dock.md).
+
+## Where every repository stands
+
+- **[Every project](../projects/index.md)** and **[every family](../families/index.md)**: what each one is and drives.
+- **[Every repository's window](../ref/windows.md)**: how each stands against the standard window.
+- **[status/governance.yaml](https://github.com/quaternionmedia/qm/blob/main/status/governance.yaml)**: each project's distance from the corpus, as measured.
+- **[status/inventory.yaml](https://github.com/quaternionmedia/qm/blob/main/status/inventory.yaml)**: every repository on the host, on the roster or not.
+
 ## Related
 
 - [PRINCIPLES.md](https://github.com/quaternionmedia/qm/blob/main/PRINCIPLES.md) — the full charter

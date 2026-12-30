@@ -25,9 +25,11 @@ instead, because a constant port is the one a person's own server is already
 on, and a session that measures a port it did not start has measured somebody
 else's server.
 
-A stack that its owner brings up in containers, such as alfred's with joe, is
-started once, by the session that owns it, and the others use it. Ask that
-session rather than starting a second.
+A stack that its owner brings up, such as alfred's with joe, is started once,
+by the session that owns it, and the others use it. Ask that session rather
+than starting a second. It runs in containers where Docker answers and as
+processes on the machine where it does not, on the same ports either way, so
+the rule is the same: [Without Docker](https://github.com/quaternionmedia/qm/blob/main/docs/ref/ci/demos.md#without-docker).
 
 ## Saying what this machine runs
 
@@ -111,7 +113,7 @@ With a registration, each registered repository is judged as well:
 | `up` | a live run-file declares it, and its port answers | nothing |
 | `silent` | a live run-file declares it, and its port does not answer | it is starting, or hung; read its log |
 | `missing` | nothing declares it running, and this corpus says how it starts | the command printed beside it, or `qm dashboard --start-registered`; for a stack its owner session starts, such as alfred's, ask that session first |
-| `unjudged` | nothing declares it running, and nothing in this corpus says how it starts | nothing to do here: `qm` itself serves nothing, and a repository started by hand reads as `up` once `qm instances run` declares it |
+| `unjudged` | nothing declares it running, and nothing in this corpus says how it starts | nothing to do here: `rad` serves nothing, and a repository started by hand reads as `up` once `qm instances run` declares it |
 
 `--check` fails on `missing` as it does on `stale`. A server running outside the
 registration is listed beneath it, and is not a problem: a session's server

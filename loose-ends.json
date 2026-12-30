@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-13T22:26:55Z",
+  "generated_at": "2026-12-30T02:03:01Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,7 +25,7 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-13T22:26:53Z"
+        "generated_at": "2026-12-30T02:03:00Z"
       },
       "gates": {
         "document": "status/gates.yaml",
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 253,
+    "loose_ends": 254,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 46,
+      "document-proposed": 47,
       "document-unreviewed": 102,
       "stalled-thread": 84
     },
-    "open": 253,
+    "open": 254,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -278,6 +278,14 @@
       "title": "records/DRAFT-a-knot-is-a-cycle-of-obligation.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-knot-is-a-cycle-of-obligation",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-persons-window-is-one-dock",
+      "title": "records/DRAFT-a-persons-window-is-one-dock.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-persons-window-is-one-dock",
       "address_parses": true
     },
     {
