@@ -7,6 +7,7 @@ own folder: `docs/ref/ci/service.md` says how an installed one is checked.
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import plistlib
@@ -24,15 +25,16 @@ sys.path.insert(0, str(CI_DIR))
 
 import app  # noqa: E402
 import icon  # noqa: E402
+import keepers  # noqa: E402
 import service  # noqa: E402
 
 TASK = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
 
 
-class Keeper:
+class Keeper(keepers.Keeper):
     """An operating system that only remembers what it was asked."""
 
-    keeper, runs_the_window = "nothing", True
+    keeper = kind = "nothing"
 
     def __init__(self, shortcut: Path, foreign: str | None = None) -> None:
         self.asked, self.shortcut, self.other = [], shortcut, foreign
@@ -52,10 +54,20 @@ class Keeper:
     def registered(self):
         return "yes" if "register" in self.asked else "no"
 
-    def __getattr__(self, name):
-        if name not in ("register", "link", "start", "stop", "remove"):
-            raise AttributeError(name)
-        return lambda: self.asked.append(name)
+    def register(self):
+        self.asked.append("register")
+
+    def link(self):
+        self.asked.append("link")
+
+    def start(self):
+        self.asked.append("start")
+
+    def stop(self):
+        self.asked.append("stop")
+
+    def remove(self):
+        self.asked.append("remove")
 
 
 class App:
@@ -106,7 +118,7 @@ def desk(tmp_path, monkeypatch):
     return SimpleNamespace(clone=clone, home=tmp_path / "service", git=git, placed=placed, app=app,
                            keeper=Keeper(tmp_path / "QM"),
                            args=SimpleNamespace(clone=str(clone), ref="main", browser=None,
-                                                port=2236, dry_run=False))
+                                                port=2236, dry_run=False, no_window=False))
 
 
 def test_a_dry_run_writes_nothing(desk, capsys):
@@ -234,7 +246,7 @@ def test_the_task_comes_back_and_is_never_ended_for_running_long():
     """Mutation: drop the minute, the time limit, or the instance policy; or ask
     for the highest rights."""
     task = ElementTree.fromstring(
-        service.task_xml(["C:/a & b/pythonw.exe", "C:/a & b/service.py", "run"], "S-1").split("\n", 1)[1])
+        keepers.task_xml(["C:/a & b/pythonw.exe", "C:/a & b/service.py", "run"], "S-1").split("\n", 1)[1])
     text = {e.tag.removeprefix(TASK): e.text for e in task.iter()}
     assert task.find(f"{TASK}Triggers/{TASK}LogonTrigger/{TASK}UserId").text == "S-1"
     assert text["Interval"] == "PT1M" and text["ExecutionTimeLimit"] == "PT0S"
@@ -245,7 +257,7 @@ def test_the_task_comes_back_and_is_never_ended_for_running_long():
 
 def test_macos_is_handed_an_agent_and_an_application(tmp_path):
     """Mutation: leave out `KeepAlive`, or the application's program."""
-    mac = service.Mac(tmp_path / "home", tmp_path)
+    mac = keepers.Mac(tmp_path / "home", tmp_path)
     assert mac.foreign() is None
     mac.home.mkdir()
     mac.register()
@@ -267,8 +279,8 @@ def test_macos_is_handed_an_agent_and_an_application(tmp_path):
 def test_linux_is_handed_a_unit_and_an_entry(tmp_path, monkeypatch):
     """Mutation: leave out `Restart=always`, or let systemd end what a press started."""
     asked = []
-    monkeypatch.setattr(service, "run", lambda command, **_: asked.append(command) or "")
-    linux = service.Linux(tmp_path / "home", tmp_path)
+    monkeypatch.setattr(keepers, "run", lambda command, **_: asked.append(command) or "")
+    linux = keepers.Systemd(tmp_path / "home", tmp_path)
     linux.home.mkdir()
     linux.register()
     linux.link()
@@ -293,15 +305,15 @@ def wsl(tmp_path, monkeypatch):
                     else "C:\\" + str(Path(path).relative_to(tmp_path)).replace("/", "\\")) + "\n"
         asked.append((Path(command[0]).name, command[1:], env))
         return '"x","S-1-5"\n' if "whoami" in command[0] else ""
-    monkeypatch.setattr(service, "run", run)
+    monkeypatch.setattr(keepers, "run", run)
     browser = tmp_path / "me" / ".qm" / "browsers" / service.PREFERRED / "u" / "chrome.exe"
     for folder in (tmp_path / "Windows" / "System32", browser.parent):
         folder.mkdir(parents=True)
     browser.write_text("", encoding="utf-8")
     home = tmp_path / "home" / ".qm" / "service"
     service.save(home, {"port": 9, "browser": service.PREFERRED, "clone": str(tmp_path), "tools": []})
-    monkeypatch.setattr(service, "the_app", lambda state: app)
-    return SimpleNamespace(asked=asked, home=home, browser=browser, keeper=service.Wsl(home, "Ub", {
+    monkeypatch.setattr(keepers, "the_app", lambda state: app)
+    return SimpleNamespace(asked=asked, home=home, browser=browser, keeper=keepers.Wsl(home, "Ub", {
         "APPDATA": "C:\\me\\roaming", "LOCALAPPDATA": "C:\\me\\local",
         "ProgramFiles": "C:\\programs", "USERPROFILE": "C:\\me"}))
 
@@ -343,39 +355,145 @@ def test_in_wsl_a_port_windows_holds_is_held(wsl, monkeypatch):
     assert wsl.keeper.held(free, 9)
 
 
-def test_what_keeps_it_is_chosen_only_in_wsl(tmp_path, monkeypatch):
-    """And what was chosen is kept to. Mutation: read no `keeper` from what is installed."""
+def test_what_keeps_it_is_what_the_system_has(tmp_path, monkeypatch):
+    """And what was chosen is kept to. Mutation: read no `keeper` from what is
+    installed; or take systemd without asking whether it answers."""
     monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
-    with pytest.raises(service.Failed, match="not WSL"):
+    monkeypatch.setattr(keepers.sys, "platform", "win32")
+    with pytest.raises(service.Failed, match="it has windows"):
         service.system(tmp_path, "systemd")
-    monkeypatch.setattr(service.sys, "platform", "linux")
-    monkeypatch.setattr(service, "Wsl", lambda home, distro: distro)
-    assert isinstance(service.system(tmp_path), service.Linux)
+    monkeypatch.setattr(keepers.sys, "platform", "linux")
+    monkeypatch.setattr(keepers, "Wsl", lambda home, distro: distro)
+    answers = []
+    monkeypatch.setattr(keepers.Systemd, "here", staticmethod(lambda: answers[-1]))
+    for here, kind in ((True, keepers.Systemd), (False, keepers.Cron)):
+        answers.append(here)
+        assert type(service.system(tmp_path)) is kind
+    assert type(service.system(tmp_path, "systemd")) is keepers.Systemd
     monkeypatch.setenv("WSL_DISTRO_NAME", "Ub")
     assert service.system(tmp_path) == "Ub"
-    assert isinstance(service.system(tmp_path, "systemd"), service.Linux)
-    service.save(tmp_path, {"keeper": "systemd"})
-    assert isinstance(service.system(tmp_path), service.Linux)
+    service.save(tmp_path, {"keeper": "cron"})
+    assert type(service.system(tmp_path)) is keepers.Cron
+
+
+def test_each_system_answers_all_that_is_asked_of_one(tmp_path):
+    """So `ci/service.py` never asks which it is on. Mutation: leave a method
+    out of one, or compare a platform in the command."""
+    asked = [name for name, held in vars(keepers.Keeper).items()
+             if callable(held) and "raise NotImplementedError" in inspect.getsource(held)]
+    assert len(asked) > 8
+    for kind in (*keepers.KINDS.values(), keepers.Wsl):
+        assert [n for n in asked if getattr(kind, n) is getattr(keepers.Keeper, n)] == [], kind
+    said = (CI_DIR / "service.py").read_text(encoding="utf-8")
+    assert "sys.platform" not in said and "isinstance(keeper" not in said
 
 
 def test_every_system_calls_it_qm(tmp_path):
     """A search for `qm` puts an exact name first. Mutation: a longer name."""
-    names = {kind(tmp_path, tmp_path).shortcut.stem for kind in
-             (service.Windows, service.Mac, service.Linux)}
+    names = {kind(tmp_path, tmp_path).shortcut.stem for kind in keepers.KINDS.values()}
     assert {name.lower() for name in names} == {"qm"}
+
+
+@pytest.fixture
+def crontab(tmp_path, monkeypatch):
+    """Somebody's crontab, with a line of their own in it."""
+    held = {"table": "0 5 * * * backup\n", "error": None}
+
+    def run(command, cwd=None, **env):
+        if command == ["crontab", "-l"]:
+            if held["error"]:
+                raise service.Failed(held["error"])
+            return held["table"]
+        if command[0] == "crontab":
+            held["table"] = Path(command[1]).read_text(encoding="utf-8")
+        return ""
+    monkeypatch.setattr(keepers, "run", run)
+    monkeypatch.setattr(keepers.shutil, "which", lambda name: name)
+    monkeypatch.setattr(keepers.subprocess, "Popen", lambda command, **_: held.update(ran=command))
+    cron = keepers.Cron(tmp_path / "50%" / "service", tmp_path)
+    cron.home.mkdir(parents=True)
+    return SimpleNamespace(held=held, cron=cron)
+
+
+def test_cron_keeps_one_line_and_leaves_the_rest(crontab):
+    """Mutation: write the line alone; leave out `flock`, and each minute
+    starts Python; or leave the % as it is, which ends the command there."""
+    cron, held = crontab.cron, crontab.held
+    assert cron.registered() == "no"
+    cron.register()
+    assert cron.registered() == "stopped"
+    for _ in range(2):
+        cron.start()
+        assert cron.registered() == "yes" and held["ran"][:2] == ["flock", "-n"]
+    theirs, ours = held["table"].splitlines()
+    assert theirs == "0 5 * * * backup" and ours.startswith("* * * * * flock -n ")
+    assert "50\\%" in ours and " run " in ours
+    cron.stop()
+    assert cron.registered() == "stopped" and held["table"].splitlines()[1].startswith("#")
+    cron.remove()
+    assert held["table"] == "0 5 * * * backup\n"
+
+
+def test_a_crontab_that_cannot_be_read_is_not_written_over(crontab):
+    """Mutation: take every failure for an empty one."""
+    crontab.held["error"] = "crontab -l: no crontab for pk"
+    crontab.cron.register()
+    crontab.held.update(error="crontab -l: not allowed", table="kept")
+    with pytest.raises(service.Failed, match="not allowed"):
+        crontab.cron.start()
+    assert crontab.held["table"] == "kept"
+
+
+def test_a_machine_with_no_browser_keeps_the_page_and_no_shortcut(desk, monkeypatch, capsys):
+    """Mutation: write the shortcut anyway, or look for a browser first."""
+    desk.app.choose = lambda *_: "none of these is on this machine"
+    with pytest.raises(service.Failed, match="--no-window"):
+        service.install(desk.args, desk.home, desk.keeper)
+    desk.args.no_window = True
+    assert service.install(desk.args, desk.home, desk.keeper) == 0
+    assert desk.keeper.asked == ["register", "start"]
+    monkeypatch.setattr(service, "declared", lambda app, port: {"pid": 1, "session": "service"})
+    assert service.status(None, desk.home, desk.keeper) == 0
+    assert service.NO_WINDOW in capsys.readouterr().out
+    desk.git("commit", "-qm", "two", "--allow-empty")
+    assert service.update(SimpleNamespace(ref=None), desk.home, desk.keeper) == 0
+    assert "link" not in desk.keeper.asked
+    assert service.uninstall(None, desk.home, desk.keeper) == 0
+
+
+def test_the_copy_holds_one_commit_and_no_documentation_but_the_fonts(desk, monkeypatch):
+    """Mutation: clone it whole, which on this corpus is twenty times as much."""
+    monkeypatch.undo()
+    for name in ("docs/a.md", "docs/assets/b.png", "docs/assets/fonts/c.woff2", "records/d.md"):
+        path = desk.clone / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name, encoding="utf-8")
+    desk.git("add", ".")
+    desk.git("commit", "-qm", "two")
+    ran = service.run
+    monkeypatch.setattr(service, "run", lambda c, **k: "" if c[0] == "uv" else ran(c, **k))
+    copy = desk.home / "corpus"
+    for more in ("two", "three"):               # and again, as `update` does
+        service.place(desk.home, desk.clone, desk.git("rev-parse", "HEAD"), "uv")
+        held = sorted(p.relative_to(copy).as_posix() for p in copy.rglob("*")
+                      if p.is_file() and ".git" not in p.parts)
+        assert held == ["ci/service.py", "docs/assets/fonts/c.woff2", "records/d.md"]
+        assert ran(["git", "-C", str(copy), "rev-list", "--count", "HEAD"]).strip() == "1"
+        desk.git("commit", "-qm", more, "--allow-empty")
+    service.discard(desk.home)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="a Windows shortcut")
 def test_writing_the_shortcut_again_keeps_the_key_a_person_gave_it(tmp_path):
     """Mutation: delete the shortcut before it is written."""
-    keeper = service.Windows(tmp_path / "home", tmp_path)
+    keeper = keepers.Windows(tmp_path / "home", tmp_path)
     keeper.home.mkdir()
     keeper.link()
     keeper._link("$s.Hotkey='Ctrl+Alt+Q'; $s.Save()")
     keeper.link()
     said = keeper._link("$s.TargetPath; $s.Arguments; $s.Hotkey; $s.Description").splitlines()
     assert said[0].endswith("pythonw.exe") and said[1].endswith("service.py open")
-    assert "Q" in said[2] and "Ctrl" in said[2] and said[3] == service.WHAT
+    assert "Q" in said[2] and "Ctrl" in said[2] and said[3] == keepers.WHAT
 
 
 def test_the_log_stays_within_its_length(tmp_path, monkeypatch):

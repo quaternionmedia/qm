@@ -49,11 +49,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
 import dock  # noqa: E402
+import documents  # noqa: E402
 import instances  # noqa: E402
 import manage  # noqa: E402
 import systems  # noqa: E402
@@ -104,7 +103,7 @@ def performing() -> dict[int, tuple[str, str, str]]:
     """port -> (demo, member, path) for every page a performing demo serves,
     and an empty path for a port that is no page."""
     found: dict[int, tuple[str, str, str]] = {}
-    document = yaml.safe_load(instances.FAMILY_DEMO.read_text(encoding="utf-8"))
+    document = documents.load(instances.FAMILY_DEMO)
     for offset in OFFSETS:
         demo = "The performing family" + (f", ports +{offset}" if offset else "")
         for member in document["members"]:

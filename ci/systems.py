@@ -26,10 +26,9 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import credits  # noqa: E402
+import documents  # noqa: E402
 import families  # noqa: E402
 import inventory  # noqa: E402
 import roster  # noqa: E402
@@ -49,16 +48,6 @@ _KEPT: dict = {}
 
 
 # --- what the files say
-
-
-def _yaml(path: Path) -> dict:
-    """A document. The inventory is JSON under a .yaml name, and JSON reads
-    far faster than YAML."""
-    text = path.read_text(encoding="utf-8")
-    try:
-        return json.loads(text)
-    except ValueError:
-        return yaml.safe_load(text) or {}
 
 
 def _repository(label: str, row: dict | None, claim: dict | None, org: str) -> dict:
@@ -141,8 +130,8 @@ def read() -> dict:
     stamp = tuple(path.stat().st_mtime_ns for path in SOURCES)
     if _KEPT.get("stamp") != stamp:
         _KEPT.update(document=build(
-            _yaml(INVENTORY), _yaml(ROSTER)["repositories"], families.declared(RECORD),
-            families.within(RECORD), _yaml(CONTRACTS), _yaml(TOOLS), _yaml(MACHINES)),
+            documents.load(INVENTORY), documents.load(ROSTER)["repositories"], families.declared(RECORD),
+            families.within(RECORD), documents.load(CONTRACTS), documents.load(TOOLS), documents.load(MACHINES)),
             stamp=stamp)
     return _KEPT["document"]
 

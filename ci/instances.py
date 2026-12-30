@@ -75,7 +75,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import documents  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILY_DEMO = ROOT / "ci" / "family-demo.yaml"
@@ -233,7 +234,7 @@ def reserved_ports() -> dict[int, str]:
     except Exception:                                # noqa: BLE001
         pass
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))["ports"]
+        block = documents.load(FAMILY_DEMO)["ports"]
         for port in range(int(block["first"]), int(block["last"]) + 1):
             ports.setdefault(port, "the family demo's range")
     except Exception:                                # noqa: BLE001
@@ -266,7 +267,7 @@ def servers() -> dict[str, str]:
     repository absent here may well serve; nothing in this corpus says how."""
     known: dict[str, str] = {}
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))
+        block = documents.load(FAMILY_DEMO)
         for member in block.get("members") or []:
             if member.get("serves"):
                 known[member["name"]] = "uv run qm family-demo"
