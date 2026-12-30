@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T20:17:40Z",
+  "generated_at": "2026-12-30T20:36:36Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,11 +25,11 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-30T03:25:51Z"
+        "generated_at": "2026-12-30T20:36:33Z"
       },
       "gates": {
         "document": "status/gates.yaml",
-        "generated_at": "2026-12-26T15:40:14Z"
+        "generated_at": "2026-12-30T20:34:19Z"
       }
     }
   },
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 254,
+    "loose_ends": 255,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 47,
+      "document-proposed": 48,
       "document-unreviewed": 102,
       "stalled-thread": 84
     },
-    "open": 254,
+    "open": 255,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -374,6 +374,14 @@
       "title": "records/DRAFT-a-stage-is-recorded-and-main-receives-releases.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-stage-is-recorded-and-main-receives-releases",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-standing-service-is-kept-by-the-operating-system",
+      "title": "records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-standing-service-is-kept-by-the-operating-system",
       "address_parses": true
     },
     {
