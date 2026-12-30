@@ -193,3 +193,14 @@ def test_the_join_is_read_again_when_a_file_changes(tmp_path, monkeypatch):
     import os
     os.utime(copy, ns=(1, 1))
     assert systems.read()["org"] == "another"
+
+
+def test_the_map_is_printed_in_utf_8_and_names_what_it_was_read_from():
+    """Mutation: print it as text, and a console's own encoding reaches the reader."""
+    import os
+    import subprocess
+    done = subprocess.run([sys.executable, str(CI_DIR / "systems.py")], capture_output=True, check=True,
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+    said = json.loads(done.stdout.decode("utf-8"))
+    assert said["schema"] == "systems/1" and "\u2014" in json.dumps(said, ensure_ascii=False)
+    assert all((CI_DIR.parent / path).is_file() for path in said["read_from"])

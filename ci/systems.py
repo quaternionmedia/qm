@@ -48,7 +48,8 @@ FAMILY = HERE / "ci" / "family-demo.yaml"
 RECORD = HERE / families.RECORD
 SOURCES = (INVENTORY, ROSTER, CONTRACTS, TOOLS, FAMILY, RECORD)
 
-READ_FROM = [path.relative_to(HERE).as_posix() for path in SOURCES]
+# What a reader that keeps the map watches: a hue is code, and changes it too.
+READ_FROM = [path.relative_to(HERE).as_posix() for path in (*SOURCES, HERE / "ci" / "palette.py")]
 SCHEMA = "systems/1"
 NO_FAMILY, OUTSIDE = "in no family", "made elsewhere"
 _KEPT: dict = {}
@@ -427,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.out:
         args.out.write_text(text, encoding="utf-8", newline="\n")
     else:
-        sys.stdout.write(text)
+        sys.stdout.buffer.write(text.encode("utf-8"))   # whatever the console is set to
     return 0
 
 
