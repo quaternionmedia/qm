@@ -59,6 +59,16 @@ def test_the_checkouts_are_found_where_every_member_is_one(tmp_path):
     assert setups.beside(tmp_path) == (tmp_path / ".b" / "dev", [])
 
 
+def test_the_checks_are_those_kept_beside_the_members(tmp_path):
+    """Mutation: always run this checkout's, and branches ahead of it fail."""
+    assert setups.corpus(tmp_path) == setups.manage.HERE
+    kept = tmp_path / "qm" / setups.PLAN
+    kept.parent.mkdir(parents=True)
+    kept.write_text((setups.manage.HERE / setups.PLAN).read_text(encoding="utf-8"), encoding="utf-8")
+    where = {one["id"]: one["where"] for one in setups.catalogue(tmp_path)}
+    assert where["check"] == where["family"] == tmp_path / "qm"
+
+
 def test_a_setup_is_offered_only_where_it_could_start(tmp_path):
     """Mutation: offer Start whatever is missing or held."""
     assert all(row["acts"] == ["start"] for row in rows(made(tmp_path)).values())
@@ -83,8 +93,8 @@ def test_it_is_up_once_every_page_answers_and_the_last_cue_is_told(tmp_path, mon
 def test_the_family_is_up_once_its_own_dashboard_is_ready(tmp_path, monkeypatch):
     """Mutation: take its port's answer for that, and a restart is refused."""
     running(monkeypatch, "family")
-    held = [port for _, page, _, answers in setups.plan_parts() for port in (page, answers)]
-    held.append(setups.stage_port())
+    held = [port for _, page, _, answers in setups.plan_parts(setups.manage.HERE) for port in (page, answers)]
+    held.append(setups.stage_port(setups.manage.HERE))
     for status, state in ((503, "starting"), (200, "up")):
         some = made(tmp_path, held=held, fetch=lambda url, said=status: (said, {}))
         assert rows(some)["family"]["state"] == state

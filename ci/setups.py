@@ -10,7 +10,8 @@ whether the hub keeps the contract, open a finished run's report. It fires no
 cue: GO is pressed on the hub's own page, by a person.
 
 **What it needs.** A folder beside the clones holding a checkout of each core
-member on its family branch, as that page says to make: `<work>/dev`. A setup
+member on its family branch, as that page says to make: `<work>/dev`. Where that
+folder holds this repository too, its `family-demo` is the one run. A setup
 that lacks one, or whose ports are held, is not offered and says why.
 
 **What it cannot see.** Whether a show looks right. An application is up here
@@ -40,6 +41,7 @@ import manage  # noqa: E402
 HOST = instances.HOST
 KEPT = dashboard.STATE.parent / "setups.json"
 MEMBERS = ("ShowRunner", "ShowStopper", "carlos", "joe", "leo")
+PLAN = Path("ci") / "family-demo.yaml"
 OFFSET = 100        # beside an integration family: docs/usage/develop-a-family-member.md
 COLOUR = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 LINES = 12          # of what a setup prints, on the page
@@ -62,9 +64,16 @@ def beside(root: Path | None = None) -> tuple[Path | None, list[str]]:
     return best
 
 
-def plan_parts() -> list[tuple[str, int, str, int]]:
+def corpus(dev: Path | None) -> Path:
+    """The checkout of this repository that goes with the members': one kept
+    among them, whose checks are written for their branches, or this one."""
+    among = dev / "qm" if dev else None
+    return among if among and (among / PLAN).is_file() else manage.HERE
+
+
+def plan_parts(where: Path) -> list[tuple[str, int, str, int]]:
     """The same of the family as `ci/family-demo.yaml` places it, moved by OFFSET."""
-    plan = documents.load(instances.FAMILY_DEMO)
+    plan = documents.load(where / PLAN)
     found = []
     for member in plan["members"]:
         if member["name"] in MEMBERS and member.get("serves"):
@@ -74,8 +83,8 @@ def plan_parts() -> list[tuple[str, int, str, int]]:
     return found
 
 
-def stage_port() -> int:
-    return documents.load(instances.FAMILY_DEMO)["stage"]["port"] + OFFSET
+def stage_port(where: Path) -> int:
+    return documents.load(where / PLAN)["stage"]["port"] + OFFSET
 
 
 def catalogue(dev: Path | None) -> list[dict]:
@@ -85,7 +94,8 @@ def catalogue(dev: Path | None) -> list[dict]:
     demo = ["qm", "family-demo"]
     sources = [part for m in MEMBERS for part in ("--src", f"{m}={(dev or Path('DEV')) / m}")]
     gate = ["--work", str(work / "g"), "--port-offset", str(OFFSET)]
-    parts, stage = plan_parts(), stage_port()
+    where = corpus(dev)
+    parts, stage = plan_parts(where), stage_port(where)
     return [
         {"id": "loopback", "name": "Play Loopback", "ends": False, "where": hearth,
          "what": "One show on all five applications. Each cue shows one thing hearth does.",
@@ -94,7 +104,7 @@ def catalogue(dev: Path | None) -> list[dict]:
          "hub": 18700, "stage": None, "parts": LOOPBACK, "extra": (18732,),
          "command": ["python", "demo/loopback.py", "--dev", str(dev or "DEV"),
                      "--work", str(work / "loopback")]},
-        {"id": "family", "name": "Work on the family", "ends": False, "where": manage.HERE,
+        {"id": "family", "name": "Work on the family", "ends": False, "where": where,
          "what": "All five applications on one page, from your checkouts. A saved change shows by itself.",
          "next": "Open the family's own dashboard: its GO plays the show, and each application is on it.",
          "links": (("The family's dashboard", stage, "/"),),
@@ -102,11 +112,11 @@ def catalogue(dev: Path | None) -> list[dict]:
          "parts": parts, "extra": (stage,),
          "command": [*demo, "--dev", str(dev or "DEV"), "--work", str(work),
                      "--port-offset", str(OFFSET)]},
-        {"id": "check", "name": "Check each application", "ends": True, "where": manage.HERE,
+        {"id": "check", "name": "Check each application", "ends": True, "where": where,
          "what": "Starts each one alone and then all together, and runs its own check.",
          "next": "", "links": (), "hub": None, "stage": None, "parts": parts, "extra": (stage,),
          "command": [*demo, *sources, *gate]},
-        {"id": "check-show", "name": "Check the show", "ends": True, "where": manage.HERE,
+        {"id": "check-show", "name": "Check the show", "ends": True, "where": where,
          "what": "Plays a show through the hub, and checks what each application did on each cue.",
          "next": "", "links": (), "hub": None, "stage": None, "parts": parts, "extra": (stage,),
          "command": [*demo, "--stage", *sources, *gate]},
@@ -349,7 +359,7 @@ class Setups:
 
     def restart(self, member: str) -> tuple[bool, str]:
         """The family's own dashboard restarts one member and says how it came back."""
-        status, said = post(f"http://{HOST}:{stage_port()}/restart/{member}", wait=300)
+        status, said = post(f"http://{HOST}:{stage_port(corpus(self.dev()[0]))}/restart/{member}", wait=300)
         return status == 200, (f"{member} is back" if status == 200
                                else f"{member} did not come back: {said or status}")
 

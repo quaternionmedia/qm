@@ -260,6 +260,8 @@ it. The source is `ci/setups.py`.
 - **Three of the four share ports**, so one of those runs at a time.
 - **Stop ends what this page started**, and every application under it. One
   started from a terminal is shown and is stopped there.
+- **The checks are the ones that go with the members.** Where the checkouts'
+  folder holds this repository too, as `qm`, its `family-demo` is run.
 - **Loopback starts empty each time**: its state is under the checkouts' own
   folder, in `loopback`.
 
