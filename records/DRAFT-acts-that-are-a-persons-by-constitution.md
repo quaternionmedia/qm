@@ -5,13 +5,13 @@
 | **Status** | Proposed |
 | **Date** | 2026-08-20 |
 | **Pends on** | Nothing — ready for ratification |
-| **Principle** | P10 — credit tracks accountability, not output; P13 — a person is interrupted only by a decision |
-| **Restated in** | `PRINCIPLES.md` P13's closing paragraph |
+| **Principle** | `credit-tracks-accountability` — credit tracks accountability, not output; `interrupted-only-by-a-decision` — a person is interrupted only by a decision |
+| **Restated in** | `PRINCIPLES.md` `interrupted-only-by-a-decision`'s closing paragraph |
 
 ## Context
 
-This corpus has said "a human does this" in six places and never said what the
-six have in common.
+This corpus says "a human does this" in six places, and the six have something
+in common.
 
 Ratification is a human gate. The version tag is a human gate. Closing a delta
 is a person's. Applying the `main` ruleset is a command an agent must never run.
@@ -35,10 +35,9 @@ because the artifact looks the same.
 The same is true of the others. A ratification produced by CI is not the
 organisation deciding. A delta a detector closes is not work anybody finished. A
 data export requested by a script is not the account holder taking a copy of
-their own conversations — and this one arrived from outside, as a constraint the
-service imposes, which is the useful accident: **a service that will only
-respond to the account holder has encoded the same rule this corpus arrived at
-independently.**
+their own conversations — and this one is also a constraint the service
+imposes: **a service that will only respond to the account holder encodes the
+same rule.**
 
 The failure this prevents is specific. Not an agent doing something unsafe — an
 agent doing something *successfully*, producing the right artifact, and the
@@ -67,7 +66,7 @@ change what the act asserts. Such acts are named, and nothing automates one.**
    rule from becoming an excuse for manual work.
 
 4. **An attested act records who, and the record is not a byline.** It names the
-   party who can be asked why and reached if it breaks — P10's test, applied to
+   party who can be asked why and reached if it breaks — `credit-tracks-accountability`'s test, applied to
    acts rather than to authorship. `Reviewed-by` on a tag is the worked example.
 
 5. **A tool that performs one on a person's behalf is refused, however
@@ -79,9 +78,8 @@ change what the act asserts. Such acts are named, and nothing automates one.**
 6. **An act nobody has performed is outstanding, and is never inferred from
    surrounding evidence.** Every gate green does not ratify a record. A clean
    `main` does not cut a tag. Work being finished does not close a delta. The
-   absence is a real state and the views say so — which is why nothing in this
-   corpus is ratified today and the documents report exactly that rather than
-   rounding it up.
+   absence is a real state and the views say so: an unratified record is
+   reported as unratified, not rounded up.
 
 ## Consequences
 

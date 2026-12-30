@@ -1,8 +1,11 @@
+<p class="qm-eyebrow">usage · newcomer questions</p>
+
 # Questions a new developer asks
 
 If you have just been handed several repositories and a login, this page is the
-short version. Every question below is one somebody asked in their first week,
-written the way they asked it, with the command or file that settles it.
+short version. Every question below is one a newcomer asks, written the way
+they ask it, with the command or file that settles it.
+{ .qm-lede }
 
 This page is a map rather than the rules themselves. Where it summarises a rule
 it names the document that owns it, and that document wins.
@@ -28,17 +31,21 @@ Some projects mount the corpus somewhere other than `governance/qm`; check
 
 | Repository | Calls itself | Its part in the demo |
 |---|---|---|
-| `qm` | the decisions, and the checks that keep them honest | governance, the gates, the CLI |
-| `qmcp` | a Model Context [Protocol](../ref/glossary.md#protocol){ .glossary-term } server | the harness: it measures work and answers over HTTP |
-| `dossier` | the control panel | draws the harness's answer in a terminal |
-| `codecartographer` | a tool for mapping source code as graphs | draws the same answer in a browser |
+| [`qm`](../projects/qm.md) | the decisions, and the checks that keep them honest | governance, the gates, the CLI |
+| [`qmcp`](../projects/qmcp.md) | a Model Context [Protocol](../ref/glossary.md#protocol){ .glossary-term } server | the harness: it measures work and answers over HTTP |
+| [`dossier`](../projects/dossier.md) | the control panel | draws the harness's answer in a terminal |
+| [`codecartographer`](../projects/codecartographer.md) | a tool for mapping source code as graphs | draws the same answer in a browser |
+| [`looksatwords`](../projects/looksatwords.md) | reads natural language and says what was in it | the second act: reads the turns of one thread the harness served, and names what they were about |
 
 The middle column matters, because each repository's README introduces it on its
-own terms and none of them opens by describing the demo. `dossier` and `qmcp` do
+own terms and none of them opens by describing the demo. Each name opens the
+project's page, with its pictures and a link to the repository. `dossier` and `qmcp` do
 not import each other; what crosses between them is a document.
 
 The roster in `ci/workspace.yaml` is the authority on which repositories are
-active, and it lists others — `rad` among them. `uv run qm inventory` prints it.
+active, and it lists others — [`rad`](../projects/rad.md) among them.
+`uv run qm inventory` prints it, and [the families](../families/index.md) place
+every one of them by what it drives.
 
 ## Getting started
 
@@ -50,7 +57,14 @@ and `uv run qm brief` builds the opening brief for a session. Then read
 [walkthrough/](https://github.com/quaternionmedia/qm/tree/main/walkthrough).
 
 `uv run qm workspace` writes the multi-root [workspace](../ref/glossary.md#workspace){ .glossary-term } file from the roster,
-which is what actually puts the repositories in front of you.
+which is what actually puts the repositories in front of you. `--family
+<name>`, repeatable, narrows it to one working system — `uv run qm families`
+lists them — so the members of a family open together without the rest of the
+estate. A family brings the families within it: `--family performing` opens
+`instruments`, `performer-display` and `show-control` too, and a repository in
+two of them opens once. A family the record does not declare is refused rather
+than resolved to an empty window. `--include qm` puts the corpus first beside a family, so
+the harness, the handoffs and the estate reader open with it.
 
 **"Will my commits be rejected for anything I have not set up?"**
 
@@ -66,12 +80,42 @@ harness` takes the name of one surface. It will not start the terminal front
 end, on purpose: a detached terminal draws where nobody is looking. That one you
 run yourself, in the terminal you want to watch.
 
+To say once which repositories your machine runs, name a family or a selection
+of your own: `uv run qm instances register --family core`, or `--repo` once
+for each repository. `uv run qm dashboard --start-registered` then brings up
+the surfaces in it, and `uv run qm instances` says which of them is up.
+[Bring your set up](../journeys/bring-your-set-up.md) walks it, with where
+to look in each front end.
+
 **"How do I see the same data in both front ends, side by side?"**
 
 `uv run qm demo --side-by-side` runs one topology through every window and checks
 that they agree, rather than showing you two pictures and leaving the comparison
 to your eye. `uv run qm demo --over-http --side-by-side` does it against the
 running services instead, which is a different and stronger claim.
+
+The demo has a second act. After the windows agree, the harness serves **one
+thread** and three readers take it under their own interpreters: `looksatwords`
+reports the topics the turns carried and which tangents never resolved;
+`dossier` reports which of its views could answer with that subject selected
+and what the rest are waiting on; `codecartographer`, when its checkout carries
+the derived system monitor, derives the subject's system from its clone. The
+readers are held to the [seam](../ref/glossary.md#seam){ .glossary-term } rather than to a picture — every one must report
+the harness's own turn counts, and `looksatwords` must emit no decision, which
+is the border its adoption record draws.
+
+**"How do I see the performing family play a show together?"**
+
+`uv run qm family-demo --stage` checks out each core member of the performing
+family on the branch its roster entry names, starts them on reserved ports, and
+puts the roster's show on ShowRunner, the hub. It presses GO through the hub's
+programmer for each cue, and the hub delivers the cue's `family` block to the
+members itself; the demo only watches. It then asserts, per member, what the
+member says about itself and what the hub says it delivered, and records a
+picture of the stage after every cue. `--hold --open` keeps it up in your
+browser to play by hand. `uv run qm family-demo` without `--stage` runs each
+member's own check instead, alone and then together. `ci/family-demo.yaml` is
+the roster, and `protocols/local-demo.md` the protocol it follows.
 
 ## Making a change
 
@@ -105,12 +149,13 @@ change that never arrives.
 
 **"How many pull requests can I have open?"**
 
-One per repository, for agent-produced work. Drafts count; automation accounts
-do not; and `project/<name>` branches are exempt, because each is pinned by a
-different downstream repository. `uv run qm slot --repo <owner>/<name>` answers
-it for one repository. The rule is a sequencing constraint rather than a limit on
-how much you can do — [handbook/async-contract.md](https://github.com/quaternionmedia/qm/blob/main/handbook/async-contract.md)
-§1 has the reasoning and the exemptions.
+As many as you have independent changes. Each pull request carries one change;
+independent ones sit side by side, each ready against its base. One that needs
+another's work is cut from that branch, based on it, and marked ready when it
+is finished; it merges after the one beneath it. `uv run qm stacks --repo
+<owner>/<name>` lists yours and the stack each sits in, and `uv run qm merge`
+refuses a stacked one until the one beneath it merges — [handbook/async-contract.md](https://github.com/quaternionmedia/qm/blob/main/handbook/async-contract.md)
+§1 has the reasoning.
 
 **"Who has to approve it?"**
 
@@ -123,10 +168,11 @@ person who asked for the work; do not request a review.
 
 **"The suite is green. Does that mean the tests are any good?"**
 
-Not on its own — a passing test may be asserting nothing. `uv run qm mutate
-<module>` breaks a module on purpose and reports whether its tests noticed.
-`uv run qm posture` reports what the suite costs and what it catches together,
-because either number alone flatters. This is charter principle P16.
+Not on its own — a passing test may be asserting nothing. `uv run --extra dev
+qm mutate <module>` breaks a module on purpose and reports whether its tests
+noticed. `uv run --extra dev qm posture` reports what the suite costs and what
+it catches together, because either number alone flatters; both run pytest,
+which that extra installs. This is charter principle `a-check-is-evidence-after-it-fails`.
 
 **"This says zero. Does that mean nobody looked?"**
 
@@ -152,13 +198,13 @@ real bug.
 
 **"Where do these numbers come from, and are they current?"**
 
-`governance-status.yaml` and `harness-status.json`, both at the root of the `qm`
+`status/governance.yaml` and `status/harness.yaml`, both at the root of the `qm`
 clone. Read them rather than recomputing — a figure you derive yourself is a
 second number nothing keeps up to date.
 
-They are not symmetrical. `harness-status.json` carries its own refresh command
+They are not symmetrical. `status/harness.yaml` carries its own refresh command
 and staleness budget in a `reading:` block inside the file.
-`governance-status.yaml` has no such block, and its refresh command and its
+`status/governance.yaml` has no such block, and its refresh command and its
 168-hour budget live only in
 [handbook/generated-documents.md](https://github.com/quaternionmedia/qm/blob/main/handbook/generated-documents.md).
 Check the age before quoting either.

@@ -5,50 +5,26 @@
     uv run qm demo --fixture --window dossier
     uv run qm demo --subject dossier --json
 
-**REACHED THROUGH `qm`, LIKE EVERY OTHER OPERATION HERE.** `uv run qm --help` is
-the whole surface, and a demo documented as `python ci/trio_demo.py` is a second
-entry point nobody finds -- it was written that way first, and the correction is
-the general one: a thing worth running that has no route needs the route added,
-not its path written down somewhere. The script still runs directly under a
-plain interpreter, because a fork has no `qm` to run.
+The demo is reached through `qm`. The script also runs directly under a plain
+interpreter, because a fork has no `qm` to run.
 
-**WHAT THIS SHOWS.** `qmcp` decides what a topology is and emits it as a
-document. `dossier` draws that document as text in a terminal. `codecartographer`
-draws the same document as a graph. The three then agree about what they drew --
-same boxes, same arrows, same edges nobody measured -- and the agreement is
-checked rather than eyeballed.
+`qmcp` emits a topology as a document, `dossier` draws it as text in a
+terminal, and `codecartographer` draws it as a graph. The demo checks that the
+windows agree about what they drew: the same boxes, the same arrows, and the
+same edges classified as unmeasured.
 
-**TWO MODES, AND THE DIFFERENCE IS WHAT IS BEING CLAIMED.**
+The default mode runs each window under its own project's interpreter and
+passes JSON on a pipe, which shows that the renderers agree about a document.
+`--over-http` asks the running harness and the running web front end instead,
+which shows the same of the deployed processes. A second act hands one thread
+to three readers, and a third has each core member read `families.json`.
 
-*Subprocess* (the default) runs each window's code under its own project's
-interpreter and passes JSON on a pipe. The repositories do not depend on each
-other and must not; a demo that imported all three would need one environment
-holding all three and would pass in a way no machine reproduces. This proves the
-two renderers agree about a document.
+Agreement is not likeness and not correctness: both windows draw a wrong
+topology faithfully. With a thread archive on the machine the relations come
+from it; without one the demo runs on a stated fixture and says so.
 
-*`--over-http`* asks the running harness for the topology and the running web
-front end what it drew. This proves the same thing **as deployed** -- and the
-distinction is not academic: for a while the harness served no topology route at
-all and the web front end had a renderer nothing routed to, so the subprocess
-demo passed green while nothing at either port could produce a picture. A
-contract can be sound and unreachable, and only one of these modes can tell.
-
-**WHAT AGREEMENT MEANS, AND WHAT IT DOES NOT.** Agreement is: both windows found
-the same boxes and arrows, and both classified the same edges as unmeasured. It
-is *not* that they look alike -- they must not, they are a terminal and a graph.
-And it is not that the topology is correct: `qmcp` could emit a wrong picture and
-both windows would faithfully draw it. This checks the seam, not the truth on
-either side of it.
-
-**THE DATA IS REAL WHERE IT CAN BE.** With a thread archive on the machine, the
-relations come from it and carry the weights `qmcp.threads.consolidate` measured.
-Without one, the demo runs on a stated fixture and says so -- a demo that
-silently fell back to invented data would be showing its own scaffolding, which
-is the failure `records/DRAFT-decision-record-discipline.md` §9 is about.
-
-`protocols/local-demo.md` is the protocol this follows. Its four rules: a file in
-the repository, a test runs it, it prints what it established, and it says what
-it could not.
+`docs/ref/ci/demos.md` describes the modes, the acts and what agreement means.
+`protocols/local-demo.md` is the protocol this follows.
 """
 
 from __future__ import annotations
@@ -65,10 +41,8 @@ from typing import Any
 HERE = Path(__file__).resolve().parent.parent
 SIBLINGS = HERE.parent
 
-# The demo is honest about a missing sibling rather than skipping in silence.
-# A trio demo that ran with two sides present and printed a cheerful summary
-# would be the exact shape this corpus keeps finding: a green result measuring
-# less than the reader thinks.
+# A missing sibling is reported, never skipped in silence: a summary printed
+# with two sides present measures less than a reader assumes.
 NEEDED = ("qmcp", "dossier")
 OPTIONAL = ("codecartographer",)
 
@@ -86,11 +60,48 @@ class Window:
     detail: str = ""
 
 
+def _sibling_roots() -> list[Path]:
+    """Where the other repositories are looked for.
+
+    Beside this clone and one level up, by convention. `QM_SIBLINGS`
+    (os.pathsep-separated directories) **replaces** that when set, so a git
+    worktree, which sits beside nothing, can name where its siblings are. It
+    replaces rather than extends, so the list of readable repositories has one
+    source.
+    """
+    import os
+
+    override = os.environ.get("QM_SIBLINGS", "")
+    if override.strip():
+        return [Path(part) for part in override.split(os.pathsep) if part.strip()]
+    return [SIBLINGS, SIBLINGS.parent]
+
+
 def sibling(name: str) -> Path | None:
-    """A repository beside this clone, or None."""
-    for base in (SIBLINGS, SIBLINGS.parent):
+    """A Python project beside this clone, or None.
+
+    `pyproject.toml` is the test because a sibling here is something whose
+    interpreter the demo will run a script under. A repository with no Python
+    in it is not a window and not a reader -- see `clone` for what it can be.
+    """
+    for base in _sibling_roots():
         found = base / name
         if (found / "pyproject.toml").is_file():
+            return found
+    return None
+
+
+def clone(name: str) -> Path | None:
+    """Any git repository beside this clone, or None.
+
+    The derived system monitor reads a repository's *contents*, and the
+    repository it is best aimed at (moat, a homelab of charts and terraform)
+    has no `pyproject.toml`, so the derive target is resolved here rather than
+    with `sibling`.
+    """
+    for base in _sibling_roots():
+        found = base / name
+        if (found / ".git").exists():
             return found
     return None
 
@@ -124,13 +135,9 @@ def _run(project: Path, script: str, *, subject: str = "",
 def interpreter(project: Path) -> str:
     """The python that has `project`'s dependencies installed.
 
-    **NOT `sys.executable`.** The first version of this demo ran every window
-    with the interpreter running the demo, which is the corpus's own repeated
-    finding: the scaffolding became part of the measurement. `qmcp` failed to
-    import `sqlmodel` and the demo reported that the harness could not emit a
-    topology -- a true sentence about the wrong process. Each repository has its
-    own environment because each has its own dependencies, and using one for all
-    three tests nothing about the seam.
+    Not `sys.executable`: each repository has its own environment because each
+    has its own dependencies, and running all three under one interpreter
+    tests nothing about the seam.
     """
     for relative in (Path(".venv") / "Scripts" / "python.exe",
                      Path(".venv") / "bin" / "python"):
@@ -143,9 +150,8 @@ def interpreter(project: Path) -> str:
 def _env(project: Path) -> dict[str, str]:
     """`project`'s own environment, with its sources reachable.
 
-    `uv run` would be the ordinary way in. It is not used here because the demo
-    must not resolve or install anything -- a demo that changed the machine to
-    make itself pass is not showing what the machine does.
+    Not `uv run`: the demo resolves and installs nothing, so it shows the
+    machine as it is.
     """
     import os
 
@@ -161,13 +167,9 @@ def _env(project: Path) -> dict[str, str]:
 
 # --- the same windows, as deployed ---------------------------------------------
 #
-# **THE DIFFERENCE BETWEEN THIS AND THE SUBPROCESS MODE IS THE WHOLE POINT.**
-# Running each window's code in a subprocess proves the two renderers agree
-# about a document. It says nothing about whether either is *reachable* -- and
-# for a while neither was: the harness served no topology at all and the web
-# front end had a renderer with no route, so a demo could pass while nothing at
-# either port could produce a picture. Over HTTP, every answer comes from a
-# process somebody could have opened in a browser.
+# The subprocess mode shows that the renderers agree about a document; it
+# cannot show that either is reachable. Over HTTP, every answer comes from a
+# process somebody could open in a browser.
 
 HARNESS_URL = "http://127.0.0.1:3141"
 WEB_URL = "http://127.0.0.1:2718"
@@ -208,15 +210,12 @@ def _harness_document(subject: str) -> tuple[dict | None, str]:
 def _figure(weight: float | None) -> str:
     """One edge's measurement, in the units every window prints it in.
 
-    **THE TWO COLUMNS WERE SHOWING DIFFERENT KINDS OF NUMBER FOR ONE EDGE.**
-    The terminal window prints the measurement (`17%`); this side printed only
-    `w=1.42`, which is a line thickness derived from that measurement by
-    `MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * weight`. Both were correct and
-    neither was comparable, so a reader set the demo's whole premise -- a figure
-    that differs between the windows is a defect -- against two figures that
-    could not be compared at all.
+    The measurement as a percentage (`17%`), the unit the terminal window
+    prints, rather than the line thickness derived from it by
+    `MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * weight`, so the two columns carry
+    comparable figures.
 
-    An unmeasured edge has no figure and must not borrow one: it says so,
+    An unmeasured edge has no figure and does not borrow one: it says so,
     rather than rounding `None` into a percentage that looks measured.
     """
     if weight is None:
@@ -227,21 +226,17 @@ def _figure(weight: float | None) -> str:
 def _web_window(document: dict, subject: str, kind: str) -> Window:
     """What the deployed web front end says it drew.
 
-    **ASKS THE SERVER, NOT THE LIBRARY.** `/topology/data` returns the widths
-    and styles that front end resolved. Importing its renderer here would test
-    the same code the subprocess mode already tests and would leave the route
-    -- the part that was missing -- unexercised.
+    Asks the server, not the library: `/topology/data` returns the widths and
+    styles that front end resolved, so the route is exercised as well as the
+    renderer the subprocess mode already tests.
     """
     query = f"subject={subject}" if subject else f"kind={kind}"
     envelope, why = _get(f"{WEB_URL}/topology/data?{query}")
     if envelope is None:
         return Window("codecartographer", False, detail=why)
 
-    # **THE PROJECT'S ENVELOPE, NOT A SHAPE INVENTED FOR THIS DEMO.** That
-    # front end answers `{status, message, results}` like every other route it
-    # serves. This demo read the inner document directly until the route was
-    # moved onto the house style, and then reported "could not draw it: None"
-    # -- which was this side failing to read, not that side failing to draw.
+    # That front end answers in its house envelope, `{status, message,
+    # results}`, like every other route it serves.
     status = int(envelope.get("status") or 200)
     found = envelope.get("results") or envelope
     if status >= 400:
@@ -361,12 +356,10 @@ print(json.dumps({"payload": tv.as_payload(view),
 '''
 
 
-# **THE COUNT IS READ OFF THE RENDERING, NOT OFF THE PAYLOAD.** The first
-# version of this counted `weight is None` in the document it had just been
-# handed -- so did the other window, and the two "agreed" because both had read
-# the same field. Nothing about either renderer was being tested. What each
-# window must report is what *it drew*, which for a terminal means counting the
-# glyph that actually reached the screen.
+# The count is read off the rendering, not off the payload: each window reports
+# what it drew, which for a terminal means counting the glyph that reached the
+# screen. Counting `weight is None` in the document would test neither
+# renderer.
 DOSSIER = r'''
 import json, os, sys
 from dossier import topology
@@ -415,22 +408,373 @@ print(json.dumps({
 WINDOWS: dict[str, str] = {"dossier": DOSSIER, "codecartographer": CODECARTO}
 
 
+# --- the second act: one thread, three readers ---------------------------------
+#
+# looksatwords is a reader, not a window: it does not draw a topology. Its
+# adoption record (`project/looksatwords`, §3) says what it does instead: qmcp
+# names the decisions a thread settled, dossier carries those through a
+# lifecycle, and looksatwords reads the turns underneath and says what they
+# were about.
+#
+# The second act takes one thread from the harness and hands it to three
+# readers, each under its own interpreter with JSON on a pipe, as the first act
+# does with a topology:
+#
+#   qmcp           what the thread settled, and which shapes it could run now
+#                  given what this demo supplies (`orchestration.runnable_now`)
+#   looksatwords   which topics the turns carried, which tangents never resolved
+#   dossier        which of its views could answer with this subject selected
+#                  (`readiness.survey`) -- the same "what do I need" model, from
+#                  the panel's side
+#
+# Agreement here is about the seam, not a picture: every reader reports the
+# same thread length and the same count of turns that carry prose, the two
+# figures a truncation would change separately. looksatwords emits no decision
+# and no delta, which is the border its record draws.
+
+# One thread from the archive when there is one, else this. Stated, not
+# silent, and carrying one empty turn and one tool-shaped turn on purpose so
+# the prose-versus-turns distinction is exercised every time.
+THREAD_FIXTURE = {
+    "source": "fixture", "id": "fixture-one-thread", "partial": False,
+    "title": "How the panel reads the thread archive",
+    "turns": [
+        {"id": "t0", "role": "user", "at": None,
+         "text": "We need to decide how the panel reads the thread archive."},
+        {"id": "t1", "role": "assistant", "at": None,
+         "text": "The obvious move is to import the harness package directly."},
+        {"id": "t2", "role": "assistant", "at": None, "text": ""},
+        {"id": "t3", "role": "user", "at": None,
+         "text": "That couples them. If the storage layout changes, the panel "
+                 "breaks, and the archive never asked to be involved."},
+        {"id": "t4", "role": "assistant", "at": None,
+         "text": "Then it crosses as HTTP on loopback and a schema. The port is "
+                 "a setting; the host is not."},
+        {"id": "t5", "role": "user", "at": None,
+         "text": "Quick tangent: should the panel cache what it reads?"},
+        {"id": "t6", "role": "assistant", "at": None,
+         "text": "Anyway, back to the seam. A precondition names what "
+                 "satisfies it, so a view that cannot answer says why."},
+        {"id": "t7", "role": "user", "at": None,
+         "text": "Agreed. The harness stays the one author of a thread row."},
+    ],
+}
+
+
+THREAD = r'''
+import json, os, sys
+from pathlib import Path
+
+SUBJECT = os.environ.get("TRIO_SUBJECT", "codecartographer")
+FIXTURE = bool(os.environ.get("TRIO_FIXTURE"))
+STATED = json.loads(os.environ["TRIO_THREAD_FIXTURE"])
+
+from qmcp.orchestration import PLANE, runnable_now, unmet, by_type
+from qmcp.agentframework.models.enums import TopologyType
+
+
+class _Chose(Exception):
+    """The operator asked for the fixture."""
+
+
+thread, source, settled = None, "fixture", []
+try:
+    if FIXTURE:
+        raise _Chose
+    from qmcp.spend import FREE, Budget
+    from qmcp.threads import consolidate
+    from qmcp.threads.chatgpt import ChatGPTThreads
+    from qmcp.threads.claude import ClaudeThreads
+
+    root = Path(os.environ.get("QMCP_THREADS_ROOT",
+                               Path.home() / ".qmcp" / "threads"))
+    names = consolidate.roster(Path("governance") / "qm")
+    for source_class in (ClaudeThreads, ChatGPTThreads):
+        try:
+            reader = source_class(root=root)
+            for candidate in reader.fetch([], Budget(authorised=FREE)):
+                prose = [t for t in candidate.turns if (t.text or "").strip()]
+                if len(prose) < 8:
+                    continue
+                reading = consolidate.about(candidate, names)
+                if SUBJECT not in " ".join(reading.projects
+                                           if hasattr(reading, "projects")
+                                           else []):
+                    continue
+                # **THE OTHER SIDE'S ANSWER, NOT RECOMPUTED.** What the thread
+                # settled is qmcp's to say; the reader's own extractor says it
+                # with a budget of FREE, because these files are on the disk.
+                found = reader.deltas(candidate, Budget(authorised=FREE))
+                # The first payload is the thread itself -- `deltas` always
+                # emits it, so an inconclusive conversation stays visible.
+                # What it *settled* is the rest.
+                settled = [d.get("delta", {}).get("title") or d.get("name")
+                           for d in (found or [])[1:] if isinstance(d, dict)]
+                thread = {
+                    "source": getattr(reader, "perspective", source_class.__name__),
+                    "id": candidate.id, "title": candidate.title,
+                    "partial": candidate.partial,
+                    "turns": [{"id": t.id, "role": t.role, "at": t.at,
+                               "text": t.text} for t in candidate.turns],
+                }
+                source = "thread archive"
+                break
+        except Exception as error:
+            print(f"# {source_class.__name__}: {type(error).__name__}: {error}",
+                  file=sys.stderr)
+        if thread is not None:
+            break
+except _Chose:
+    pass
+except Exception as error:
+    print(f"# archive unavailable: {type(error).__name__}: {error}",
+          file=sys.stderr)
+
+if thread is None:
+    thread = STATED
+    settled = ["How the panel reads the thread archive"]
+    source = "fixture"
+
+prose = sum(1 for t in thread["turns"] if (t.get("text") or "").strip())
+
+# **WHAT THIS DEMO SUPPLIES, STATED.** It has the harness built and nothing
+# else: no budget somebody authorised, no worker pool, no model, and no person
+# at the keyboard. `runnable_now` says which shapes that is enough for, and
+# `unmet` says what the rest are short of -- the topology declares its needs,
+# per the walkthrough that landed with qmcp #34.
+have = {"built": True}
+runnable = [t.value for t in runnable_now(**have)]
+short = {}
+for capability in PLANE:
+    missing = [n.key for n in unmet(capability, **have)]
+    if missing:
+        short[capability.topology.value] = missing
+
+print(json.dumps({
+    "thread": thread, "source": source, "settled": settled,
+    "turns_total": len(thread["turns"]), "turns_with_text": prose,
+    "runnable_now": runnable, "short": short,
+}))
+'''
+
+
+LOOKSATWORDS = r'''
+import json, sys
+from looksatwords import harness
+from looksatwords.frontend.visualizer_backend import ThreadVisualizerBackend
+
+document = json.loads(sys.stdin.read())
+raw = document["thread"]
+thread = harness.Thread(source=raw["source"], id=raw["id"],
+                        title=raw.get("title") or "", turns=tuple(raw["turns"]),
+                        partial=bool(raw.get("partial")))
+# THE SEAM'S OWN CONVERSION, so the counts reported below are the ones the
+# project reports to its own users, not a second reading done for the demo.
+text, report = harness.as_conversation(thread)
+
+backend = ThreadVisualizerBackend()
+backend.parseConversation(text)
+backend.identifyThreads()
+backend.detectTangents()
+summary = backend.getAnalysisSummary()
+
+print(json.dumps({
+    "turns_total": report["turns_total"],
+    "turns_with_text": report["turns_with_text"],
+    "turns_used": report["turns_used"],
+    "truncated": report["truncated"],
+    "speakers": sorted(backend.speakers),
+    "topics": [{"name": t["name"], "points": len(t["points"])}
+               for t in backend.threads],
+    "tangents": {"total": summary["tangent_count"],
+                 "unresolved": summary["unresolved_tangents"]},
+    "dynamic_topics": summary["dynamic_topics_enabled"],
+}))
+'''
+
+
+DOSSIER_READINESS = r'''
+import json, os, sys
+from dossier import readiness, views
+
+document = json.loads(sys.stdin.read())
+subject = os.environ.get("TRIO_SUBJECT", "codecartographer")
+
+# The reading a person gets with this subject selected. The harness address is
+# a dead port on purpose: the demo makes no claim about a running harness in
+# this act, and a view that needs one must say so rather than read as ready.
+found = readiness.survey(selection=object(), clone_of=subject,
+                         harness_base="http://127.0.0.1:9",
+                         corpus=os.path.join("governance", "qm"))
+ready = [r.view.tab for r in found if r.ready]
+waiting = {}
+for r in found:
+    if r.ready:
+        continue
+    first = r.blocking[0].need
+    waiting.setdefault(first.key, []).append(r.view.title)
+
+print(json.dumps({
+    "views": len(found), "ready": len(ready), "waiting": waiting,
+    "declared": sum(1 for v in views.VIEWS if v.needs),
+    "thread_turns_seen": len(document["thread"]["turns"]),
+}))
+'''
+
+
+# The derived system monitor, if this checkout of codecartographer carries it.
+# Presence is checked on disk, because the sibling's checked-out tree may be
+# older than the module. When the module is absent the demo says so and moves
+# on.
+CODECARTO_DERIVED = r'''
+import json, os, sys
+from pathlib import Path
+from codecarto.services import system_composer
+
+document = json.loads(sys.stdin.read())
+target = Path(os.environ["TRIO_DERIVE_FROM"])
+composed = system_composer.compose(target)
+roles = {}
+for c in composed["components"]:
+    roles[c["role"]] = roles.get(c["role"], 0) + 1
+print(json.dumps({
+    "system": composed["system"], "commit": composed["commit"],
+    "components": len(composed["components"]), "roles": roles,
+    "edges": len(composed["edges"]),
+    "thread_turns_seen": len(document["thread"]["turns"]),
+}))
+'''
+
+
+# Name -> the script that reader runs. Kept apart from WINDOWS on purpose:
+# a window draws a topology and is held to agreement about a picture; a reader
+# reads a thread and is held to the seam's counts.
+READERS: dict[str, str] = {
+    "looksatwords": LOOKSATWORDS,
+    "dossier": DOSSIER_READINESS,
+    "codecartographer": CODECARTO_DERIVED,
+}
+
+
+# --- the third act: the estate itself -----------------------------------------
+#
+# Each core member reads `families.json` over the seam -- the file, at its
+# pinned path, in that host's own runtime -- and answers with one shape:
+# family names, member counts, and a flat sorted list of every placement as
+# "family/member". Agreement is judged on the placements, so two hosts that
+# counted alike but placed differently still disagree visibly.
+ESTATE_READ = r'''
+import json, sys
+document = json.loads(sys.stdin.read())
+placements = sorted(
+    f"{f['name']}/{m}" for f in document["families"] for m in f["members"])
+print(json.dumps({
+    "families": sorted(f["name"] for f in document["families"]),
+    "members": sum(len(f["members"]) for f in document["families"]),
+    "unstated": len(document["unstated"]),
+    "placements": placements,
+}))
+'''
+
+
+def _estate(args, say, result) -> int:
+    """The third act: the estate, drawn from the seam by the hosts it names.
+
+    The subject is `families.json` -- the corpus's own statement of which
+    repositories are one working system. Each reader is a core member reading
+    the governed file in its own runtime, and agreement is held to the same
+    standard as the windows: one host agreeing with itself establishes
+    nothing.
+
+    What this deliberately does not do: parse the record, or read the roster.
+    The seam file is the one artifact consumers are told to read, so the demo
+    reads it the way they do -- anything else would demonstrate a private
+    shortcut.
+    """
+    say("\n" + "=" * 72)
+    say("THIRD ACT -- the estate, drawn from the seam")
+    say("=" * 72)
+
+    seam = HERE / "families.json"
+    if not seam.is_file():
+        result["problems"].append("families.json is not at the seam path")
+        say("    families.json is not where the consumers are told it is. "
+            "Nothing was established; `uv run qm docs generate` writes it.")
+        return 1
+    document = seam.read_text(encoding="utf-8")
+    generated = json.loads(document)
+    placed = sum(len(f["members"]) for f in generated["families"])
+    say(f"\n[1] the corpus serves the estate: {len(generated['families'])} "
+        f"families, {placed} placed, {len(generated['unstated'])} unstated")
+    for family in generated["families"]:
+        say(f"      {family['name']:<20} {len(family['members'])} member(s)")
+
+    answers = {}
+    step = 2
+    for name in ("dossier", "codecartographer"):
+        project = sibling(name)
+        say(f"\n[{step}] {name} reads the estate in its own runtime")
+        step += 1
+        if project is None:
+            say(f"    {name} is not beside this clone -- not read")
+            continue
+        window = _reader(name, project, ESTATE_READ, document)
+        if not window.ok:
+            say(f"    could not read it:\n{window.detail}")
+            result["problems"].append(f"{name} could not read the estate")
+            continue
+        answers[name] = window.found
+        say(f"    families {len(window.found['families'])}  "
+            f"members {window.found['members']}  "
+            f"unstated {window.found['unstated']}")
+
+    say("\n" + "-" * 72)
+    say("ESTATE AGREEMENT")
+    say("-" * 72)
+    if len(answers) < 2:
+        say(f"  only {len(answers)} host(s) read it -- agreement is not "
+            f"established by one host agreeing with itself")
+        result["problems"].append("estate: fewer than two hosts read the seam")
+        return 1
+    baseline_host, baseline = sorted(answers.items())[0]
+    for name, found in sorted(answers.items())[1:]:
+        if found["placements"] != baseline["placements"]:
+            ours = set(baseline["placements"])
+            theirs = set(found["placements"])
+            say(f"  {name} DISAGREES with {baseline_host} about the placements:")
+            for missing in sorted(ours - theirs)[:5]:
+                say(f"    it lacks {missing}")
+            for extra in sorted(theirs - ours)[:5]:
+                say(f"    it adds  {extra}")
+            result["problems"].append(f"estate: {name} drew different placements")
+            return 1
+    hosts = " and ".join(sorted(answers))
+    say(f"  {hosts} agree about every family, every member, and every "
+        f"placement -- {len(baseline['placements'])} of them.")
+    result["estate"] = {"hosts": sorted(answers),
+                        "placements": len(baseline["placements"]),
+                        "families": len(generated["families"]),
+                        "unstated": len(generated["unstated"])}
+    say("\n  What this did not establish: that any placement is right. The "
+        "border is what a repository drives, and reading that needs a person. "
+        "Both hosts would faithfully draw a wrong estate.")
+    return 0
+
+
 # The gap between columns. Wide enough that two renderings do not read as one
 # wrapped paragraph, narrow enough not to cost a column its content.
 GUTTER = 4
 
 # Below this, splitting produces two columns too narrow for either window's own
-# layout, and the comparison is worse than the sequence it replaced.
+# layout, and the comparison is worse than the sequence it replaces.
 MIN_COLUMN = 34
 
 
 def columns(windows: list["Window"], total: int) -> list[str]:
     """Every window's drawing, side by side, as lines.
 
-    **PADDED, NEVER TRUNCATED.** A line longer than its column overflows into
-    the gutter and is left alone. Cutting it would make this side the author of
-    what the other side drew, and a comparison whose own layout edits the
-    evidence cannot be used to find a disagreement.
+    Padded, never truncated: a line longer than its column overflows into the
+    gutter and is left alone, so the layout never edits what a window drew.
 
     Columns are equal width and rows are aligned by index, so the same edge sits
     on the same line in both -- which is what makes a difference visible rather
@@ -609,6 +953,236 @@ def _agree(args, say, result: dict, drew: list["Window"], terminal: int) -> int:
     return 0
 
 
+def _readers(args, say, result: dict) -> int:
+    """The second act: one thread from the harness, read three ways.
+
+    Returns 0 when every reader that ran agrees with the harness about the
+    seam's two counts and looksatwords authored nothing; 1 otherwise. A reader
+    whose repository is not beside this clone, or whose checkout lacks the
+    module, is reported and not counted -- the same rule the windows follow.
+    """
+    import os
+
+    say("\n" + "=" * 72)
+    say("SECOND ACT -- one thread, three readers")
+    say("=" * 72)
+
+    harness = sibling("qmcp")
+    say(f"\n[1] {harness.name} serves one thread, and says what it settled")
+    env_extra = {"TRIO_THREAD_FIXTURE": json.dumps(THREAD_FIXTURE)}
+    saved = {k: os.environ.get(k) for k in env_extra}
+    os.environ.update(env_extra)
+    try:
+        ok, out = _run(harness, THREAD, subject=args.subject,
+                       fixture=args.fixture)
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+    if not ok:
+        result["problems"].append(f"the harness could not serve a thread: {out}")
+        say(f"    the harness could not serve one:\n{out}")
+        return 1
+
+    document = out.strip().splitlines()[-1]
+    served = json.loads(document)
+    thread = served["thread"]
+    readers: dict[str, Any] = {
+        "source": served["source"],
+        "turns_total": served["turns_total"],
+        "turns_with_text": served["turns_with_text"],
+        "settled": served["settled"],
+        "runnable_now": served["runnable_now"],
+        "read": {},
+    }
+    result["readers"] = readers
+    say(f"    thread       {thread['source']}/{thread['id']}")
+    say(f"    title        {thread.get('title') or '(untitled)'}")
+    say(f"    data         {served['source']}")
+    say(f"    turns        {served['turns_total']}, of which "
+        f"{served['turns_with_text']} carry prose")
+    say(f"    settled      {len(served['settled'])} delta(s): "
+        + (", ".join(served["settled"][:3]) or "none"))
+    say(f"    runnable now {', '.join(served['runnable_now']) or 'nothing'} "
+        f"-- given only a built harness")
+    for shape, missing in list(served["short"].items())[:8]:
+        say(f"                 {shape:<12} short of {', '.join(missing)}")
+
+    problems: list[str] = []
+    step = 2
+
+    # looksatwords: the turns.
+    project = sibling("looksatwords")
+    say(f"\n[{step}] looksatwords reads the turns")
+    if project is None:
+        say("    looksatwords is not beside this clone -- not read")
+        readers["read"]["looksatwords"] = {"read": False,
+                                           "why": "not beside this clone"}
+    else:
+        window = _reader("looksatwords", project, LOOKSATWORDS, document)
+        if not window.ok:
+            readers["read"]["looksatwords"] = {"read": False, "why": window.detail}
+            say(f"    could not read it:\n{window.detail}")
+        else:
+            found = window.found
+            readers["read"]["looksatwords"] = {"read": True, **found}
+            say(f"    speakers     {', '.join(found['speakers'])}")
+            say(f"    topics       "
+                + (", ".join(f"{t['name']} ({t['points']})"
+                             for t in found["topics"][:8]) or "none found"))
+            say(f"    tangents     {found['tangents']['total']}, "
+                f"{found['tangents']['unresolved']} unresolved")
+            say(f"    turns        {found['turns_total']} total, "
+                f"{found['turns_with_text']} with prose, "
+                f"{found['turns_used']} used"
+                + (" -- TRUNCATED" if found["truncated"] else ""))
+            problems.extend(_seam_problems(served, found))
+    step += 1
+
+    # dossier: what could answer with this subject selected.
+    project = sibling("dossier")
+    say(f"\n[{step}] dossier says which views could answer, with "
+        f"{args.subject} selected")
+    if project is None:
+        say("    dossier is not beside this clone -- not read")
+        readers["read"]["dossier"] = {"read": False, "why": "not beside this clone"}
+    else:
+        window = _reader("dossier", project, DOSSIER_READINESS, document,
+                         subject=args.subject)
+        if not window.ok:
+            readers["read"]["dossier"] = {"read": False, "why": window.detail}
+            say(f"    could not read it:\n{window.detail}")
+        else:
+            found = window.found
+            readers["read"]["dossier"] = {"read": True, **found}
+            say(f"    ready        {found['ready']} of {found['views']} views "
+                f"({found['declared']} declare a need)")
+            for key, titles in found["waiting"].items():
+                say(f"    waiting on   {key}: {', '.join(titles)}")
+            if found["thread_turns_seen"] != served["turns_total"]:
+                problems.append("dossier was handed a different thread than "
+                                "the harness served")
+    step += 1
+
+    # codecartographer: the derived system monitor, if this checkout has it.
+    project = sibling("codecartographer")
+    say(f"\n[{step}] codecartographer derives {args.subject}'s system from its "
+        f"clone")
+    target = clone(args.subject)
+    if project is None:
+        say("    codecartographer is not beside this clone -- not read")
+        readers["read"]["codecartographer"] = {"read": False,
+                                               "why": "not beside this clone"}
+    elif not (project / "codecarto" / "services" / "system_composer.py").is_file():
+        why = ("this checkout of codecartographer does not carry the derived "
+               "system monitor (feat/the-monitor-derives-the-system)")
+        say(f"    {why} -- not read")
+        readers["read"]["codecartographer"] = {"read": False, "why": why}
+    elif target is None:
+        say(f"    {args.subject} is not beside this clone, so there is nothing "
+            f"to derive from -- not read")
+        readers["read"]["codecartographer"] = {
+            "read": False, "why": f"{args.subject} not beside this clone"}
+    else:
+        os.environ["TRIO_DERIVE_FROM"] = str(target)
+        try:
+            window = _reader("codecartographer", project, CODECARTO_DERIVED,
+                             document)
+        finally:
+            os.environ.pop("TRIO_DERIVE_FROM", None)
+        if not window.ok:
+            readers["read"]["codecartographer"] = {"read": False,
+                                                   "why": window.detail}
+            say(f"    could not derive it:\n{window.detail}")
+        else:
+            found = window.found
+            readers["read"]["codecartographer"] = {"read": True, **found}
+            say(f"    derived      {found['components']} component(s), "
+                f"{found['edges']} edge(s), from {found['system']} at "
+                f"{found['commit']}")
+            say(f"    roles        " + ", ".join(
+                f"{n} {role}" for role, n in sorted(found["roles"].items())))
+
+    say("\n" + "-" * 72)
+    say("THE SEAM")
+    say("-" * 72)
+    read = [n for n, r in readers["read"].items() if r.get("read")]
+    say(f"  {len(read)} reader(s) read the thread the harness served: "
+        + (", ".join(read) or "none"))
+    result["problems"].extend(problems)
+    if problems:
+        say("\n  DISAGREEMENT:")
+        for problem in problems:
+            say(f"    - {problem}")
+        return 1
+    if "looksatwords" in read:
+        say("  looksatwords reported the harness's own turn counts and emitted "
+            "no decision:")
+        say("  qmcp says what the thread settled; looksatwords says what the "
+            "other turns were about.")
+    return 0
+
+
+def _seam_problems(served: dict, found: dict) -> list[str]:
+    """What looksatwords is held to: the seam's two counts, and the border.
+
+    Takes the harness's document and the reader's and returns the
+    disagreements, so a test can hand it an over-count and an authored decision
+    and see both named.
+    """
+    problems: list[str] = []
+    # The seam's two counts, both sides: how long the thread is, and how much
+    # of it is prose. A truncation moves exactly one of them.
+    if found["turns_total"] != served["turns_total"]:
+        problems.append(
+            f"looksatwords read {found['turns_total']} turns and the "
+            f"harness served {served['turns_total']}")
+    if found["turns_with_text"] != served["turns_with_text"]:
+        problems.append(
+            f"looksatwords found prose in {found['turns_with_text']} turns "
+            f"and the harness counted {served['turns_with_text']} -- the "
+            f"seam's second count disagrees")
+    # The border: it reads turns and owns nothing in the other two.
+    authored = [k for k in found if k in ("deltas", "decisions", "settled",
+                                          "delta")]
+    if authored:
+        problems.append(
+            f"looksatwords emitted {authored}; its record says it never "
+            f"authors a decision or a delta")
+    return problems
+
+
+@dataclass
+class Reading:
+    """What one reader reported, as the JSON it printed."""
+
+    name: str
+    ok: bool
+    found: dict = field(default_factory=dict)
+    detail: str = ""
+
+
+def _reader(name: str, project: Path, script: str, document: str,
+            subject: str = "") -> Reading:
+    """One reader, fed the thread on stdin. Same pipe, same rule as `_window`:
+    this side never edits what the other side reported."""
+    env = _env(project)
+    if subject:
+        env["TRIO_SUBJECT"] = subject
+    done = subprocess.run([interpreter(project), "-c", script], cwd=project,
+                          input=document, capture_output=True, text=True,
+                          timeout=300, env=env)
+    if done.returncode != 0:
+        return Reading(name, False, detail=(done.stderr or done.stdout)[-900:])
+    try:
+        return Reading(name, True,
+                       found=json.loads(done.stdout.strip().splitlines()[-1]))
+    except Exception as error:                     # noqa: BLE001
+        return Reading(name, False, detail=f"unreadable answer: {error}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="qm demo",
@@ -651,6 +1225,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--json", action="store_true", dest="as_json",
         help=("emit the result as one JSON document instead of prose. The "
               "exit status is the same either way"))
+    parser.add_argument(
+        "--skip-estate", action="store_true",
+        help="skip the third act: the estate read from the seam by two hosts")
+    parser.add_argument(
+        "--skip-readers", action="store_true", dest="skip_readers",
+        help=("stop after the topology act. The second act hands one thread "
+              "to looksatwords, dossier and codecartographer as readers; it "
+              "is part of the demo and skipping it is stated in the output"))
     return parser
 
 
@@ -663,6 +1245,10 @@ def main(argv: list[str] | None = None) -> int:
         for name in WINDOWS:
             found = sibling(name)
             print(f"{name:<20} {found if found else 'not beside this clone'}")
+        print("readers:")
+        for name in READERS:
+            found = sibling(name)
+            print(f"  {name:<18} {found if found else 'not beside this clone'}")
         return 0
 
     chosen = list(WINDOWS)
@@ -690,12 +1276,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2))
         return 1
 
-    # **THE WIDTH IS DECIDED ONCE, BEFORE EITHER MODE.** One view means one
-    # measure: columns of different widths would lose the row alignment that
-    # carries the whole comparison. It sits here rather than beside the drawing
-    # because both modes need it, and the first version computed it after the
-    # call that uses it -- which only broke with `--side-by-side`, so every
-    # other run looked fine.
+    # The width is decided once, before either mode, because both modes need
+    # it and columns of different widths would lose the row alignment the
+    # comparison rests on.
     terminal = shutil.get_terminal_size((100, 24)).columns
     column_width = max(MIN_COLUMN,
                        (terminal - GUTTER * (len(chosen) - 1)) // max(1, len(chosen)))
@@ -761,9 +1344,8 @@ def main(argv: list[str] | None = None) -> int:
             for line in window.rendering.splitlines()[:14]:
                 say(f"    | {line}")
 
-    # **ONE COMPARISON, SHARED WITH THE HTTP MODE.** Two copies drift, and the
-    # one that drifts lenient is the one nobody notices. This had two until a
-    # test counted them.
+    # One comparison, shared with the HTTP mode, so neither copy can drift
+    # lenient.
     verdict = _agree(args, say, result, [w for w in windows if w.ok], terminal)
     if verdict != 0:
         return verdict
@@ -782,6 +1364,51 @@ def main(argv: list[str] | None = None) -> int:
     for name, found in result["windows"].items():
         if not found["drew"]:
             say(f"  - Anything about {name}: {found['why']}")
+
+    # The second act runs after the first has agreed, so a disagreement about
+    # the topology is never buried under a page of thread analysis. It shares
+    # the exit status: a reader that disagrees with the harness about the
+    # seam's counts is as much a defect as a window that drew a different
+    # picture.
+    if args.skip_readers:
+        say("\n  - The second act was skipped (--skip-readers): nothing about "
+            "looksatwords, readiness or the derived monitor.")
+    else:
+        verdict = _readers(args, say, result)
+        if verdict != 0:
+            # The verdict is one field: a failing second act clears the
+            # `agreed` the first act set, so the document never carries a
+            # disagreement in `problems` under `agreed: true`.
+            result["agreed"] = False
+            if args.as_json:
+                print(json.dumps(result, indent=2))
+            return verdict
+        say("\n" + "-" * 72)
+        say("WHAT THE SECOND ACT DID NOT ESTABLISH")
+        say("-" * 72)
+        say("  - That the topics are right. looksatwords reports what its "
+            "extractor found; nothing here judges it.")
+        say("  - Anything about the running services. Every reader ran under "
+            "its own interpreter on a pipe; dossier's readiness was measured "
+            "against a harness address nobody answers on, so the views that "
+            "need one read as waiting, on purpose.")
+        for name, found in result.get("readers", {}).get("read", {}).items():
+            if not found.get("read"):
+                say(f"  - Anything about {name}: {found['why']}")
+
+    # The third act runs after both have agreed, for the same reason the
+    # second waits on the first: the estate is the widest claim, and a
+    # disagreement about a topology or a thread is not buried under it.
+    if args.skip_estate:
+        say("\n  - The third act was skipped (--skip-estate): nothing about "
+            "the estate.")
+    else:
+        verdict = _estate(args, say, result)
+        if verdict != 0:
+            result["agreed"] = False
+            if args.as_json:
+                print(json.dumps(result, indent=2))
+            return verdict
 
     if args.as_json:
         print(json.dumps(result, indent=2))

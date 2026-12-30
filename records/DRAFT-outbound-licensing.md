@@ -5,29 +5,28 @@
 | **Status** | Proposed |
 | **Date** | 2026-08-08 |
 | **Pends on** | Nothing — ready for ratification |
-| **Principle** | P1 — ownership is the deliverable; P2 — commons-first economics; P7 — public by default |
+| **Principle** | `ownership-is-the-deliverable` — ownership is the deliverable; `commons-first-economics` — commons-first economics; `public-by-default` — public by default |
 
 ## Context
 
-The open-license record fixes what QM may consume. Nothing states what QM's
-own work is licensed under, and no repository on any branch of this corpus
-carries a licence file. A public repository with no licence grants no rights
-beyond reading, so P7's default publishes the artifact and withholds the
+The open-license record fixes what QM may consume, and says nothing about what
+QM's own work is licensed under. A public repository with no licence grants no rights
+beyond reading, so `public-by-default`'s default publishes the artifact and withholds the
 commons — the opposite of what publishing it was for.
 
-The gap is not theoretical. This corpus's fork procedure instructs an adopting
+The gap is practical. This corpus's fork procedure instructs an adopting
 project to copy `TEMPLATE.md`, `project-seed/adr/`, `project-seed/ci/` and
-`project-seed/ide/` verbatim into its own repository, including a client's,
-with no terms attached. The seed workflow says so in its own header. Read
-literally, the open-license record's §1 also binds QM's own components, which
-makes every unlicensed QM artifact a violation of the rule QM wrote. The
-reference project demonstrates it: the streaming design plan gives its own
-service a License column reading `ours`, which names nothing, while the same
-plan requires the build to fail on any licence outside the allowlist.
+`project-seed/ide/` verbatim into its own repository, including a client's, so
+those files need terms. Read literally, the open-license record's §1 also binds
+QM's own components, which makes an unlicensed QM artifact a violation of the
+rule QM wrote; a License column reading `ours` names nothing, beside a plan
+that requires the build to fail on any licence outside the allowlist.
 
 Delivery mechanism, not preference, decides which licence holds a guarantee.
 A self-hosted service is never conveyed, so a copyleft whose trigger is
-distribution fires on nothing. A single-file HTML deliverable is one file, so
+distribution fires on nothing. An application is conveyed as a binary to the
+person who runs it, and its code moves freely into and out of the services it
+talks to. A single-file HTML deliverable is one file, so
 a file-scoped rule and a whole-work rule coincide. A library exists to be
 embedded in work QM does not control. A fork carries someone else's code. A
 template exists to be copied without obligation. One licence across all of
@@ -60,9 +59,19 @@ client's own product is a licence the client declines.
    configuration under `project-seed/ide/.vscode/` — are licensed
    **Apache-2.0**. Same copy-forward requirement as §2, but CC0 grants no
    patent licence and is not fit for executable content.
-4. **QM services and control planes** are licensed **AGPL-3.0-or-later**.
-   Network use is the delivery mechanism for a self-hosted service, and
-   AGPL §13 is the only clause among the candidates that fires on it.
+4. **QM services, control planes and applications** are licensed
+   **AGPL-3.0-or-later**. Network use is the delivery mechanism for a
+   self-hosted service, and AGPL §13 is the only clause among the candidates
+   that fires on it. An application — a program a person installs and runs,
+   on a phone or a desktop — takes the same licence: it is free to use, its
+   source is open, and anything built from it that is conveyed, or that users
+   interact with over a network, is released under the same terms with its
+   source. One licence family across applications and services lets code move
+   between them without crossing a licence boundary. An application that must
+   link a closed platform SDK to reach the hardware it serves carries an AGPL
+   section 7 additional permission naming that one library, recorded in the
+   project's own record; the permission covers the combination and nothing
+   else.
 5. **Single-file HTML and JS visualization deliverables** are licensed
    **MPL-2.0**. The file boundary and the deliverable boundary are the same
    object here, so modified copies and host pages that inline the file stay
@@ -83,7 +92,7 @@ client's own product is a licence the client declines.
    designs take a permissive licence where the target ecosystem's
    contribution path requires one**, named in that project's own record with
    the ecosystem stated; MIT for an ESPHome or Home Assistant integration is
-   the case that prompted this clause. This is an org-level term, not a
+   one such case. This is an org-level term, not a
    project waiver: a project selecting it is applying this record rather
    than relaxing it.
    Licensing hardware is necessary and is not sufficient. A published design
@@ -126,7 +135,7 @@ client's own product is a licence the client declines.
     mandates extends to QM's own repositories. Changes to this class table
     are amendments to this record.
     **Which repositories actually satisfy this is not a claim this record
-    makes.** It is measured, with a timestamp, by `governance-status.yaml`'s
+    makes.** It is measured, with a timestamp, by `status/governance.yaml`'s
     `licensing` probe and reported per repository there. This clause states
     the requirement; that document states the compliance, and the two are
     kept apart because a record asserting a universal it never measured is
@@ -135,7 +144,7 @@ client's own product is a licence the client declines.
 
 ## Consequences
 
-- P7 gains legal effect. Publication becomes a grant rather than a gesture,
+- `public-by-default` gains legal effect. Publication becomes a grant rather than a gesture,
   and the fork procedure stops instructing projects to copy files they have
   no permission to copy.
 - `reuse lint` is independent of runtime shape, so a project that cannot run
@@ -143,8 +152,8 @@ client's own product is a licence the client declines.
   answers the gap the qmetronome onramp retrospective names, where the
   open-license record's enforcement assumed a container.
 - Clients operating a blanket AGPL prohibition are out of scope for service
-  work. Cost accepted, on the same footing as the contribution clause the
-  contribution and sponsorship record already carries.
+  and application work. Cost accepted, on the same footing as the
+  contribution clause the contribution and sponsorship record already carries.
 - §6 is where the guarantee is thinnest, stated in the open rather than
   discovered later by a reader comparing the class table against MPL's own
   scope.
@@ -174,12 +183,15 @@ client's own product is a licence the client declines.
    §6, where the file boundary is the real boundary.
 2. **GPL-3.0-or-later for services** — rejected: hosting is not conveying, so
    the hole this record exists to close stays open while the full friction of
-   strong copyleft is paid anyway.
+   strong copyleft is paid anyway. For applications alone GPL would hold, since
+   an application is conveyed; it is rejected there because application code
+   reused in a served product would then escape, and code shared between an
+   application and a service would cross a licence boundary.
 3. **AGPL-3.0-or-later everywhere** — rejected: it reaches into the client's
    own product at exactly the classes QM ships to clients, and would make the
    embeddable deliverable unsellable.
 4. **Apache-2.0 or MIT throughout** — rejected: no derivative-openness
-   guarantee at all, which reduces P1 and P2 to descriptions of QM's habits.
+   guarantee at all, which reduces `ownership-is-the-deliverable` and `commons-first-economics` to descriptions of QM's habits.
    It genuinely removes all upstream-contribution friction; that is the
    benefit being traded away, and §8 is the cheaper way to buy it back.
 5. **EUPL-1.2** — rejected on legibility rather than substance. Its
