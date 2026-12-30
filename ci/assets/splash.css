@@ -35,3 +35,56 @@ h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
 .job.failed { color: var(--qm-warn); }
 #said { flex: none; margin: 0; padding: 6px 16px; background: var(--qm-sunken); border-top: 1px solid var(--qm-line); }
 #said:empty { padding: 0; border: 0; }
+
+/* ---- the systems, drawn by `ci/systems.py` ---- */
+.map { display: block; width: 100%; min-width: 660px; height: auto; margin-top: 12px; }
+section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
+.map text { fill: var(--qm-ink); font: 14px var(--qm-font-body); }
+.band rect { fill: var(--qm-ground); }
+.band text { fill: var(--qm-muted); font: 700 17px var(--qm-font-display); }
+.chip { cursor: pointer; }
+.chip text { text-anchor: middle; }
+.chip rect { fill: var(--qm-surface); stroke: var(--qm-muted); }
+.band[data-family="performing"] text { fill: var(--qm-family-performing); }
+.chip[data-family="performing"] rect { stroke: var(--qm-family-performing); }
+.band[data-family="show-control"] text { fill: var(--qm-family-show-control); }
+.chip[data-family="show-control"] rect { stroke: var(--qm-family-show-control); }
+.band[data-family="instruments"] text { fill: var(--qm-family-instruments); }
+.chip[data-family="instruments"] rect { stroke: var(--qm-family-instruments); }
+.band[data-family="performer-display"] text { fill: var(--qm-family-performer-display); }
+.chip[data-family="performer-display"] rect { stroke: var(--qm-family-performer-display); }
+.band[data-family="irl"] text { fill: var(--qm-family-irl); }
+.chip[data-family="irl"] rect { stroke: var(--qm-family-irl); }
+.band[data-family="infra"] text { fill: var(--qm-family-infra); }
+.chip[data-family="infra"] rect { stroke: var(--qm-family-infra); }
+.band[data-family="core"] text { fill: var(--qm-family-core); }
+.chip[data-family="core"] rect { stroke: var(--qm-family-core); }
+.band[data-family="games"] text { fill: var(--qm-family-games); }
+.chip[data-family="games"] rect { stroke: var(--qm-family-games); }
+.band[data-family="commons"] text { fill: var(--qm-family-commons); }
+.chip[data-family="commons"] rect { stroke: var(--qm-family-commons); }
+.chip circle { fill: var(--qm-ok); }
+.map .chip:hover rect, .map .chip[aria-current] rect { fill: var(--qm-sunken); stroke: var(--qm-accent); stroke-width: 2; }
+.chip:focus-visible { outline: none; }
+.map .chip:focus-visible rect { stroke: var(--qm-accent); stroke-width: 3; }
+.link { fill: none; stroke: var(--qm-muted); stroke-width: 1.25; opacity: .55; }
+.chosen .link { opacity: .15; }
+.chosen .link.on { stroke: var(--qm-accent); stroke-width: 2; opacity: 1; }
+.chosen .chip:not(.near) { opacity: .5; }
+#tip path { fill: context-stroke; }
+.settle { color: var(--qm-warn); }
+h4 { margin: 16px 0 2px; font-size: .875rem; }
+dl { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 4px 0; }
+dt { color: var(--qm-muted); font-size: .8125rem; }
+dd { margin: 0; }
+summary { margin-top: 12px; cursor: pointer; font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 6px; }
+.filters input, .filters select {
+  margin-left: 4px;
+  min-height: 28px; padding: 2px 8px; font: inherit; font-size: .875rem;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .875rem; }
+th, td { padding: 6px 12px 6px 0; text-align: left; font-weight: 400; vertical-align: top; border-bottom: 1px solid var(--qm-line); }
+thead th { color: var(--qm-muted); }
+tbody th { font-weight: 600; }

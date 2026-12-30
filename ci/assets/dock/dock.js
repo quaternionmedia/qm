@@ -263,6 +263,8 @@ document.addEventListener('pointerdown', event => {
 // about to be copied, puts the swap off for three readings at most, so a
 // forgotten selection cannot leave an old status standing.
 let putOff = 0
+const still = new Map([...panels].filter(([, section]) => 'still' in section.dataset)
+  .map(([id, section]) => [id, section.innerHTML]))
 async function again() {
   if (document.hidden) return
   if (String(getSelection()) && putOff < 3) { putOff += 1; return }
@@ -276,15 +278,22 @@ async function again() {
     const held = document.activeElement?.closest('section[data-panel]') && name(document.activeElement)
     for (const [id, section] of panels) {
       const fresh = page.querySelector(`section[data-panel="${CSS.escape(id)}"]`)
-      if (fresh) section.replaceChildren(...fresh.childNodes)
+      if (!fresh || still.get(id) === fresh.innerHTML) continue
+      if (still.has(id)) still.set(id, fresh.innerHTML)
+      section.replaceChildren(...fresh.childNodes)
     }
     document.getElementById('status').replaceChildren(...page.getElementById('status').childNodes)
     if (held) [...document.querySelectorAll('section[data-panel] :is(a, [data-hold])')]
       .find(item => name(item) === held)?.focus({ preventScroll: true })
     lost.hidden = true
+    main.dispatchEvent(new Event('dock:read'))
   } catch { lost.hidden = false }
 }
 main.addEventListener('dock:again', again)
+main.addEventListener('dock:show', ({ detail }) => {
+  if (gl) show(detail)
+  else panels.get(detail).scrollIntoView()
+})
 if (main.dataset.refresh) {
   setInterval(again, Number(main.dataset.refresh) * 1000)
   document.addEventListener('visibilitychange', again)

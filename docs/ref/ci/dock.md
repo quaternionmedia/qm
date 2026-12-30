@@ -35,7 +35,13 @@ page = dock.page(
   panels. It names colours as tokens: `var(--qm-ok)`, never a value.
 - **`script`** is the path of the page's own module, for a panel with controls.
   It sends `main` a `dock:again` event to have the page read again now, and a
-  control with a `data-hold` of its own keeps the focus across a reading.
+  control with a `data-hold` of its own keeps the focus across a reading. A tuple
+  names several.
+- **`dock:show`**, sent to `main` with a panel's id as its `detail`, brings that
+  panel forward, opening it if it was closed. `main` sends `dock:read` after each
+  reading, for a script to put back what it had marked.
+- **`still=True`** on a panel leaves it as it stands while the server says the
+  same of it, so a table somebody has searched is not redrawn under them.
 
 The server answers every path in `dock.assets()` and sends `dock.CSP`, which
 refuses anything from another host, inline styles and inline scripts included.
@@ -67,4 +73,5 @@ esbuild node_modules/golden-layout/dist/esm/index.js --bundle --format=esm \
 ```
 
 `goldenlayout-base.css` is in the same package, under `dist/css/`. Then open the
-splash page and walk the table above: no test here opens a browser.
+splash page and walk the table above: no test here opens a browser. `uv run qm
+app --walk` walks part of it in each browser on the machine.

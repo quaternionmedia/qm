@@ -104,3 +104,15 @@ def test_an_arrangement_the_dock_could_not_draw_is_refused(panels, layout):
 def test_a_panel_left_out_of_the_arrangement_is_still_on_the_page():
     text = dock.page("t", "T", "", PANELS, dock.stack("one"))
     assert len(tags(text, "section")) == 2
+
+
+def test_a_page_may_have_several_scripts_and_a_panel_that_is_still():
+    """A still panel's own HTML is replaced only when the server's changes, so
+    a table somebody is reading stays as it is. Mutation: write the tuple as
+    one address, or mark every panel."""
+    page = dock.page("x", "X", "", [PANELS[0], dock.Panel("two", "Two", "", still=True)],
+                     SIDE_BY_SIDE, script=("/a.js", "/b.js"))
+    asked = [s.get("src") for s in tags(page, "script")]
+    assert "/a.js" in asked and "/b.js" in asked
+    still = [s["data-panel"] for s in tags(page, "section") if "data-still" in s]
+    assert still == ["two"]

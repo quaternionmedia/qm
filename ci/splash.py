@@ -1,4 +1,4 @@
-"""One page on this machine: every repository and every demo, what state each is in, and what to do about it.
+"""One page on this machine: every system and demo, what state each is in, and what to do about it.
 
     uv run qm splash                 # serve it at http://127.0.0.1:2236/ until Ctrl+C
     uv run qm splash --open          # and open it in the default browser
@@ -11,6 +11,9 @@ not says what starts it. Every repository on the host, the roster or this disk
 is listed with its state and the acts `ci/manage.py` offers on it. The page
 reads itself again while it is open. Its window is the standard one,
 `ci/dock.py`.
+
+**What it browses.** `ci/systems.py` joins the inventory, the roster, the
+contracts and the tools into a map, a list to search and a page for each system.
 
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
@@ -53,6 +56,7 @@ import dashboard  # noqa: E402
 import dock  # noqa: E402
 import instances  # noqa: E402
 import manage  # noqa: E402
+import systems  # noqa: E402
 
 HOST = instances.HOST
 SURFACE = dashboard.BY_NAME["splash"]
@@ -238,11 +242,11 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # --- the page
 
-# How the panels start: the repositories beside the applications and the shows.
-# `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("repositories", "elsewhere", size="56%"),
-                  dock.column(dock.stack("applications", size="58%"),
-                              dock.stack("shows", "others", "terminal")))
+# How the panels start: what there is on the left, and what is on this machine
+# on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
+LAYOUT = dock.row(dock.stack("map", "inventory", "tools", "machines", size="58%"),
+                  dock.column(dock.stack("repositories", "system", "elsewhere", size="56%"),
+                              dock.stack("applications", "shows", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
 LONGEST = 4096      # bytes of a press; a repository and an act are far fewer
 
@@ -390,6 +394,16 @@ def _list(items: list[str], empty: str = "") -> str:
             else f'<p class="note">{empty}</p>')
 
 
+def running(document: dict) -> dict[str, list[dict]]:
+    """repository -> each application of its the page lists, and its state."""
+    found: dict[str, list[dict]] = {}
+    for entry in document["surfaces"]:
+        found.setdefault(entry["repo"], []).append(
+            {"name": entry["name"], "what": entry["what"], "port": entry["port"],
+             "url": entry["url"], "state": entry["state"], "words": WORDS[entry["state"]]})
+    return found
+
+
 def page(document: dict) -> str:
     """The whole page. Every value read from the machine is escaped."""
     up, unidentified = document["up"], document["unidentified"]
@@ -404,10 +418,13 @@ def page(document: dict) -> str:
              f'<code>uv run qm instances prune</code> lists them.</p>' if stale else "")
     return dock.page(
         # The first argument names the arrangement a browser keeps.
-        "dashboard", "Dashboard",
+        "systems", "Dashboard",
         f'<p>{_many(len(rows), "repository", "repositories")}</p><p>{tally}</p><p class="checked">as of <time datetime='
         f'"{html.escape(document["generated_at"])}">{taken.astimezone():%H:%M:%S}</time></p>',
-        [dock.Panel("repositories", "Repositories", here),
+        [*systems.panels(systems.read(), running(document), systems.this_machine(
+            sum(1 for r in rows if r["state"] != manage.ABSENT), up,
+            dashboard.docker_answers())),
+         dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
          dock.Panel("applications", "Applications",
                     _list([_entry(e, by_name.get(e["repo"]))
@@ -418,7 +435,7 @@ def page(document: dict) -> str:
              "No other server has declared itself on this machine.") + swept),
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
-        LAYOUT, refresh=REFRESH, styles="/splash.css", script="/splash.js",
+        LAYOUT, refresh=REFRESH, styles="/splash.css", script=("/splash.js", "/systems.js"),
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
 
@@ -445,7 +462,8 @@ def handler(reading: Reading, health: dict,
             estate: manage.Estate) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
-             "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes())}
+             "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
+             "/systems.js": ("text/javascript; charset=utf-8", (OWN / "systems.js").read_bytes())}
 
     class Splash(BaseHTTPRequestHandler):
         timeout = 20        # a request that never finishes holds no thread
@@ -521,21 +539,29 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = sys.platform != "win32"
 
 
-def serve(port: int, open_it: bool = False) -> int:
+def start(port: int) -> tuple[Server, Path]:
+    """The page's server, bound and declared, and the run-file that declares it.
+    Whoever asked runs it, closes it and removes the run-file. Raises `OSError`
+    where the port cannot be bound."""
     health: dict = {}
-    try:
-        server = Server((HOST, port), handler(
-            Reading(lambda: read(own_port=server.server_port)), health, manage.Estate()))
-    except OSError as error:
-        print(f"splash: {port} cannot be bound ({error.strerror}). It may already be "
-              f"serving: http://{HOST}:{port}/", file=sys.stderr)
-        return 1
+    server = Server((HOST, port), handler(
+        Reading(lambda: read(own_port=server.server_port)), health, manage.Estate()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session="splash", checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    url = f"http://{HOST}:{port}/"
+    return server, declared
+
+
+def serve(port: int, open_it: bool = False) -> int:
+    try:
+        server, declared = start(port)
+    except OSError as error:
+        print(f"splash: {port} cannot be bound ({error.strerror}). It may already be "
+              f"serving: http://{HOST}:{port}/", file=sys.stderr)
+        return 1
+    url = f"http://{HOST}:{server.server_port}/"
     print(f"splash: {url} (Ctrl+C stops it)", flush=True)
     if open_it:
         webbrowser.open(url)
