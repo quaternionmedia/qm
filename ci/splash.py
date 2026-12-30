@@ -20,12 +20,14 @@ contracts and the tools into a map, a list to search and a page for each system.
 `ci/scene.py` makes what its Space panel draws in three dimensions when it is
 asked for, and nothing before that panel is opened.
 
+**The families.** `ci/setups.py` starts, watches and stops the ways to bring the
+performing family up, hearth's own demo among them. It fires no cue.
+
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
-`ci/family-demo.yaml`, as declared and with the dev loop's `--port-offset 100`;
-and Loopback's, hearth's own demo. It requests the health path a run-file
-declares and, of a listener on a performing port, `GET /family/identity`, which
-is how `family/1` has an application say what it is. Of a harness that is up it
+`ci/family-demo.yaml`; and Loopback's. It requests the health path a run-file
+declares and, of a family hub that is up, `GET /family/`, which
+says what became of each cue. Of a harness that is up it
 reads the list of requests that wait for a person, and never one of them. Of a
 machine that dials in it reads the health path. It requests nothing else.
 
@@ -65,6 +67,7 @@ import documents  # noqa: E402
 import instances  # noqa: E402
 import manage  # noqa: E402
 import scene  # noqa: E402
+import setups  # noqa: E402
 import systems  # noqa: E402
 import todo  # noqa: E402
 
@@ -80,14 +83,6 @@ REFRESH = 10
 # The dev loop's second family: `--port-offset 100` in
 # docs/usage/develop-a-family-member.md.
 OFFSETS = (0, 100)
-
-# hearth's demo/loopback.py: the hub on 18700 and each member ten above the
-# last. The path is the page a person opens.
-LOOPBACK = {18700: ("ShowRunner, where GO is", "/programmer"),
-            18710: ("ShowStopper", "/"), 18720: ("carlos", "/rack"),
-            18730: ("joe", "/joe/"), 18740: ("leo", "/")}
-# Ports a performing demo answers on that no person opens a page at.
-LOOPBACK_BEHIND = (18731, 18732)
 
 UP, HELD, DOWN = "up", "held", "down"
 TERMINAL, ABSENT = "terminal", "absent"
@@ -110,24 +105,18 @@ COMMANDS = (
 # --- what the page says
 
 
-def performing() -> dict[int, tuple[str, str, str]]:
-    """port -> (demo, member, path) for every page a performing demo serves,
-    and an empty path for a port that is no page."""
-    found: dict[int, tuple[str, str, str]] = {}
+def performing() -> dict[int, tuple[str, str]]:
+    """port -> (demo, member) for every port the performing family is given."""
+    found: dict[int, tuple[str, str]] = {}
     document = documents.load(instances.FAMILY_DEMO)
     for offset in OFFSETS:
         demo = "The performing family" + (f", ports +{offset}" if offset else "")
         for member in document["members"]:
-            for label, port in (member.get("ports") or {}).items():
-                path = ""
-                if label == member.get("serves"):
-                    path = "/" + str(member.get("url") or "").split("}/", 1)[-1]
-                found[int(port) + offset] = (demo, member["name"], path)
-        found[int(document["stage"]["port"]) + offset] = (demo, "the stage", "/")
-    for port, (member, path) in LOOPBACK.items():
-        found[port] = ("Loopback", member, path)
-    for port in LOOPBACK_BEHIND:
-        found[port] = ("Loopback", "joe", "")
+            for port in (member.get("ports") or {}).values():
+                found[int(port) + offset] = (demo, member["name"])
+        found[int(document["stage"]["port"]) + offset] = (demo, "the stage")
+    for member, port, _, answers in setups.LOOPBACK:
+        found[port] = found[answers] = ("Loopback", member)
     return found
 
 
@@ -171,44 +160,6 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
     return entry
 
 
-def performing_entries(answering: set[int], fetch) -> list[dict]:
-    """One entry per performing demo. Up is said only where an application on
-    one of its ports says what it is; a listener that does not is held."""
-    demos: dict[str, dict] = {}
-    for port, (demo, member, path) in performing().items():
-        entry = demos.setdefault(demo, {"name": demo, "state": DOWN, "links": [],
-                                        "url": None, "note": "", "said": 0})
-        if port not in answering:
-            continue
-        entry["state"] = UP if entry["state"] == UP else HELD
-        status, body = fetch(f"http://{HOST}:{port}/family/identity")
-        if status == 200 and isinstance(body, dict) and (body.get("member") or body.get("hub")):
-            entry["state"] = UP
-            entry["said"] += 1
-        if path:
-            entry["links"].append({"url": f"http://{HOST}:{port}{path}", "what": member})
-    for name, entry in demos.items():
-        entry["url"] = entry["links"][0]["url"] if entry["links"] else None
-        if entry["state"] == HELD:
-            entry["note"] = "its ports are held, and nothing on them says what it is"
-        if name == "Loopback":
-            entry["what"] = "one show played across five applications, a cue at a time"
-            entry["start"], entry["where"] = "uv run python demo/loopback.py --dev DEV", "hearth"
-            if entry["state"] == DOWN:
-                entry["note"] = ("DEV is the folder holding ShowRunner, ShowStopper, carlos, "
-                                 "joe and leo, each on its family branch")
-        else:
-            entry["what"] = "every core member up at once, each on its own ports"
-            entry["start"] = "uv run qm family-demo" + (
-                " --port-offset 100" if "+100" in name else "")
-            entry["where"] = "qm"
-        if entry["state"] != DOWN:
-            entry["start"] = entry["where"] = None
-        del entry["said"]
-    # The offset family is the dev loop's; it is an entry only while it runs.
-    return [e for n, e in demos.items() if e["state"] != DOWN or "+" not in n]
-
-
 def machines(ask=None) -> list[dict]:
     """Every other machine expected here, and whether it is connected now.
     `ci/orchestrator.py` keeps the file and knows what an answer is."""
@@ -239,7 +190,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
     named = performing()
     if collected is None:
         reserved = instances.reserved_ports()
-        for port, (demo, member, _) in named.items():
+        for port, (demo, member) in named.items():
             reserved[port] = f"{demo}: {member}"
         collected = instances.collect(reserved=reserved)
     rows = [r for r in collected["instances"] if r["state"] != "stale"]
@@ -250,7 +201,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
     surfaces = [surface_entry(s, live, held) for s in dashboard.SURFACES
                 if s.name != SURFACE.name]
     state = {e["name"]: e["state"] for e in surfaces}
-    placed = {s.port for s in dashboard.SURFACES} | set(named) | {own_port}
+    placed = {s.port for s in dashboard.SURFACES} | setups.ports() | {own_port}
     others = [{"name": r["repo"] or "?", "port": r["port"], "what": r["why"],
                "session": r.get("session"),
                "state": UP if r["state"] in ("identified", "answering") else HELD,
@@ -263,14 +214,13 @@ def read(collected: dict | None = None, fetch=instances.fetch,
     commands = [{**c, "needs": list(c["needs"]),
                  "waiting": [n for n in c["needs"] if state.get(n) != UP]}
                 for c in COMMANDS]
-    shows = performing_entries(answering, fetch)
-    counted = [e["state"] for e in [*surfaces, *shows, *others]]
+    counted = [e["state"] for e in [*surfaces, *others]]
     return {
         "schema": 1, "generated_at": collected["generated_at"],
         "scope": "this machine, at generated_at; never committed",
         "up": counted.count(UP), "unidentified": counted.count(HELD),
         "waiting": waiting(surfaces, fetch), "machines": machines(),
-        "surfaces": surfaces, "shows": shows, "others": others, "commands": commands,
+        "surfaces": surfaces, "others": others, "commands": commands,
         "stale": sum(1 for r in collected["instances"] if r["state"] == "stale"),
     }
 
@@ -279,16 +229,19 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("todo", "map", "space", "inventory", "tools", size="58%"),
+LAYOUT = dock.row(dock.stack("todo", "families", "map", "space", "inventory", "tools", size="58%"),
                   dock.column(dock.stack("repositories", "system", "elsewhere", size="56%"),
-                              dock.stack("applications", "shows", "machines", "others", "terminal")))
+                              dock.stack("applications", "machines", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
+SETUP = "setup/"     # what a press on one of the family's setups begins with
 LONGEST = 4096      # bytes of a press; a repository and an act are far fewer
 
 LABELS = {"clone": "Clone", "fetch": "Fetch", "update": "Update", "open": "Open folder",
-          "start": "Start", "stop": "Stop"}
+          "start": "Start", "stop": "Stop", "restart": "Restart",
+          "check": "Check the contract", "report": "Open the report"}
 DOING = {"clone": "cloning", "fetch": "fetching", "update": "updating", "open": "opening",
-         "start": "starting", "stop": "stopping"}
+         "start": "starting", "stop": "stopping", "restart": "restarting",
+         "check": "checking", "report": "opening"}
 
 
 def _run(command: str | None, where: str | None) -> str:
@@ -298,15 +251,62 @@ def _run(command: str | None, where: str | None) -> str:
             f'<span class="where">in {html.escape(where or "qm")}</span></p>')
 
 
-def _button(repository: str, act: str, label: str = "", place: str = "") -> str:
+def _button(repository: str, act: str, label: str = "", place: str = "", name: str = "") -> str:
     """One press. Its name says what it acts on, for a reader that hears the
     buttons without the row around them, and `place` which panel it is on, so
     a reading gives the focus back to the same one."""
     e = html.escape
     label = label or LABELS[act]
-    about = "" if repository == "*" else f' aria-label="{e(label)}: {e(repository)}"'
+    about = "" if repository == "*" else f' aria-label="{e(label)}: {e(name or repository)}"'
     return (f'<button type="button" data-act="{e(act)}" data-repository="{e(repository)}"'
             f' data-hold="{e(place)} {e(act)} {e(repository)}"{about}>{e(label)}</button>')
+
+
+def _setup(one: dict) -> str:
+    """One way to bring the family up: what it is doing, and what to press."""
+    e, key, job = html.escape, f'{SETUP}{one["id"]}', one["job"]
+    parts = "".join(
+        f'<li><span class="name">' + (f'<a href="{e(p["url"])}">{e(p["name"])}</a>' if p["up"]
+                                      else e(p["name"])) + "</span>"
+        + (f'<span class="note">{e(p["last"])}</span>' if p["last"] else "")
+        + ("" if p["up"] else '<span class="state">not up yet</span>')
+        + (f'<div class="acts">{_button(f"{key}/{p['name']}", "restart", name=p["name"])}</div>'
+           if one["restart"] else "") + "</li>" for p in one["parts"])
+    links = "".join(f'<li><a href="{e(link["url"])}">{e(link["what"])}</a></li>' for link in one["links"])
+    said = ""
+    if job:
+        said = (f'<p class="job" data-running>{DOING[job["act"]]}</p>' if job["state"] == "running" else
+                f'<p class="job {e(job["state"])}" data-name="{e(one["name"])}" data-said="{e(key)}">'
+                f'{e(job["said"])}</p>')
+    buttons = "".join(_button(key, act, place="setup", name=one["name"]) for act in one["acts"])
+    mood = {"up": UP, "passed": UP, "failed": HELD, "held": HELD}.get(one["state"], "")
+    return (f'<li><div class="line"><span class="name">{e(one["name"])}</span>'
+            f'<span class="lead"></span><span class="state {mood}">{e(one["words"])}</span></div>'
+            f'<p>{e(one["what"])}</p>'
+            + (f'<p>{e(one["next"])}</p>' if one["next"] else "")
+            + (f'<ul class="links">{links}</ul>' if links else "")
+            + (f'<p class="note">{systems.code(one["why"])}</p>' if one["why"] else "")
+            + (f'<div class="acts">{buttons}</div>' if buttons else "") + said
+            + (f'<ul class="brief">{parts}</ul>' if parts else "")
+            + (_fold(f'printed {one["id"]}', "What it printed",
+                     f'<pre>{e(chr(10).join(one["printed"]))}</pre>') if one["printed"] else "") + "</li>")
+
+
+def _families(some: list[dict], joined: dict) -> str:
+    """The performing family and how to bring it up, then every other family."""
+    e, names = html.escape, {o["id"]: o["name"] for o in joined["outside"]}
+    later = [link for link in joined["links"] if link.get("planned")]
+    out = ["<h3>performing</h3>", _list([_setup(one) for one in some])]
+    if later:
+        out.append(_fold("planned", f"Planned to join: {len(later)}", '<ul class="toc">' + "".join(
+            f'<li>{systems.to_page(k["to"], names)}<p class="note">It still needs '
+            f'{e("; ".join(k["needs"]))}.</p></li>' for k in later) + "</ul>"))
+    for family, _, members in systems.bands(joined):
+        if family not in (systems.NO_FAMILY, systems.OUTSIDE):
+            out.append((f"<h3>{e(family)}</h3>" if family != "performing" else "<h4>Its repositories</h4>")
+                       + '<ul class="links">' + "".join(
+                           f"<li>{systems.to_page(one, names)}</li>" for one in members) + "</ul>")
+    return "".join(out)
 
 
 def _controls(row: dict, only: tuple[str, ...] = tuple(LABELS), place: str = "") -> str:
@@ -504,6 +504,7 @@ def running(document: dict) -> dict[str, list[dict]]:
 def page(document: dict) -> str:
     """The whole page. Every value read from the machine is escaped."""
     up, unidentified = document["up"], document["unidentified"]
+    up += sum(p["up"] for one in document.get("setups") or [] for p in one["parts"])
     tally = ("Nothing is running." if not up and not unidentified else
              f"{up} running" + (f", {unidentified} unidentified" if unidentified else ""))
     taken = datetime.fromisoformat(document["generated_at"].replace("Z", "+00:00"))
@@ -526,6 +527,7 @@ def page(document: dict) -> str:
         f'"{html.escape(document["generated_at"])}">{taken.astimezone():%H:%M:%S}</time></p>',
         [dock.Panel("todo", "To do", _todo(steps, {r["id"]: r for r in rows},
                                            {one["id"] for one in joined["systems"]})),
+         dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          *systems.panels(joined, running(document), {r["id"]: _clone(r) for r in rows}),
          scene.panel(),
          dock.Panel("repositories", "Repositories", here),
@@ -533,7 +535,6 @@ def page(document: dict) -> str:
          dock.Panel("applications", "Applications",
                     _list([_entry(e, by_name.get(e["repo"]))
                            for e in in_order(document["surfaces"])])),
-         dock.Panel("shows", "Shows", _list([_entry(e) for e in in_order(document["shows"])])),
          dock.Panel("machines", "Machines", _machines(document["machines"], machine)),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
@@ -565,8 +566,8 @@ class Reading:
             return self.document
 
 
-def handler(reading: Reading, health: dict,
-            estate: manage.Estate) -> type[BaseHTTPRequestHandler]:
+def handler(reading: Reading, health: dict, estate: manage.Estate,
+            some: setups.Setups | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
@@ -600,7 +601,10 @@ def handler(reading: Reading, health: dict,
                     raise TypeError
             except (ValueError, TypeError, KeyError):
                 return self.answer(400, "text/plain", "a press names a repository and an act\n")
-            status, said = estate.press(repository, act)
+            if some and repository.startswith(SETUP):
+                status, said = some.press(repository[len(SETUP):], act)
+            else:
+                status, said = estate.press(repository, act)
             return self.answer(status, "application/json", json.dumps({"said": said}))
 
         def do_GET(self) -> None:                    # noqa: N802
@@ -620,7 +624,8 @@ def handler(reading: Reading, health: dict,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = {**reading.now(), "repositories": estate.now()}
+                    document = {**reading.now(), "repositories": estate.now(),
+                                "setups": some.now() if some else []}
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -659,7 +664,8 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     where the port cannot be bound."""
     health: dict = {}
     server = Server((HOST, port), handler(
-        Reading(lambda: read(own_port=server.server_port)), health, manage.Estate()))
+        Reading(lambda: read(own_port=server.server_port)), health, manage.Estate(),
+        setups.Setups()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)

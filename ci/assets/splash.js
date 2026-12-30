@@ -20,7 +20,7 @@ function follow() {
       const row = document.querySelector(`[data-said="${CSS.escape(id)}"]`)
       if (!row || row.dataset.before) continue
       pressed.delete(id)
-      notice.textContent = `${id}: ${row.textContent}`
+      notice.textContent = `${row.dataset.name || id}: ${row.textContent}`
     }
     if (running() || pressed.size) again()
     else clearInterval(timer)

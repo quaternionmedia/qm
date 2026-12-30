@@ -270,7 +270,7 @@ def code(text: str) -> str:
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
 
 
-def _link(one: str, names: dict[str, str]) -> str:
+def to_page(one: str, names: dict[str, str]) -> str:
     return (f'<a href="#system-{html.escape(_slug(one))}">'
             f'{html.escape(names.get(one, one))}</a>')
 
@@ -291,7 +291,7 @@ def _passes(document: dict, one: str, names: dict[str, str]) -> str:
                 continue
             what = (f'It still needs {"; ".join(link["needs"])}.' if link.get("needs")
                     else f'{link["what"]}.')
-            rows.append(f'<li>{_link(link["from"], names)} to {_link(link["to"], names)}'
+            rows.append(f'<li>{to_page(link["from"], names)} to {to_page(link["to"], names)}'
                         f'<p class="note">{html.escape(what)}</p></li>')
         if rows:
             out.append(f'<h4>{title}</h4><ul>{"".join(rows)}</ul>')
@@ -344,7 +344,7 @@ def _inventory(document: dict, names: dict[str, str]) -> str:
         f'<tr data-row data-family="{e(" ".join(s["family"]) or "none")}" '
         f'data-activity="{e(s["recency"] if s["on_host"] else "not on the host")}" '
         f'data-roster="{"yes" if s["rostered"] else "no"}">'
-        f'<th scope="row">{_link(s["id"], names)}</th>'
+        f'<th scope="row">{to_page(s["id"], names)}</th>'
         f'<td>{e(", ".join(s["family"]))}</td><td>{e(s["attention"])}</td>'
         f'<td>{e(s["recency"] if s["on_host"] else "not on the host")}</td>'
         f'<td>{e(s["last_commit"] or "")}</td><td>{e(s["language"] or "")}</td></tr>'

@@ -218,20 +218,50 @@ files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 
 | Panel | It shows | It reads |
 |---|---|---|
-| Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
-| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the files the map reads, the clones here, and codecartographer |
+| Map | Every rostered repository by family, a curve for each declared link, and a dashed one for each that is planned | what `uv run qm systems` prints |
+| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the same map, the clones here, and codecartographer |
 | Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
 | System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |
 | Tools | What the work stands on that is not open source, then the rest | `ci/credits-registry.yaml` |
 
+- **There is one map.** `uv run qm systems` prints it as JSON, joined from the
+  roster, the family record and the registries. Map, Space and the
+  [systems map](../../catalogue/systems-map.md) are drawn from it, and any
+  other view reads it too.
 - **A link is one somebody declared**: a pinned contract in
   `ci/interop-registry.yaml`, or an entry under `links:` in
   `ci/credits-registry.yaml`. A missing curve is a missing declaration, and not
   evidence that nothing passes.
+- **A planned link** runs from hearth to each member of `ci/family-demo.yaml`
+  that does not run yet. The System panel says what it still needs. It becomes
+  a link once somebody declares one.
 - **By keyboard**: Tab reaches the map, the arrows move along it, Enter opens a
   system, and Escape goes back.
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
+
+**Families** opens each family's repositories. For the performing family it also
+starts the ways to bring it up, from the checkouts
+[develop a family member](../../usage/develop-a-family-member.md) says to make:
+
+| Setup | It runs | Then |
+|---|---|---|
+| Play Loopback | hearth's `demo/loopback.py` | press GO on the hub's page |
+| Work on the family | `qm family-demo --dev` | open the family's own dashboard, or restart one application |
+| Check each application | `qm family-demo` | open its report |
+| Check the show | `qm family-demo --stage` | open its report |
+
+While one is up, each application links to its page and says what became of the
+last cue sent to it. **Check the contract** asks hearth whether the hub keeps
+it. The source is `ci/setups.py`.
+
+- **It fires no cue.** GO is pressed on the hub's page or the family's own
+  dashboard, by a person.
+- **Three of the four share ports**, so one of those runs at a time.
+- **Stop ends what this page started**, and every application under it. One
+  started from a terminal is shown and is stopped there.
+- **Loopback starts empty each time**: its state is under the checkouts' own
+  folder, in `loopback`.
 
 **Machines** lists each machine that `uv run qm orchestrator --expect` has named,
 whether it is connected now, and the one command that opens it or connects it.
@@ -268,17 +298,13 @@ beside this one that neither names. A row that offers nothing says why.
 - **A private repository is called by its reference**, as in `qm estate`. Its
   link and its folder carry its name.
 
-It also lists the surfaces above, the performing family's demo, hearth's Loopback,
-any other server a run-file declares, and the demos that run in a terminal,
+It also lists the surfaces above, any other server a run-file declares, and the demos that run in a terminal,
 with the command for each entry that is not up. An open page reads the machine
 again every ten seconds, and says so when its server stops answering.
 
 - **`up` needs more than a held port.** A surface is up when a run-file for its
-  own repository names the process that answers; a performing demo is up when an
-  application on one of its ports answers `GET /family/identity`. Any other
+  own repository names the process that answers. Any other
   listener reads `unidentified`.
-- **A show is started by its command.** The page gives the command for the
-  performing family and for Loopback, and a person runs it.
 - **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
   addressed to loopback by name.
 - **It claims no state for a demo that opens no port.** The terminal front end

@@ -174,8 +174,7 @@ SURFACES: tuple[Surface, ...] = (
         role="front end in a terminal", port=1618, constant="phi",
         command=("dossier", "dashboard"), detachable=False,
         look="`Seams`, then `Harness`, says whether the harness answers",
-        note="run this in the terminal you want to watch; in it, `Seams` then "
-             "Harness says whether the harness answers. `dossier serve "
+        note="run this in the terminal you want to watch. `dossier serve "
              "--port 1618` is its API, which is a different thing"),
     Surface(
         name="prose", repo="looksatwords",

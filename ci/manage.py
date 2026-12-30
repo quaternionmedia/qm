@@ -260,20 +260,26 @@ def update(row: dict) -> tuple[bool, str]:
     return _said(*git(path, "merge", "--ff-only", "@{upstream}", wait=PATIENCE["update"]), well)
 
 
-def open_folder(row: dict) -> tuple[bool, str]:
+def show(path: str | Path) -> tuple[bool, str]:
+    """Open a folder or a page with what this machine opens it with."""
+    path = str(path)
     try:
         if sys.platform == "win32":
-            os.startfile(row["path"])                      # noqa: S606
+            os.startfile(path)                      # noqa: S606
         else:
             if os.environ.get("WSL_DISTRO_NAME"):          # it has no file manager of its own
-                _, shown, _ = run(["wslpath", "-w", row["path"]], 10)
+                _, shown, _ = run(["wslpath", "-w", path], 10)
                 command = ["explorer.exe", shown.strip()]
             else:
-                command = ["open" if sys.platform == "darwin" else "xdg-open", row["path"]]
+                command = ["open" if sys.platform == "darwin" else "xdg-open", path]
             subprocess.Popen(command)
     except OSError as error:
-        return False, f"its folder could not be opened: {error.strerror}"
-    return True, "folder opened"
+        return False, f"it could not be opened: {error.strerror}"
+    return True, "opened"
+
+
+def open_folder(row: dict) -> tuple[bool, str]:
+    return show(row["path"])
 
 
 # `qm dashboard` keeps one record of what it started; two acts must not write it at once.
