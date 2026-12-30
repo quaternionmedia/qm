@@ -22,8 +22,8 @@
     {"source": "run", "target": "stop", "metadata": {"kind": "calls"}},
     {"source": "run", "target": "run", "metadata": {"kind": "calls"}},
     {"source": "src/b.py", "target": "run", "metadata": {"kind": "imports", "color": "#e5a83b"}},
-    {"source": "src/b.py", "target": "stop", "metadata": {"kind": "imports", "color": "#e5a83b"}},
-    {"source": "docs/x.md", "target": "src/b.py", "metadata": {"kind": "names", "style": "dashed"}},
+    {"source": "src/b.py", "target": "stop", "metadata": {"kind": "imports", "color": "#5ac8b0"}},
+    {"source": "docs/x.md", "target": "src/b.py", "metadata": {"kind": "names", "style": "dashed", "color": "#888888"}},
     {"source": "docs/x.md", "target": "run", "metadata": {"kind": "names", "color": "#888888"}},
     {"source": "away", "target": "docs/x.md", "metadata": {"kind": "names", "style": "dashed"}},
     {"source": "run", "target": "gone", "metadata": {"kind": "calls"}}
@@ -42,24 +42,24 @@
     {"from": "run", "to": "stop", "kind": "calls"},
     {"from": "run", "to": "run", "kind": "calls"},
     {"from": "src/b.py", "to": "run", "kind": "imports", "colour": "#e5a83b"},
-    {"from": "src/b.py", "to": "stop", "kind": "imports", "colour": "#e5a83b"},
-    {"from": "docs/x.md", "to": "src/b.py", "kind": "names", "dashed": true},
+    {"from": "src/b.py", "to": "stop", "kind": "imports", "colour": "#5ac8b0"},
+    {"from": "docs/x.md", "to": "src/b.py", "kind": "names", "dashed": true, "colour": "#888888"},
     {"from": "docs/x.md", "to": "run", "kind": "names", "colour": "#888888"},
     {"from": "away", "to": "docs/x.md", "kind": "names", "dashed": true}
   ]},
   "sight": [
     {"open": [], "shown": ["root", "away"], "ties": [{"from": "away", "to": "root", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
-    {"open": ["root"], "shown": ["root", "src", "docs", "away"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
-    {"open": ["root", "src"], "shown": ["root", "src", "src/a.py", "src/b.py", "docs", "away"], "ties": [{"from": "src/b.py", "to": "src/a.py", "count": 2, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}, {"from": "docs", "to": "src/a.py", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
-    {"open": ["root", "docs"], "shown": ["root", "src", "docs", "docs/x.md", "away"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
-    {"open": ["root", "src", "src/a.py", "docs"], "shown": ["root", "src", "src/a.py", "run", "stop", "src/b.py", "docs", "docs/x.md", "away"], "ties": [{"from": "run", "to": "stop", "count": 1, "dashed": false, "kinds": ["calls"], "colour": null}, {"from": "src/b.py", "to": "run", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "src/b.py", "to": "stop", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs/x.md", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}, {"from": "docs/x.md", "to": "run", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root"], "shown": ["root", "src", "docs", "away"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "src"], "shown": ["root", "src", "src/a.py", "src/b.py", "docs", "away"], "ties": [{"from": "src/b.py", "to": "src/a.py", "count": 2, "dashed": false, "kinds": ["imports"], "colour": null}, {"from": "docs", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": "#888888"}, {"from": "docs", "to": "src/a.py", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "docs"], "shown": ["root", "src", "docs", "docs/x.md", "away"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
+    {"open": ["root", "src", "src/a.py", "docs"], "shown": ["root", "src", "src/a.py", "run", "stop", "src/b.py", "docs", "docs/x.md", "away"], "ties": [{"from": "run", "to": "stop", "count": 1, "dashed": false, "kinds": ["calls"], "colour": null}, {"from": "src/b.py", "to": "run", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "src/b.py", "to": "stop", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#5ac8b0"}, {"from": "docs/x.md", "to": "src/b.py", "count": 1, "dashed": true, "kinds": ["names"], "colour": "#888888"}, {"from": "docs/x.md", "to": "run", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs/x.md", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]},
     {"open": ["src"], "shown": ["root", "away"], "ties": [{"from": "away", "to": "root", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}]}
   ],
   "node": [
-    {"open": ["root"], "node": "src", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}], "loops": []},
-    {"open": ["root", "src", "src/a.py", "docs"], "node": "src", "holders": ["root"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}], "loops": []},
+    {"open": ["root"], "node": "src", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": "#888888"}], "loops": []},
+    {"open": ["root", "src", "src/a.py", "docs"], "node": "src", "holders": ["root"], "ties": [{"from": "docs/x.md", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": "#888888"}], "loops": []},
     {"open": ["root", "src", "src/a.py", "docs"], "node": "run", "holders": ["root", "src", "src/a.py"], "ties": [{"from": "run", "to": "stop", "count": 1, "dashed": false, "kinds": ["calls"], "colour": null}, {"from": "src/b.py", "to": "run", "count": 1, "dashed": false, "kinds": ["imports"], "colour": "#e5a83b"}, {"from": "docs/x.md", "to": "run", "count": 1, "dashed": false, "kinds": ["names"], "colour": "#888888"}], "loops": ["calls"]},
-    {"open": ["root"], "node": "docs", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": null}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}], "loops": []}
+    {"open": ["root"], "node": "docs", "holders": ["root"], "ties": [{"from": "docs", "to": "src", "count": 2, "dashed": false, "kinds": ["names"], "colour": "#888888"}, {"from": "away", "to": "docs", "count": 1, "dashed": true, "kinds": ["names"], "colour": null}], "loops": []}
   ],
   "stands": [
     {"open": [], "node": "stop", "stands_for": "root"},

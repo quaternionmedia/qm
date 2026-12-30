@@ -25,7 +25,7 @@ uv run qm scene --check FILE                 # is a file a sound scene?
 | `family/<name>/estate` | one family | where `docs/show/` holds its export |
 | `project/<name>/estate` | one repository and what is said of it | the same |
 | `project/<name>/code` | its directories, files and symbols | the same |
-| `live/...` | the harness's capabilities and topologies, and the words of each language | while codecartographer is serving |
+| `live/...` | the [harness](../ref/glossary.md#harness){ .glossary-term }'s capabilities and topologies, and the words of each language | while codecartographer is serving |
 
 An exported graph is as old as its export, and the scene's `source` says which
 commit it was drawn from. A private repository is in a scene only as the export
