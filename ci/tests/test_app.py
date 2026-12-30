@@ -93,11 +93,11 @@ def test_on_windows_a_gecko_browser_is_waited_for():
 
 def test_a_gecko_profile_keeps_what_the_page_keeps(tmp_path):
     """Mutation: leave out the preference, and LibreWolf forgets the arrangement."""
-    app.prepare(WOLF, tmp_path / "wolf")
-    app.prepare(CHROMIUM, tmp_path / "chromium")
+    app.prepare(WOLF, tmp_path / "wolf", "http://127.0.0.1:1/")
+    app.prepare(CHROMIUM, tmp_path / "chromium", "http://127.0.0.1:1/")
     told = (tmp_path / "wolf" / "user.js").read_text(encoding="utf-8").splitlines()
     assert 'user_pref("privacy.sanitize.sanitizeOnShutdown", false);' in told
-    assert not list((tmp_path / "chromium").iterdir())
+    assert not (tmp_path / "chromium" / "user.js").exists()
 
 
 def test_a_page_already_up_is_known_by_its_declaration_and_not_its_port():

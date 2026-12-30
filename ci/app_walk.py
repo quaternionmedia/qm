@@ -74,6 +74,59 @@ def steps(page):
     page.evaluate("() => localStorage.setItem('qm:walk', 'kept')")
 
 
+def ways_back(page, url: str):
+    """The same of the ring, on a page that is not QM's: this one again, by a
+    name that is another origin, so no network is asked."""
+    away = url.replace("127.0.0.1", "localhost")
+
+    def home() -> bool:
+        try:
+            page.wait_for_url(url, timeout=9000, wait_until="commit")
+            return True
+        except Exception:                            # noqa: BLE001
+            return False
+
+    def leave() -> None:
+        page.goto(away, wait_until="domcontentloaded")
+
+    def ring() -> None:
+        page.mouse.click(500, 400, button="right")
+
+    page.goto(url)
+    leave()
+    ring()
+    page.mouse.click(500, 328)
+    yield "away from it, a right-click has QM at the top", home()
+    leave()
+    ring()
+    page.mouse.click(428, 400)
+    yield "and Back at the left", home()
+    leave()
+    page.mouse.move(500, 400)
+    page.mouse.down(button="right")
+    page.mouse.move(470, 400)
+    page.mouse.move(425, 400, steps=4)
+    page.mouse.up(button="right")
+    yield "held, dragged there and let go is the same", home()
+    leave()
+    ring()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    yield "and so are an arrow and Enter", home()
+    leave()
+    page.mouse.click(50, page.evaluate("() => innerHeight") - 30)
+    yield "its button goes back to QM", home()
+    page.evaluate("() => { location.href = 'http://127.0.0.1:2299/' }")
+    # Asked for by hand: a wait for an address ends at the failure on its way there.
+    for _ in range(90):
+        if page.url.startswith("chrome-extension:"):
+            break
+        page.wait_for_timeout(100)
+    page.wait_for_load_state()
+    page.keyboard.press("Enter")
+    yield "a page that does not answer leads back too", home()
+
+
 class Gecko:
     """A page in a Gecko browser, with the few calls `steps` makes of one.
     A message is its length, a colon and its JSON."""
@@ -141,8 +194,8 @@ class Gecko:
 
 
 @contextmanager
-def gecko(browser: app.Browser, program: str, profile: Path):
-    app.prepare(browser, profile)
+def gecko(browser: app.Browser, program: str, profile: Path, url: str):
+    app.prepare(browser, profile, "about:blank")
     with (profile / "user.js").open("a", encoding="utf-8") as told:
         told.write('user_pref("marionette.port", 0);\n')
     (profile / "MarionetteActivePort").unlink(missing_ok=True)
@@ -167,13 +220,16 @@ def gecko(browser: app.Browser, program: str, profile: Path):
 
 
 @contextmanager
-def chromium(browser: app.Browser, program: str, profile: Path):
+def chromium(browser: app.Browser, program: str, profile: Path, url: str):
     from playwright.sync_api import sync_playwright
+    app.prepare(browser, profile, url)
     with sync_playwright() as playwright:
         # Without its sandbox it draws a warning over the top of the page.
         context = playwright.chromium.launch_persistent_context(
             profile, executable_path=program, headless=False, no_viewport=True,
-            chromium_sandbox=True, args=app.fullscreen(browser, "about:blank"), timeout=30000)
+            chromium_sandbox=True, ignore_default_args=["--disable-extensions"],
+            args=[f"--load-extension={profile}/window", *app.fullscreen(browser, "about:blank")],
+            timeout=30000)
         try:
             yield context.pages[0] if context.pages else context.wait_for_event("page")
         finally:
@@ -190,11 +246,14 @@ def drive(browser: app.Browser, program: str, url: str) -> bool:
         print(f"  [{'ok' if well else 'NOT OK'}] {what}", flush=True)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        with how(browser, program, Path(folder)) as page:
+        with how(browser, program, Path(folder), url) as page:
             page.goto(url)
             for what, well in steps(page):
                 said(what, well)
-        with how(browser, program, Path(folder)) as page:
+            if browser.engine == app.BLINK:
+                for what, well in ways_back(page, url):
+                    said(what, well)
+        with how(browser, program, Path(folder), url) as page:
             page.goto(url)
             said("closed and opened again, it has what the page kept", page.evaluate(
                 "() => localStorage.getItem('qm:walk')") == "kept")
