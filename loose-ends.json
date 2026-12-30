@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T21:13:58Z",
+  "generated_at": "2026-12-30T22:02:19Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,11 +25,11 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-30T21:13:42Z"
+        "generated_at": "2026-12-30T22:02:17Z"
       },
       "gates": {
         "document": "status/gates.yaml",
-        "generated_at": "2026-12-30T21:13:40Z"
+        "generated_at": "2026-12-30T22:02:10Z"
       }
     }
   },
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 255,
+    "loose_ends": 256,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 48,
+      "document-proposed": 49,
       "document-unreviewed": 102,
       "stalled-thread": 84
     },
-    "open": 255,
+    "open": 256,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -582,6 +582,14 @@
       "title": "records/DRAFT-the-read-document-governs.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-the-read-document-governs",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-three-dimensions-in-a-browser-are-drawn-with-three",
+      "title": "records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-three-dimensions-in-a-browser-are-drawn-with-three",
       "address_parses": true
     },
     {

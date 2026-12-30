@@ -270,7 +270,7 @@ def estate(document: dict, only: str | None = None) -> dict:
                        "kind": "private repository" if one["private"] else "repository",
                        "color": palette.hue(first, palette.DARK),
                        **({} if one["private"] else {"repository": name})}
-        edges += [(f"family:{f}", name, "contains" if len(one["family"]) == 1 else "claims")
+        edges += [(f"family:{f}", name, "contains" if len(one["family"]) == 1 else "also in this family")
                   for f in mine]
     for one in document["outside"]:
         if one["id"] in drawn:
