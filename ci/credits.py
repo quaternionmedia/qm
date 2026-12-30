@@ -51,6 +51,7 @@ from interop import clone_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "ci" / "credits-registry.yaml"
+ROSTER = ROOT / "ci" / "workspace.yaml"
 INVENTORY = ROOT / "status" / "inventory.yaml"
 PAGE = ROOT / "docs" / "catalogue" / "systems-map.md"
 DEFAULT_ROOTS = (ROOT.parent, ROOT.parent.parent)
@@ -58,6 +59,8 @@ OWN = ("github.com/quaternionmedia", "quaternion.media", "quaternionmedia.github
 
 BEGIN = "<!-- credits: begin, written by `uv run qm credits --write` -->"
 END = "<!-- credits: end -->"
+LINKS_BEGIN = "<!-- links: begin, written by `uv run qm credits --write` -->"
+LINKS_END = "<!-- links: end -->"
 
 REQUIRED = ("id", "name", "layer", "open", "licence", "basis")
 OPEN = {"yes": "Yes", "partly": "Partly", "no": "No"}
@@ -91,6 +94,12 @@ def load(path: Path = REGISTRY) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
+def rostered() -> set[str]:
+    """Every repository a link may name, a private one by its reference."""
+    entries = yaml.safe_load(ROSTER.read_text(encoding="utf-8"))["repositories"]
+    return {entry.get("ref") or entry["name"] for entry in entries}
+
+
 def problems(document: dict) -> list[str]:
     """Every entry a reader or the scan could not use."""
     found: list[str] = []
@@ -119,6 +128,14 @@ def problems(document: dict) -> list[str]:
         unknown = set(entry.get("finds") or {}) - set(KINDS)
         if unknown:
             found.append(f"{name}: finds has no kind {', '.join(sorted(unknown))}")
+    ends = seen | {o.get("name") for o in document.get("outside") or []} | rostered()
+    for link in document.get("links") or []:
+        said = f"link {link.get('from')} to {link.get('to')}"
+        if not all(link.get(key) for key in ("from", "to", "crosses")):
+            found.append(f"{said}: needs from, to and crosses")
+            continue
+        found += [f"{said}: {link[key]!r} is no repository on the roster, tool or `outside` name"
+                  for key in ("from", "to") if link[key] not in ends]
     for entry in document.get("passed_over") or []:
         if not entry.get("names") or not entry.get("why"):
             found.append(f"passed_over: {entry.get('names') or '<no names>'} needs names and why")
@@ -141,12 +158,26 @@ def table(document: dict) -> str:
     return "\n".join(rows)
 
 
+def links(document: dict) -> str:
+    """What passes between them as a Markdown table, in registry order."""
+    names = {entry["id"]: entry["name"] for entry in document["tools"]}
+    return "\n".join(["| From | To | What crosses |", "|---|---|---|"] + [
+        f"| {names.get(link['from'], link['from'])} | {names.get(link['to'], link['to'])} "
+        f"| {link['crosses']} |" for link in document.get("links") or []])
+
+
+def with_block(page: str, begin: str, end: str, body: str) -> str:
+    """The page with one marked block replaced. Refuses a page without it."""
+    if page.count(begin) != 1 or page.count(end) != 1 or page.index(begin) > page.index(end):
+        raise SystemExit(f"{PAGE}: needs one `{begin}` above one `{end}`")
+    head, rest = page.split(begin)
+    return f"{head}{begin}\n\n{body}\n\n{end}{rest.split(end)[1]}"
+
+
 def with_table(page: str, document: dict) -> str:
-    """The page with its marked block replaced. Refuses a page without one."""
-    if page.count(BEGIN) != 1 or page.count(END) != 1 or page.index(BEGIN) > page.index(END):
-        raise SystemExit(f"{PAGE}: needs one `{BEGIN}` above one `{END}`")
-    head, rest = page.split(BEGIN)
-    return f"{head}{BEGIN}\n\n{table(document)}\n\n{END}{rest.split(END)[1]}"
+    """The page with both its blocks written from the registry."""
+    return with_block(with_block(page, BEGIN, END, table(document)),
+                      LINKS_BEGIN, LINKS_END, links(document))
 
 
 # -- one repository -----------------------------------------------------------

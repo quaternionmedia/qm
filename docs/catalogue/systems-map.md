@@ -19,15 +19,25 @@ A solid line is a link in a project's code or documentation. The dotted line is 
 
 ## The links between tools
 
+<!-- links: begin, written by `uv run qm credits --write` -->
+
 | From | To | What crosses |
 |---|---|---|
-| Agent [harness](../ref/glossary.md#harness){ .glossary-term } | qm | `AGENTS.md`, read before any work starts |
+| Agent harness | qm | `AGENTS.md`, read before any work starts |
 | Ollama | qmcp | Answers from a local model, in tests and in real work |
-| qmcp | Alfred | Renders and captions, behind a person's approval |
-| hearth | ShowRunner, ShowStopper, Carlos, Joe, Leo | The contract by which one app cues another |
-| Joe, through vox | Alfred | Transcribed sound |
-| Otto | Alfred | Every frame and render |
+| qmcp | alfred | Renders and captions, behind a person's approval |
+| hearth | ShowRunner | The contract by which one app cues another |
+| hearth | ShowStopper | The contract by which one app cues another |
+| hearth | carlos | The contract by which one app cues another |
+| hearth | joe | The contract by which one app cues another |
+| hearth | leo | The contract by which one app cues another |
+| joe | alfred | Transcribed sound, through vox |
+| otto | alfred | Every frame and render |
 | screenplay-tools | ShowRunner | Scripts in Fountain format |
+
+<!-- links: end -->
+
+To browse these beside every repository, its family and whether it is running here, open the [splash page](../ref/ci/demos.md#the-splash-page) and its Map panel.
 
 ## The tools, layer by layer
 
@@ -122,7 +132,7 @@ Each row is stated by a person in `ci/credits-registry.yaml`, and this table is 
 
 ## What is not open source
 
-The rows marked "No" are products and services that somebody else controls: Windows, macOS, Adobe, Obsidian, Claude Code, Copilot, GitHub, the hosting companies and the chat services. The [corpus](../ref/glossary.md#corpus){ .glossary-term } limits what depends on an agent product: its rules name none, so any harness that reads `AGENTS.md` can work here. MongoDB's source is available, but its licence is not approved as open source, and it is the one database here that a media tool needs in order to run.
+The rows marked "No" are products and services that somebody else controls: Windows, macOS, Adobe, Obsidian, Claude Code, Copilot, GitHub, the hosting companies and the chat services. The [corpus](../ref/glossary.md#corpus){ .glossary-term } limits what depends on an agent product: its rules name none, so any [harness](../ref/glossary.md#harness){ .glossary-term } that reads `AGENTS.md` can work here. MongoDB's source is available, but its licence is not approved as open source, and it is the one database here that a media tool needs in order to run.
 
 ## What this page does not show
 

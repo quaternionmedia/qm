@@ -80,10 +80,31 @@ def test_a_duplicate_an_empty_list_and_a_reasonless_omission_are_refused():
     assert "needs names and why" in credits.problems(silent)[0]
 
 
+@pytest.mark.parametrize("link, says", [
+    ({"from": "tool", "to": "nowhere", "crosses": "a file"}, "'nowhere' is no repository"),
+    ({"from": "nowhere", "to": "tool", "crosses": "a file"}, "'nowhere' is no repository"),
+    ({"from": "tool", "to": "Elsewhere"}, "needs from, to and crosses"),
+])
+def test_a_link_with_an_end_nobody_lists_is_refused(link, says):
+    """Mutation: check `to` alone, or drop the check for a missing word."""
+    whole = {"from": "tool", "to": "Elsewhere", "crosses": "a file"}
+    assert credits.problems({**registry(), "outside": [{"name": "Elsewhere"}], "links": [whole]}) == []
+    found = credits.problems({**registry(), "outside": [{"name": "Elsewhere"}], "links": [link]})
+    assert len(found) == 1 and says in found[0]
+
+
+def test_a_link_is_a_row_under_the_names_a_reader_knows():
+    """Mutation: print the id, and the row names `tool`."""
+    rows = credits.links({**registry(), "links": [{"from": "tool", "to": "qmcp", "crosses": "a file"}]})
+    assert rows.splitlines()[-1] == "| Tool | qmcp | a file |"
+
+
 def test_the_table_is_replaced_and_the_prose_around_it_is_kept():
-    page = f"before\n{credits.BEGIN}\nold\n{credits.END}\nafter\n"
+    page = (f"before\n{credits.BEGIN}\nold\n{credits.END}\nbetween\n"
+            f"{credits.LINKS_BEGIN}\nstale\n{credits.LINKS_END}\nafter\n")
     fresh = credits.with_table(page, registry())
     assert "[Tool](https://github.com/maker/tool)" in fresh and "old" not in fresh
+    assert "stale" not in fresh and "\nbetween\n" in fresh
     assert fresh.startswith("before\n") and fresh.endswith("\nafter\n")
     assert credits.with_table(fresh, registry()) == fresh
     assert credits.with_table(fresh, registry(licence="GPL-3.0")) != fresh

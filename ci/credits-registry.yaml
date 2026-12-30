@@ -26,6 +26,10 @@
 #                   for in a credits section, beside the name and the url
 #   note            one clause the table prints, where the licence needs one
 #
+# `links` says what passes between two of them: each end is a repository on the
+# roster, a tool's id, or a name in `outside`, and `crosses` is one line. The
+# splash page draws them, with the contracts `ci/interop-registry.yaml` holds.
+#
 # `passed_over` holds what the scan keeps finding and the list leaves out on
 # purpose, with the reason.
 
@@ -46,6 +50,23 @@ layers:
   - Hosting and release
   - Conversation
   - Music, video and design
+
+links:
+  - {from: Agent harness, to: qm, crosses: "`AGENTS.md`, read before any work starts"}
+  - {from: ollama, to: qmcp, crosses: "Answers from a local model, in tests and in real work"}
+  - {from: qmcp, to: alfred, crosses: "Renders and captions, behind a person's approval"}
+  - {from: hearth, to: ShowRunner, crosses: The contract by which one app cues another}
+  - {from: hearth, to: ShowStopper, crosses: The contract by which one app cues another}
+  - {from: hearth, to: carlos, crosses: The contract by which one app cues another}
+  - {from: hearth, to: joe, crosses: The contract by which one app cues another}
+  - {from: hearth, to: leo, crosses: The contract by which one app cues another}
+  - {from: joe, to: alfred, crosses: "Transcribed sound, through vox"}
+  - {from: otto, to: alfred, crosses: Every frame and render}
+  - {from: screenplay-tools, to: ShowRunner, crosses: Scripts in Fountain format}
+
+outside:
+  - {name: Agent harness}
+  - {name: screenplay-tools, url: "https://github.com/wildwinter/screenplay-tools"}
 
 tools:
   - {id: windows, name: Windows, url: "https://www.microsoft.com/windows", layer: Operating system, open: "no", licence: proprietary, basis: stated, finds: {files: ["*.ps1", "*.bat", "*.cmd"]}}
