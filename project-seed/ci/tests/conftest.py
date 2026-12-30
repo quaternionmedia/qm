@@ -95,16 +95,34 @@ def record(status: str = "Proposed", body: str = "Context body line.\n") -> str:
     )
 
 
-def index_for(numbers: list[int]) -> str:
-    rows = "\n".join(f"| {n:04d} | A Record | Accepted | 2026-01-01 |" for n in numbers)
-    return "| # | Title | Status | Date |\n|---|---|---|---|\n" + rows + "\n"
+def index_for(numbers: list[int], files: list[str] | None = None) -> str:
+    """An index table. Rows carry links, because the lint reads links.
+
+    The index check matches each record file against the link targets in the
+    table, so a row that names a record without linking it does not list it,
+    for the reader as much as for the check.
+
+    `files` is for records that carry no number, which before the first
+    ratification is all of them.
+    """
+    rows = [
+        f"| {n:04d} | [A Record](records/QM-{n:04d}-x.md) | Accepted | 2026-01-01 |"
+        for n in numbers
+    ]
+    rows += [
+        f"| — | [A Record](records/{name}) | Proposed | 2026-01-01 |"
+        for name in (files or [])
+    ]
+    return (
+        "| # | Title | Status | Date |\n|---|---|---|---|\n" + "\n".join(rows) + "\n"
+    )
 
 
 @pytest.fixture(scope="session")
 def _repo_template(tmp_path_factory) -> Path:
     """One initialised repository, built once for the whole session.
 
-    **BUILT ONCE AND COPIED, NOT BUILT PER TEST.** Ninety-odd tests take the
+    Built once and copied, not built per test. Ninety-odd tests take the
     `repo` fixture, and each build cost four `git` subprocesses -- init, remote
     add, add, commit. Measured on this machine that is about a sixth of a second
     per test, most of it process start, and it bought every test an identical
@@ -121,8 +139,7 @@ def _repo_template(tmp_path_factory) -> Path:
     # A remote named `origin`, because actions/checkout always configures one
     # and the tools' ref handling is remote-list-dependent by design: a prefix
     # is only stripped when it names a remote that exists. A fixture without a
-    # remote tests a configuration CI never has, and an earlier version of this
-    # file did exactly that, then blamed the tool.
+    # remote would test a configuration CI never has.
     git(r, "remote", "add", "origin", str(r))
     write(r / "README.md", index_for([]))
     (r / "records").mkdir()

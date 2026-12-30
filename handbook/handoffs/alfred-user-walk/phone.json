@@ -1,0 +1,214 @@
+{
+  "area": "phone",
+  "objective_fit": "Every journey can be finished by touch at 375x812 and nothing is lost on rotation or reload, but the stage panel that holds the actual work is given 54 to 184 CSS px of an 812 px screen, almost no control reaches 44 px, and typing a caption happens in a field 26 px wide.",
+  "metrics": {
+    "journeys_attempted": 6,
+    "journeys_completed": 6,
+    "steps_scripted": 96,
+    "console_errors": 0,
+    "failed_requests": 1
+  },
+  "verdict": "Usable for a glance and a nudge, not for an edit. Touch drags for Move and Trim work, the address restores project and stage, rotation keeps everything, and an unsaved edit is offered back after a reload. But at 375x812 the viewer, transport, tools and timeline take a fixed ~490 px, so every stage panel is a letterbox scrolled inside the page: Media 54 px for 301 px of content, Templates 61-72 px, Transcript 61-149 px (zero of 350 words visible on opening), Drafts 132 px (one of fifty), Deliver 184 px for 1065 px. In landscape (812x375) the panels drop to 25-75 px and the picture starts at y=220 of 375. The caption text field is 26 px wide with Delete overlapping it. The Saved / Not saved / Retry indicator and the zoom buttons sit below the fold of a 65 px tools strip. The title settings open off-screen inside the viewer with nothing pointing to them. Counted separately from the metrics: every console error and failed request seen was either this machine's known 422 (template preview, audio peaks), my own offline test, or one 404 for another user's missing file (videos/set-at-the-hall.mp4).",
+  "findings": [
+    {
+      "id": "caption-text-field-26px",
+      "title": "On a phone the caption text field is 26 px wide and the Delete button overlaps it",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Captions and cutting by words (reached from On a phone)",
+      "severity": "high",
+      "evidence": "Edit > Captions > Add at playhead at 375x812. Row .captionrow is a grid with computed columns 159.6px 128.0px 13.2px 29.2px; textarea \"Caption 1 text\" box [313,512,26,42], Delete box [332,512,29,26], overlap 8x26 px. Typing \"Caption from a phone\" shows one letter per line (\"n\", \"e\"). At 812x375 the same textarea is 463 px wide, at 768x1024 419 px. Screenshot 10b-caption-typed.png. Scripts s10.js (first measure), s16.js (second measure, two rows), s13.js (landscape).",
+      "impact": "The one thing a reviewer on a phone does to a caption, correct its text, cannot be read while typing; a tap aimed at the text lands on Delete.",
+      "recommendation": "Below ~600 px put the caption text on its own full-width grid row under the start/end controls, with Delete at the end of the first row.",
+      "files": [
+        "website/src/captions/captions.scss"
+      ],
+      "risk": "Rows become taller, so fewer captions fit in the already short panel.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "stage-panel-letterbox",
+      "title": "The stage panel gets 54-184 px of an 812 px phone screen; lists and the transcript are read through a slot",
+      "kind": "rewrite",
+      "category": "layout",
+      "journey": "On a phone",
+      "severity": "high",
+      "evidence": "Measured visible height vs content height at 375x812 (getBoundingClientRect / scrollHeight): #panel-source 163/913 (2 of 67+ projects), #panel-media 54/301 (one file row; the hint line and \"Add files from this device\" need a scroll), #panel-templates 61-72/142, #panel-captions 120/386, #panel-transcript 61/125 empty and 149/2325 on a 350-word recording (no word visible on opening, see 12b-transcript.png), #panel-drafts 132/2889 (1 of 50 drafts, 12c-drafts.png), #panel-recipes 132/908, #panel-deliver 184/1065. Viewer+transport+tools+timeline hold y=322..812 on every stage, including Source, Render and Deliver. Scripts s03.js, s10.js, s11.js, s12.js. Screenshots 02-source.png, 03d-media-visible.png, 11-deliver.png.",
+      "impact": "Choosing a project, a file, a draft or a word means scrolling a strip one or two rows tall with a thumb, inside a page that does not scroll; the viewer and timeline stay large on stages where they are not the task.",
+      "recommendation": "On a phone let the active stage panel take the height: collapse the viewer/timeline to a thin bar (or hide them) on Source, Sculpt, Render and Deliver, and give Transcript/Captions at Edit a full-height mode with a toggle back to the picture.",
+      "files": [
+        "website/src/layout/flow.scss",
+        "website/src/styles/stages.scss"
+      ],
+      "risk": "stacked.spec.js and flow.spec.js assert the current stack; the viewer is where caption and title feedback shows.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "landscape-panels-25-to-75px",
+      "title": "Rotated to landscape (812x375) the panels are 25-75 px tall and the first screen is chrome",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "On a phone",
+      "severity": "high",
+      "evidence": "setViewportSize 812x375 on the open project. Header 60 + rail 51 + next-step 34 = 145 px; #panel-source 50 px for 676, #panel-media 25 px for 335 (the \"MEDIA (7)\" heading is cut in half), #panel-captions 40 px for 314 (the caption row shows 16-17 of 26-42 px), #panel-recipes 40/660, #panel-deliver 75/785; viewer starts at y=220 and the document is 605-649 px tall, so the timeline is a page-scroll away. Screenshots 13d-landscape-source.png, 13b-landscape-edit.png. Script s13.js.",
+      "impact": "Turning the phone to see the timeline wider makes every panel unusable; a person has to turn it back to pick a file or fix a caption.",
+      "recommendation": "For short viewports (max-height ~480 px) shrink the header and rail to one row and lay the stage panel beside the viewer instead of above it.",
+      "files": [
+        "website/src/layout/flow.scss",
+        "website/src/styles/menu.scss",
+        "website/src/styles/stages.scss"
+      ],
+      "risk": "A height-based rule also fires for a short desktop window.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "touch-targets-under-44",
+      "title": "Nearly every control used in the journeys is under 44 px in one dimension",
+      "kind": "harden",
+      "category": "accessibility",
+      "journey": "On a phone",
+      "severity": "medium",
+      "evidence": "At 375x812, measured boxes (w x h): stage rail buttons 46-68 x 30.2; Help 35.9x19, Logout 54.7x19; next-step button 110-132 x 23.8; How? 37x17; flow switch Captions/Transcript/Templates 87-97 x 30.4; New project (+) 43.6x32; Filter projects 170x26.6; project pencil/camera 33.6 wide; media row 33.2 high with a 43x32 Delete directly beside Add; caption buttons 32 high, per-row buttons 29x26; Draw-into-renders checkbox 13x13; draft checkbox 13x13; transport icons 32x32 (play 33.6), reset speed 28x28; timeline tools 34x34 at a 40 px pitch; zoom 38x38; Frame selects 60x19 (336x19 with a title selected); template-settings inputs 26-28 high; timeline bin add 25.6x25.6; seek and zoom sliders 6.4 px tall tracks. Audit files 01-open.audit.json, 16-edit-375.audit.json, 12c-drafts.audit.json. Still under 44 at 768x1024 (66 of 88 controls at Edit, 15-768-edit.audit.json). Scripts lib.js (audit), s01.js, s16.js, s15.js.",
+      "impact": "One-thumb use on the move mis-hits: seven tools in a 280 px row, a 13 px checkbox that marks a draft for Drop, a library Delete next to Add.",
+      "recommendation": "Under 820 px set min-height/min-width 44 px on buttons, switches, selects and inputs, pad checkboxes through their label, and space the tool row.",
+      "files": [
+        "website/src/styles/stages.scss",
+        "website/src/styles/editor.scss",
+        "website/src/captions/captions.scss"
+      ],
+      "risk": "Bigger controls take height from panels that are already short; do it with the panel-height change.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "save-state-below-fold",
+      "title": "Saved / Not saved / Retry beside the timeline is not on screen on a phone",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "Saving",
+      "severity": "medium",
+      "evidence": "#save-state box [65,739,58,56] lies inside #panel-tools, which is visible from y=620 to 685 (65 px of 175 px content): visible pixels 0, before and after a touch trim that did PUT /project/<id>/timeline 200. Offline (context.setOffline) then a trim: the indicator became \"Not saved Retry\", still 0 visible px; a red toast \"Could not save the timeline: no answer from the server\" did appear over the timeline (14c-offline-not-saved.png). The Transcript panel's copy of the indicator was visible (53 px) once that switch was chosen. Scrolling the 65 px tools strip shows it: 06c-tools-scrolled.png. Scripts s06.js, s14.js.",
+      "impact": "docs/journeys.md \"Saving\" tells the person to watch the indicator beside the timeline; on a phone there is none in view, and after the toast goes nothing on screen says the edit is unsaved or offers Retry.",
+      "recommendation": "On a phone put the save state on the line under the rail (it already says \"It saves itself\") or in the header, and keep it there while failed.",
+      "files": [
+        "website/src/layout/flow.scss",
+        "website/src/Autosave.js",
+        "website/src/NextStep.js"
+      ],
+      "risk": "Two indicators must not disagree; autosave.spec.js keys on #save-state.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "zoom-clipped-to-9px",
+      "title": "The timeline zoom bar shows 4-17 px of its 38 px buttons",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Arrange and title (reached from On a phone)",
+      "severity": "medium",
+      "evidence": "zoom_out [17,676,38,38] and zoom_in [320,676,38,38] are clipped by #panel-tools to 9 px of height at Edit/Captions, 4 px with a title selected, 13-17 px at 768x1024; the slider track is hidden. A tap on the 9 px sliver at (339,679) did zoom (clip width 150 -> 238). Visible in 04a-edit.png (the half-circles under the tool row). The render-this-timeline button and the save state are further down the same strip. Scripts s09.js, s15.js.",
+      "impact": "A 7315 px-wide timeline (the 146 s recording) cannot sensibly be zoomed out on a phone; the control looks like a rendering glitch.",
+      "recommendation": "Give the tools strip its full two rows on a phone, or move zoom into the tool row and drop the slider.",
+      "files": [
+        "website/src/layout/flow.scss",
+        "website/src/styles/editor.scss"
+      ],
+      "risk": "Takes ~50 px from the timeline lanes, which are 120 px.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "title-settings-open-offscreen",
+      "title": "A title's settings open below the fold of the viewer, and the docs say they are beside it",
+      "kind": "fix-bug",
+      "category": "discoverability",
+      "journey": "Arrange and title (reached from On a phone)",
+      "severity": "medium",
+      "evidence": "Edit > Templates > Title at 375x812: the panel says \"Title template added — clip 3 on the timeline\"; section.viewer is 230-268 px tall with 647 px of content; #param-text is at y=555-604, under the picture and the two Frame selects, outside the visible part. Nothing scrolls to it. After scrolling the viewer by hand the fields work by touch (text and Duration applied, clip relabelled \"Phone title\"): 08b-title-added.png, 09d-typed.png. The Frame selects grow to 336x19 and sit between picture and settings. docs/journeys.md \"On a phone\": \"The selected title's settings are beside the viewer.\" Also: the docs name two switches at Edit (Captions or Transcript); the page has three (Templates). Scripts s08.js, s09.js.",
+      "impact": "After adding a title the person sees \"Your text here\" on the timeline and no field to change it.",
+      "recommendation": "On a phone show the selected clip's settings as a fourth switch item (or scroll the viewer to them and say so in the added line); correct the two sentences in docs/journeys.md.",
+      "files": [
+        "website/src/layout/flow.scss",
+        "website/src/TemplateParams.js",
+        "docs/journeys.md"
+      ],
+      "risk": "Auto-switching panels on selection can pull the person away from Captions mid-edit.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "inputs-under-16px-font",
+      "title": "Every text field is 12.8-13.6 px, which makes iOS Safari zoom the page on focus",
+      "kind": "harden",
+      "category": "accessibility",
+      "journey": "On a phone",
+      "severity": "medium",
+      "evidence": "Computed font-size: #project-filter 13.33px, #project-new-name (same rule), #param-text/#param-duration/#param-font 12.8px, caption inputs and textarea 13.6px, #aspect/#resolution 13.33px. Scripts s08.js, s10.js, s12.js. Chromium does not auto-zoom, so the zoom itself was not observed here.",
+      "impact": "On an iPhone each tap into a field zooms the layout, and the person must pinch back out before reaching the next control.",
+      "recommendation": "font-size: 16px on input, select and textarea under 820 px.",
+      "files": [
+        "website/src/styles/stages.scss",
+        "website/src/captions/captions.scss",
+        "website/src/styles/editor.scss"
+      ],
+      "risk": "Wider text in the 96 px caption time fields.",
+      "confidence": "inferred"
+    },
+    {
+      "id": "small-text-on-timeline",
+      "title": "Lane labels and ruler ticks are 9.6-9.9 px; draft and deliver metadata 11.5 px",
+      "kind": "harden",
+      "category": "accessibility",
+      "journey": "The editor in one look",
+      "severity": "low",
+      "evidence": "Computed font sizes at 375x812: ruler ticks \"0:02\" 9.6px; lane labels Time/Clips/Text/Audio/FX/Cues 9.92px; draft rows \"8 s\", \"Highlights\", \"dialogue 0.82, spikes 0.00\" 11.52px; transcript speaker/topic chips 11.52px. 01-open.audit.json, 12c-drafts.audit.json (tiny lists). Scripts s01.js, s12.js.",
+      "impact": "The scores a draft was chosen by and the timeline's time scale are hard to read at arm's length.",
+      "recommendation": "Floor of 12 px for labels and metadata under 820 px.",
+      "files": [
+        "website/src/lanes/lanes.scss",
+        "website/src/styles/stages.scss"
+      ],
+      "risk": "Lane labels overlap short clips sooner.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "unrenderable-preview-overflows",
+      "title": "The viewer scrolls sideways when a template preview cannot be drawn",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "When something goes wrong",
+      "severity": "low",
+      "evidence": "With the title clip selected at 375x812, section.viewer scrollWidth 394 vs clientWidth 375; the element past the edge is div#preview.preview.unrenderable [16..394], its message span [33..377]; the message is cut at the right edge in 08b-title-added.png. No overflow without the selection (375/375) or at 768x1024. The unrenderable state itself is this machine's known 422 and is not the finding. Scripts s09.js, s16.js.",
+      "impact": "The one message explaining the failure is clipped, and the viewer gains a horizontal scroll.",
+      "recommendation": "max-width: 100%; box-sizing: border-box on .preview.unrenderable.",
+      "files": [
+        "website/src/styles/editor.scss"
+      ],
+      "risk": "None beyond the message wrapping to one more line.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "transcript-hint-is-desktop",
+      "title": "The transcript's selection hint names mouse and keyboard gestures only",
+      "kind": "document",
+      "category": "documentation",
+      "journey": "Captions and cutting by words (reached from On a phone)",
+      "severity": "low",
+      "evidence": "Transcript panel on the 350-word recording at 375x812 reads \"Select words — drag across them, double-click one, or click one and shift-click another — to cut them. Click a word to play fr…\". A drag on a phone scrolls the 149 px panel. Not tried: cutting words by touch, because the only transcribed projects belong to other users. Script s12.js, 12b-transcript.png.",
+      "impact": "A phone user is not told how to select a run of words, if it is possible at all.",
+      "recommendation": "Say the touch gesture on touch screens (long-press then drag the handles), and add a browser test that cuts words by touch.",
+      "files": [],
+      "risk": "None.",
+      "confidence": "inferred"
+    }
+  ],
+  "keep": [
+    "Touch drags with the Move and Trim tools: one drag reordered two clips and one trimmed 3 s to 2 s, each saved by PUT 200 (s06.js).",
+    "Time tool: a swipe scrolls the timeline and a tap puts the playhead exactly where tapped (tap at x=213 -> 0:04.00).",
+    "Rotation keeps everything: stage, switch, tool, playhead, typed-but-unsaved caption text and the Unsaved changes flag survived 375x812 -> 812x375 -> 375x812 (s13.js).",
+    "The address restores project and stage in a fresh browser, with clip order, trim, title text and captions as left (s14.js).",
+    "Leaving within a second of an edit: the reload offers \"Restore them / Discard\" above the panels, says what and when, and Restore puts the edit back and saves it (14a-after-quick-reload.png).",
+    "A failed save raises a red toast naming the cause, and saves by itself when the connection returns.",
+    "The line under the rail: it named the open project, counted clips, and offered the next stage at every step.",
+    "New project on a phone: + opens a name field with Create and Cancel in place, Create is disabled until a name is typed, and the project opens selected at the top of the list.",
+    "The \"Title template added — clip 3 on the timeline\" confirmation line.",
+    "No page-level horizontal scroll at 375, 812 or 768 wide; document width equals the viewport on every stage.",
+    "The library Delete has a yes/no step before deleting (read in website/src/panels/Media.js; not tapped, the library is shared)."
+  ]
+}

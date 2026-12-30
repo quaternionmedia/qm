@@ -1,14 +1,14 @@
 # The protocol registry: every named procedure this org runs deliberately,
 # what it produces, and when it was last actually run.
 #
-# A PROTOCOL IS NOT A GATE. A gate is automatic and refuses; nobody invokes it
+# A protocol is not a gate. A gate is automatic and refuses; nobody invokes it
 # and its answer is pass or fail. A protocol is invoked by a person or an agent,
 # takes judgement, and produces a dated artifact somebody signs. `ci/gate-registry.yaml`
 # holds the first kind. This holds the second, and the two must not be merged:
 # a protocol listed as a gate reads as always-on, and a gate listed as a
 # protocol reads as optional.
 #
-# WHY THIS FILE EXISTS. This corpus's recurring defect is a mechanism that
+# Why this file exists. This corpus's recurring defect is a mechanism that
 # exists and runs nowhere -- four registry checks wired into no workflow, six
 # rulesets drafted and never applied, a mutation harness with no caller. A
 # procedure written into a handbook page has the same failure mode and no
@@ -27,7 +27,7 @@
 # `cannot_see` IS LOAD-BEARING, as it is in the gate registry and for the same
 # reason. A protocol with an empty one is undescribed rather than thorough.
 #
-# ADDING A PROTOCOL IS AN EDIT TO THIS FILE AND A PAGE UNDER `protocols/`.
+# Adding a protocol is an edit to this file and a page under `protocols/`.
 # `uv run qm protocols --check` refuses an entry with no page, a page nobody
 # registered, and a step naming a `qm` route that does not exist.
 
@@ -59,6 +59,37 @@ protocols:
       the creation of `main`. And the other twelve repositories this corpus
       governs: every step above reads this one.
 
+  - id: history-archive
+    name: History archive, before a rewrite
+    question: >
+      What did this repository's history contain before the rewrite, and where
+      is the copy that still has it?
+    page: protocols/history-archive.md
+    invoked_by: a human, or an agent asked to
+    # An archive is invoked by an event, not a clock -- but it goes stale in the
+    # ordinary way, because history moves. Past this budget the last run no
+    # longer describes the repository it was taken from, so a rewrite needs a
+    # fresh one rather than the one on file.
+    cadence_days: 30
+    optional: false
+    produces: protocols/runs/<date>-history-archive.md
+    steps:
+      - uv run qm pins
+      - git rev-list --objects --all | wc -l
+      - git clone --mirror git@github.com:quaternionmedia/<repo>.git <repo>-archive.git
+      - git bundle create <repo>-<date>.bundle --all
+      - git bundle verify <repo>-<date>.bundle
+      - gh api repos/quaternionmedia/<repo>/forks --jq '.[].full_name'
+    cannot_see: >
+      Whether anybody already holds a copy. It enumerates the forks the host
+      reports and the pins this corpus records, and neither is the set of
+      people who have cloned a public repository. Whether the material was ever
+      read, or by whom. Whether a private mirror stays private, which is an
+      access decision re-made every time somebody is added and which no command
+      here reads. And whether the rewrite was the right response at all -- this
+      protocol establishes that the prior state was preserved and the new state
+      measured, and has no view on the decision.
+
   - id: local-demo
     name: Local demo
     question: Does this project actually do the thing, on this machine, today?
@@ -71,7 +102,7 @@ protocols:
       - uv sync --all-extras
       - uv run pytest -q
       - uv run python examples/<demo>.py
-      - uv run qm slot --repo <owner/name>
+      - uv run qm stacks --repo <owner/name>
     cannot_see: >
       Whether the demo demonstrates anything a user would care about. It checks
       that a committed script runs and that a test covers it; nobody can
@@ -121,3 +152,28 @@ protocols:
       corpus's house vocabulary and knows nothing about anybody else's. It reads
       openings, which is a small fraction of any page: a document can open well
       and be unusable afterwards. And it reads only the repository it runs in.
+
+  - id: project-refresh
+    name: Project refresh
+    question: >
+      Is this project current with the corpus it adopted, do its own tests
+      pass, and does it meet the policies its gates enforce?
+    page: protocols/project-refresh.md
+    invoked_by: a human, or an agent asked to
+    cadence_days: 60
+    optional: false
+    produces: protocols/runs/<date>-project-refresh.md
+    steps:
+      - uv run qm project <name>
+      - uv run qm branch --base origin/project/<name> --head propagate/<name>-<date>
+      - uv run qm merge --repo quaternionmedia/qm --pr <number> --yes
+      - python governance/qm/project-seed/ci/run_workflows_locally.py --event pull_request --base-ref main
+      - uv run qm policies
+      - uv run qm docs generate
+      - uv run qm docs check
+    cannot_see: >
+      Whether the project's tests test anything, and whether a record on its
+      branch is right. What a gate does on the host, which a local run of its
+      steps approximates. Any project but the one named. And anything a fetch
+      has not brought in: the opening step reads remote-tracking refs, asks the
+      host whether they are stale when it can, and offline cannot tell.
