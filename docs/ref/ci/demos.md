@@ -196,6 +196,26 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
+Five panels say what the org has, read from committed files by
+`ci/systems.py`, which states nothing of its own:
+
+| Panel | It shows | It reads |
+|---|---|---|
+| Map | Every rostered repository by family, and a curve for each declared link | `ci/workspace.yaml`, the family record, and the two registries below |
+| Inventory | Every repository on the host, to search and narrow, and what a person has to settle | `status/inventory.yaml` |
+| System | The one chosen: what runs here, what passes to and from it, what a person stated and what was measured | all of them |
+| Tools | What the work stands on, and which of it is open | `ci/credits-registry.yaml` |
+| Machines | This machine, unnamed, and what each role needs | `ci/orchestration.yaml` |
+
+- **A link is one somebody declared**: a pinned contract in
+  `ci/interop-registry.yaml`, or an entry under `links:` in
+  `ci/credits-registry.yaml`. A missing curve is a missing declaration, and not
+  evidence that nothing passes.
+- **By keyboard**: Tab reaches the map, the arrows move along it, Enter opens a
+  system, and Escape goes back.
+- **The address names the system chosen**, so the browser's Back returns to the
+  one before, and a link to one can be kept.
+
 **Repositories** holds every clone here, what needs a person first: uncommitted
 changes, commits no remote holds, a branch behind its remote copy. **Not on this
 machine** holds the rest, the roster's first. Between them they list every
@@ -243,6 +263,45 @@ again every ten seconds, and says so when its server stops answering.
   declares it: `uv run qm instances run` does that for any command. The
   performing family is looked for on its declared ports and with
   `--port-offset 100`, and Loopback on its default ports.
+
+## The way in
+
+`uv run qm app` opens the splash page as an application: full screen, in an
+openly licensed browser, on Windows, macOS and Linux. The source is
+`ci/app.py`.
+
+```sh
+uv run qm app                              # open it, until its window is closed
+uv run qm app --list                       # the browsers it knows, and which are here
+uv run qm app --browser firefox            # in one of the others
+uv run qm app --browser firefox --at PATH  # one kept somewhere it does not look
+uv run qm app --walk                       # open each one here, walk the page, say what held
+```
+
+It takes the first of LibreWolf, ungoogled-chromium and Firefox that is on the
+machine. It looks in `~/.qm/browsers/<name>`, then on the path, then where the
+browser's installer puts it.
+
+| To | Press |
+|---|---|
+| Close it | Alt+F4, or Cmd+Q on macOS |
+| Come back from a link | Alt+Left |
+| Leave full screen and keep the window | F11, in ungoogled-chromium |
+
+- **It installs nothing.** Where none is found it names the three and where each
+  comes from. Unpacking one into its folder under `~/.qm/browsers` is enough.
+- **It has a profile of its own**, in `~/.qm/browsers/profiles`, so it shares no
+  history or sign-in with a person's browser. LibreWolf empties a site's storage
+  when it closes; this profile does not, or the arrangement would be lost.
+- **It uses the splash page that is up**, known by its run-file and its health
+  answer. Where none is, it serves one for as long as the window is open. A port
+  something else holds is refused, and `--port` names another.
+- **One window to a browser.** A second is refused while the first is open.
+- **`--walk` is the check a person or a session runs**, since no test here opens
+  a browser. It needs a screen, and takes over that screen while it runs. It
+  fetches Playwright at the family demo's pin.
+- **It cannot keep a browser up to date.** One unpacked by hand has no updater,
+  so replace it when its publisher releases a new one.
 
 ## Without Docker
 
