@@ -14,16 +14,21 @@
 | `dossier` | yes |
 | `qmcp` | yes |
 | `vox` | no |
+| `hearth` | yes |
 | `rad` | yes |
 | `codecartographer` | yes |
 | `looksatwords` | yes |
 
+Also in another family, because each drives more than one thing:
+
+- `vox` — [`irl`](./irl.md)
+
 ## Starting here
 
-6 of 7 members carry governance, so this family has a governed entry point. Begin in `qm`:
+7 of 8 members carry governance, and each is a governed entry point: `codecartographer`, `dossier`, `hearth`, `looksatwords`, `qm`, `qmcp`, `rad`. Begin in any of them:
 
 ```sh
-cd qm
+cd <member>               # one of those named above
 uv run qm cowork          # or read AGENTS.md, if this repo has no CLI
 ```
 
@@ -39,4 +44,4 @@ A governed member is one with a `project/<name>` branch in the corpus. Its recor
 
 Whether any of it works. It reports a claim — the family, stated by a person in the roster — and it does not run a member. A family name is never a statement that anybody is working on it.
 
-*Generated 2026-10-20 from `families.json`.*
+*Generated 2026-12-30 from `families.json`.*

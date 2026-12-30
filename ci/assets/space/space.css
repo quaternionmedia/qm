@@ -1,0 +1,46 @@
+/* The Space panel: the drawing, and the list that says the same. */
+section[data-panel="space"] { display: flex; flex-direction: column; }
+.dock section[data-panel="space"] { overflow: hidden; padding-bottom: 8px; }
+.space-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; font-size: .875rem; }
+.space-bar select { max-width: 22rem; }
+.space-bar select, .space-acts button, .space-about button {
+  min-height: 28px; padding: 2px 10px; font: inherit; font-size: .8125rem; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+.space-acts button:hover, .space-about button:hover { border-color: var(--qm-accent); }
+.space-acts { display: flex; gap: 6px; margin-inline-start: auto; }
+.space-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 34%); gap: 12px; }
+.space-view { position: relative; min-height: 260px; overflow: hidden; background: var(--qm-ground); border: 1px solid var(--qm-line); border-radius: 3px; }
+.space-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.space-view canvas.over { cursor: pointer; }
+.space-view canvas:focus-visible { outline-offset: -3px; }
+.space-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.space-names span {
+  position: absolute; left: 0; top: 0; max-width: 15rem; padding: 0 4px; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; font-size: .75rem; line-height: 1.4;
+  color: var(--qm-ink); background: var(--qm-ground); border-radius: 2px; opacity: .88;
+}
+.space-names .on { color: var(--qm-accent); font-weight: 600; opacity: 1; }
+.space-side { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+.space-list { flex: 1 1 55%; min-height: 120px; overflow: auto; border: 1px solid var(--qm-line); border-radius: 3px; font-size: .875rem; }
+.space-list li { position: relative; padding: 2px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.space-list li:hover { background: var(--qm-sunken); }
+.space-list li[aria-selected="true"] { background: var(--qm-sunken); box-shadow: inset 3px 0 0 var(--qm-accent); }
+.space-list li:focus-visible { outline-offset: -2px; }
+.space-list li[aria-expanded]::before { content: '\25b8'; position: absolute; margin-inline-start: -16px; color: var(--qm-muted); }
+.space-list li[aria-expanded="true"]::before { content: '\25be'; }
+.space-side small { color: var(--qm-muted); }
+.space-about { flex: 1 1 45%; min-height: 0; overflow: auto; font-size: .875rem; }
+.space-about h3 { margin-top: 0; overflow-wrap: anywhere; }
+.space-about .acts { align-items: center; }
+.space-about li { padding: 2px 0; }
+.space-trail { min-height: 1.5em; font-size: .8125rem; color: var(--qm-muted); overflow-wrap: anywhere; }
+.space-trail button { padding: 0; font: inherit; color: var(--qm-accent); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.space-says { max-height: 4.5em; margin-top: 6px; overflow: auto; }
+.alone .space-view, .alone .space-acts { display: none; }
+.alone .space-body { grid-template-columns: 1fr; }
+@media (max-width: 767.98px) {
+  .space-body { grid-template-columns: 1fr; }
+  .space-view { height: 60vh; }
+  .space-list { max-height: 50vh; }
+}

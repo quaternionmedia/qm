@@ -79,6 +79,8 @@ disagree, they are repaired together.**
 | `handbook/` | `handbook` | Policy on QM's own conduct, and procedure with its verification | QM's conduct, not a project's design |
 | `handbook/handoffs/` | `handoff` | Working instructions for the next session. Deleted when the work lands | Nobody. It is a note, and a stale one is a cost |
 | `docs/` | `reference` | Contracts, interfaces, procedures, how to use the thing | Nobody. It describes rather than decides |
+| `docs/families/`, `docs/projects/` and a project's `timeline.md` there, and the files `GENERATED` names | `generated` | What a tool writes from its sources; `refresh` in `status/documents.yaml` names the command | Nobody. It has an age, not a lifecycle, and it is changed through its sources |
+| `docs/projects/<name>/` | `history` | A project's dated account beside its page: its retrospectives, with its round log and generated timeline | Nobody. Each page is true of the days it names, and is never brought up to date |
 | `perspectives/` | `perspective` | Every why: rationale, incidents, what was learned | Nobody. Dated, attributed, non-binding |
 | `protocols/` | `protocol` | A procedure run deliberately, and the record of its runs | Nobody. A protocol page owns the procedure, never the decision behind it |
 | `curriculum/` | `curriculum` | A reading order, citing documents it does not restate | Nobody |
@@ -164,6 +166,30 @@ the same page.
 **Test it by reading the first sentence to somebody outside the work.** If they
 cannot say what this is for, the sentence has not started yet.
 
+## A description
+
+A description is the line a reader meets beside a name: a roster note, a
+link, a button's panel, a command in a list. **It says what the thing does and
+who uses it, in words the reader already has, and stops.**
+
+- **Two or three short sentences at most**, the first able to stand alone.
+- **No argument.** Why a repository sits in its family is its record's to say,
+  so a description cites no record and no section.
+- **No provenance.** Who checked a fact, and from which file, belongs on the
+  reference page of whatever shows it.
+- **Where the reader is meant to act, the act comes with it**: the button, or
+  the one command. A list of what is required is not an act.
+
+> ~~The voice-interaction seam. States an EngineContract an HTTP speech engine
+> must answer and names no engine.~~
+>
+> Asks a question aloud and hears the answer. qmcp uses it to reach a person by
+> voice.
+
+`ci/descriptions.py` gathers what the dashboard, the maps and the command list
+show, and its test refuses one that is long, cites a record or argues. Whether
+it is clear is the reviewer's to say.
+
 ## What this looks like when it is wrong
 
 A comment block arguing for the design above the code implementing it. A
@@ -190,7 +216,7 @@ nothing is dropped unsorted:
 |---|---|---|
 | **A short fact** | Stays inline, in the present tense | It says what this code is, takes or returns, or cannot do, in a sentence or two, and is wrong if the code changes |
 | **An explanation** | `docs/`, the reference page for the area | A concept, a rule or a behaviour a user needs at length, often true of several modules at once; it is still true next month |
-| **A narrative** | A dated retrospective in the corpus's `perspectives/` | It tells how something came to be, what was found, by what, or what was learned, as an event |
+| **A narrative** | A dated retrospective in the corpus's `perspectives/`; for a project that has adopted `records/DRAFT-a-projects-history-lives-in-the-corpus.md`, one project's own history goes to its subtree, `docs/projects/<name>/` | It tells how something came to be, what was found, by what, or what was learned, as an event |
 
 A passage often holds all three. *"The plane declared that the pipeline ran,
 the registry held the stub, so `stubs()` checks every `runs` declaration"*

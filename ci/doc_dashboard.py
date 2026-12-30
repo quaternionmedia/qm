@@ -21,7 +21,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import yaml
 import sys
 from pathlib import Path
@@ -39,12 +38,13 @@ MARK = {
     "generated": "[G]",
     "standing": "[S]",
     "transient": "[T]",
+    "dated": "[H]",
     "unknown": "[??]",
 }
 
 # Ordered so a reader meets the binding states first.
 ORDER = ["ratified", "proposed", "draft", "unknown", "responded", "acknowledged",
-         "declined", "unreviewed", "generated", "standing", "transient"]
+         "declined", "unreviewed", "generated", "standing", "transient", "dated"]
 
 
 def reason(value: object) -> str | None:
