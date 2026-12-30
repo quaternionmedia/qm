@@ -355,62 +355,63 @@ members:
     phase: instruments
     ports: {main: 18450}
     needs:
-      - the contract's serve, opening no MIDI or audio device
-      - a fixed message script the plan's instrument wave can replay
+      - to answer hearth's contract without opening a MIDI or audio device
+      - a fixed set of messages to replay in the demo
 
   - name: midiphonor
     phase: instruments
     ports: {main: 18455}
     needs:
-      - its browser target named, and the contract's serve on a given port
-      - a check that is not a placeholder
+      - to name the browser it runs in
+      - to answer hearth's contract on a given port
+      - a real check of its own
 
   - name: wolf
     phase: instruments
     ports: {main: 18460}
     needs:
-      - the contract, with a dry-run MIDI target; its default branch is dormant
-        and carries no tests
+      - to answer hearth's contract, sending MIDI nowhere
+      - tests
 
   - name: ludwig
     phase: instruments
     ports: {main: 18465}
     needs:
-      - a fake mixer target; it is hardware-facing and must not reach a desk
+      - a stand-in for the mixing desk, so that no real one is reached
 
   - name: waveofhormuz
     phase: instruments
     ports: {main: 18470}
     needs:
-      - a branch with active work named, then the contract
+      - a branch somebody is working on
+      - to answer hearth's contract
 
-  - name: private-34
+  - name: loopwall
     phase: instruments
     ports: {main: 18445}
     needs:
-      - the contract's serve with a way to not open a system browser
-      - a seam to the core; its ShowRunner driver is a stub
+      - to answer hearth's contract without opening a browser
+      - a working link to ShowRunner
 
   - name: qmetronome
     phase: instruments
     ports: {main: 18475}
     needs:
-      - an emulator or device harness; it is an Android build and this demo
-        provisions browsers only
+      - an Android emulator the demo can start
 
   - name: stomp
     phase: instruments
     ports: {main: 18476}
     needs:
-      - a host-side stand-in; it is MIDI foot-controller firmware for
-        Arduino and Teensy, and carries no contract branch
+      - a stand-in for its hardware
+      - to answer hearth's contract
 
   - name: uPhonor
     phase: instruments
     ports: {main: 18477}
     needs:
-      - a host-side stand-in for its hardware, then the contract; it carries
-        no contract branch
+      - a stand-in for its hardware
+      - to answer hearth's contract
 
   # --- show-control libraries: declared, not run ----------------------------
 
@@ -418,36 +419,34 @@ members:
     phase: show-control-libraries
     ports: {main: 18480}
     needs:
-      - a ShowRunner plugin entry point the hub loads, so it joins inside the
-        hub's process rather than beside it
+      - a plugin that ShowRunner loads
 
   - name: QLab-python
     phase: show-control-libraries
     ports: {main: 18484}
     needs:
-      - a fake QLab endpoint on a reserved port
+      - a stand-in for QLab
 
   - name: TheatreMix-python
     phase: show-control-libraries
     ports: {main: 18488}
     needs:
-      - a fake TheatreMix endpoint on a reserved port
+      - a stand-in for TheatreMix
 
   - name: cesar
     phase: show-control-libraries
     ports: {main: 18492}
     needs:
-      - a mode with no DMX or video output device
+      - a way to run with no lighting or video device
 
   - name: aes
     phase: show-control-libraries
     ports: {main: 18496}
     needs:
-      - a loopback-only sender and receiver pair, measured for drops
+      - a sender and a receiver on one machine, with lost sound counted
 
   - name: ira
     phase: show-control-libraries
     ports: {main: 18497}
     needs:
-      - a fake fixture target; it drives theatre LEDs and must not reach a
-        rig, and its default branch is `master`
+      - a stand-in for the lights, so that no real rig is reached

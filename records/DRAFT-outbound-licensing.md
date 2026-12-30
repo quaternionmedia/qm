@@ -24,7 +24,9 @@ that requires the build to fail on any licence outside the allowlist.
 
 Delivery mechanism, not preference, decides which licence holds a guarantee.
 A self-hosted service is never conveyed, so a copyleft whose trigger is
-distribution fires on nothing. A single-file HTML deliverable is one file, so
+distribution fires on nothing. An application is conveyed as a binary to the
+person who runs it, and its code moves freely into and out of the services it
+talks to. A single-file HTML deliverable is one file, so
 a file-scoped rule and a whole-work rule coincide. A library exists to be
 embedded in work QM does not control. A fork carries someone else's code. A
 template exists to be copied without obligation. One licence across all of
@@ -57,9 +59,19 @@ client's own product is a licence the client declines.
    configuration under `project-seed/ide/.vscode/` — are licensed
    **Apache-2.0**. Same copy-forward requirement as §2, but CC0 grants no
    patent licence and is not fit for executable content.
-4. **QM services and control planes** are licensed **AGPL-3.0-or-later**.
-   Network use is the delivery mechanism for a self-hosted service, and
-   AGPL §13 is the only clause among the candidates that fires on it.
+4. **QM services, control planes and applications** are licensed
+   **AGPL-3.0-or-later**. Network use is the delivery mechanism for a
+   self-hosted service, and AGPL §13 is the only clause among the candidates
+   that fires on it. An application — a program a person installs and runs,
+   on a phone or a desktop — takes the same licence: it is free to use, its
+   source is open, and anything built from it that is conveyed, or that users
+   interact with over a network, is released under the same terms with its
+   source. One licence family across applications and services lets code move
+   between them without crossing a licence boundary. An application that must
+   link a closed platform SDK to reach the hardware it serves carries an AGPL
+   section 7 additional permission naming that one library, recorded in the
+   project's own record; the permission covers the combination and nothing
+   else.
 5. **Single-file HTML and JS visualization deliverables** are licensed
    **MPL-2.0**. The file boundary and the deliverable boundary are the same
    object here, so modified copies and host pages that inline the file stay
@@ -140,8 +152,8 @@ client's own product is a licence the client declines.
   answers the gap the qmetronome onramp retrospective names, where the
   open-license record's enforcement assumed a container.
 - Clients operating a blanket AGPL prohibition are out of scope for service
-  work. Cost accepted, on the same footing as the contribution clause the
-  contribution and sponsorship record already carries.
+  and application work. Cost accepted, on the same footing as the
+  contribution clause the contribution and sponsorship record already carries.
 - §6 is where the guarantee is thinnest, stated in the open rather than
   discovered later by a reader comparing the class table against MPL's own
   scope.
@@ -171,7 +183,10 @@ client's own product is a licence the client declines.
    §6, where the file boundary is the real boundary.
 2. **GPL-3.0-or-later for services** — rejected: hosting is not conveying, so
    the hole this record exists to close stays open while the full friction of
-   strong copyleft is paid anyway.
+   strong copyleft is paid anyway. For applications alone GPL would hold, since
+   an application is conveyed; it is rejected there because application code
+   reused in a served product would then escape, and code shared between an
+   application and a service would cross a licence boundary.
 3. **AGPL-3.0-or-later everywhere** — rejected: it reaches into the client's
    own product at exactly the classes QM ships to clients, and would make the
    embeddable deliverable unsellable.

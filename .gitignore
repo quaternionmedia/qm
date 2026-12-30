@@ -45,7 +45,7 @@ site
 
 # The org inventory, split by what may leave the machine.
 #
-# `inventory-public.json` is committable: public repository names, counts, and
+# `status/inventory.yaml` is committable: public repository names, counts, and
 # references standing in for the private ones. The two below are not, and the
 # split is the control -- a public file that never receives private names cannot
 # leak them however broken the generator is.
@@ -60,7 +60,7 @@ inventory-local.json
 
 # The private half of the repository roster. ci/workspace.yaml carries every
 # tracked repository, but a private one appears there as a `ref` alone -- naming
-# it in a public repository would defeat the redaction inventory-public.json
+# it in a public repository would defeat the redaction status/inventory.yaml
 # already applies to the same repository. Two names sat in the committed roster
 # from 2b50bd6 while the inventory redacted them as private-32 and private-33;
 # the corpus contradicted itself and nothing read both files at once.
@@ -74,3 +74,8 @@ ci/workspace-local.yaml
 # A site preview `uv run qm cookbook --preview` writes: a copy of the site with
 # its pages regenerated, outside the committed one.
 .preview/
+
+# One machine's way of starting this repository's servers from an editor or an
+# assistant's preview pane. It names ports and commands for this disk and this
+# tool; the corpus names its ports in ci/ and its commands in the handbook.
+.claude/launch.json

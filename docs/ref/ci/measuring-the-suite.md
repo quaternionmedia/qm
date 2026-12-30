@@ -3,13 +3,14 @@
 A test suite has a **cost** and a **yield**, and the two are read together.
 
 ```sh
-uv run qm posture                          # cost and yield, side by side
-uv run qm posture --baseline               # record the reading as the baseline
-uv run qm posture --against .qm-posture.json
-uv run qm mutate <module> --tests <tests>  # break one module, see what notices
+uv run --extra dev qm posture                          # cost and yield, side by side
+uv run --extra dev qm posture --baseline               # record the reading as the baseline
+uv run --extra dev qm posture --against .qm-posture.json
+uv run --extra dev qm mutate <module> --tests <tests>  # break one module, see what notices
 ```
 
-The source is `ci/test_posture.py`; the mutator is `ci/mutate.py`.
+The source is `ci/test_posture.py`; the mutator is `ci/mutate.py`. Both run
+pytest, which the `dev` extra installs; without it each says so and stops.
 
 ## Cost and yield
 
@@ -54,7 +55,7 @@ would be expensive, including [seed](../../ref/glossary.md#seed){ .glossary-term
 
 ## Running the suite
 
-`uv run qm test` (`ci/run_tests.py`) is the one way to run the tests: the
+`uv run --extra dev qm test` (`ci/run_tests.py`) is the one way to run the tests: the
 argument list is the one `.github/workflows/ci-tooling-tests.yml` passes, and
 `ci/tests/test_run_tests.py` asserts the two match. Both suites always run;
 extra arguments are added rather than substituted, so narrowing is `-k` and a
@@ -73,7 +74,7 @@ the mutation score answers that.
 
 ## Mutation
 
-`uv run qm mutate <module>` (`ci/mutate.py`) applies one-for-one textual
+`uv run --extra dev qm mutate <module>` (`ci/mutate.py`) applies one-for-one textual
 substitutions to a module and runs its tests against each mutant. A surviving
 mutant means a test is missing or the change makes no behavioural difference;
 the tool cannot tell which and judges none. Every mutant runs against a copy of
@@ -99,6 +100,32 @@ tier needs more of the estate to have reported than the one above it:
 A tier the batch cannot reach is printed `not reached` with what it would take,
 never as passing. It names each failing test, not only a count. It runs sibling
 clones, so it is advisory and local only.
+
+After the tiers it prints the agentic seam (`ci/family_agentic.py`), one row
+for each of `irl`, `performing` and `core` the batch ran. A row asks whether a
+`qmcp` reads the family's hub:
+
+| Step | Asked of |
+|---|---|
+| The hub answers `GET /family/identity` for a family that is the row's or within it | the hub `--hub FAMILY=URL` names, or the exemplar `--start FAMILY` runs |
+| The family tools are published | a `qmcp` started for the run from its clone, on a port the machine picks, with a database of its own and settings that name only this hub |
+| `family_identity`, `family_deliveries` and `family_member` each answer, and each call's row names its door | that `qmcp` |
+| `hearth check --hub URL` conforms | the hub, by the hearth clone |
+
+A row is `reached` when every step held and `not reached` otherwise, with what
+it would take; no row fails the batch. Every request to a hub is a read.
+
+`--start FAMILY` starts the family's exemplar for the row and stops it after,
+with every process it started. `irl`'s is apothecary, served with simulated
+machines on a port the machine picks and a state directory of its own, so no
+serial port is opened and nobody's own state is read. It runs from the sibling
+clone as that clone is checked out, or from the checkout
+`--start FAMILY=CHECKOUT` names, and the row names the commit. Nothing creates
+a checkout, switches one or installs into one: a checkout that carries no hub,
+or has no environment, is `not reached` with what it would take. A family
+whose exemplar nothing here starts is read where `--hub` names it. `core` keeps no hub: its row asks `qmcp`'s side and
+stays `not reached`, because nothing asks whether codecartographer's window
+lists a call's row. The row's own page says what no row asks.
 
 ## What it is not
 
