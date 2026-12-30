@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import documents  # noqa: E402
 import families  # noqa: E402
 import inventory  # noqa: E402
+import palette  # noqa: E402
 import roster  # noqa: E402
 from dock import Panel  # noqa: E402
 
@@ -65,7 +66,8 @@ def _repository(label: str, row: dict | None, claim: dict | None, org: str) -> d
         # A private repository's own description is withheld with its name.
         "what": (row.get("description") or "") if not private else "",
         "note": " ".join(str(said.get("note") or "").split()),
-        "phase": said.get("phase"), "attention": inventory.attention_of(claim),
+        "phase": said.get("phase"), "phase_source": said.get("phase_source"),
+        "role": said.get("role"), "attention": inventory.attention_of(claim),
         "recency": row.get("recency") or "unknown", "language": row.get("language"),
         "last_commit": (row.get("default_branch_commit_at") or "")[:10] or None,
         "fork": bool(row.get("fork")), "archived": bool(row.get("archived")),
@@ -137,9 +139,11 @@ def build(host: dict, entries: list[dict], declared: dict[str, str],
                 "url": listed.get(end, {}).get("url") or named.get(end)}
                for end in ends if end not in known]
     return {
-        "schema": SCHEMA, "as_of": host.get("generated_at"), "org": org,
+        "schema": SCHEMA, "read_from": [path.relative_to(HERE).as_posix() for path in SOURCES],
+        "as_of": host.get("generated_at"), "org": org,
         "families": [{"name": name, "drives": drives.replace("**", "").strip(),
-                      "within": parents.get(name)} for name, drives in declared.items()],
+                      "within": parents.get(name), "colours": list(palette.FAMILY.get(name) or [])}
+                     for name, drives in declared.items()],
         "systems": systems, "outside": outside, "links": links,
         "to_settle": to_settle(systems),
         "layers": tools.get("layers") or [],
