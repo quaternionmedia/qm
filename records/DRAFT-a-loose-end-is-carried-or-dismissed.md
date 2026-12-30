@@ -14,7 +14,7 @@ read for exactly one question, and the questions do not overlap:
 | Document | Answers |
 |---|---|
 | `status/harness.yaml` | which pull requests are open in each repository, and how they stack |
-| `status/documents.yaml` | what state is each document in |
+| the document states, `ci/doc_status.py` | what state is each document in |
 | `status/gates.yaml` | what does each automated check refuse, and what can it not see |
 | `status/governance.yaml` | where does each project stand against the corpus |
 
@@ -39,12 +39,13 @@ on every run, so anything a person writes into one lasts until the next
 
 ## Decision
 
-**A further generated document, `loose-ends.json`, joins them. It measures
+**A further generated document, the loose ends, joins them. It measures
 nothing of its own, and it carries a claim layer it never writes.**
 
 1. **The document is a join.** Every fact in it is already a fact in a document
-   this corpus generates. `ci/loose_ends.py` reads three committed files,
-   reaches no network, and can hold nothing its sources do not. A collector that
+   this corpus generates. `ci/loose_ends.py` reads two committed files and the
+   document states built from the same tree, reaches no network, is itself built
+   when it is asked for and never committed, and can hold nothing its sources do not. A collector that
    took its own reading would be a second place a rule gets defined, which is
    the split `ci/harness_status.py` states between a generator and a renderer,
    applied one layer up.

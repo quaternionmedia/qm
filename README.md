@@ -69,7 +69,7 @@ shortest useful thing to read after this.
 | Know how far this corpus has got in governing itself | [handbook/governance-rollout.md](handbook/governance-rollout.md) |
 | See where every project stands | [status/governance.yaml](status/governance.yaml); [handbook/generated-documents.md](handbook/generated-documents.md) explains how to read it |
 | Know which checks actually govern, and what each one misses | [handbook/gates.md](handbook/gates.md) — says plainly whether anything blocks a merge |
-| Know what state a document is in before trusting it | [handbook/document-states.md](handbook/document-states.md), or `uv run qm docs states --state proposed` |
+| Know what state a document is in before trusting it | `uv run qm docs states`, or one state with `--state proposed`. Without a checkout, the summary page of the newest *Generated documents* run |
 | Look up a word this corpus uses in its own way | [The glossary](docs/ref/glossary.md) |
 
 The same four points again, in the corpus's own words, with the reasoning the

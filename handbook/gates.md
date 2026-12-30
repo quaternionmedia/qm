@@ -1,6 +1,6 @@
 # Handbook — The Gates
 
-**Generated `2026-11-23T17:59:18Z`.** Quotable for 168h. **Do not edit by hand** — the list lives in `ci/gate-registry.yaml`, the document in `status/gates.yaml`, and this page is rendered from the document and nothing else.
+**Generated `2026-12-30T05:11:27Z`.** Quotable for 168h. **Do not edit by hand** — the list lives in `ci/gate-registry.yaml`, the document in `status/gates.yaml`, and this page is rendered from the document and nothing else.
 
 | | |
 |---|---|
@@ -31,7 +31,7 @@
 | [ok] | `reuse-lint` | main, push | pull_request, push | yes | A file with no copyright or licence information, a bad or deprecated SPDX expression, or an unused licence file. |
 | [ok] | `symlink-integrity` | main, push | pull_request, push | no | A .vscode/ or .claude/ configuration pointer that has stopped being a symlink -- mode other than 120000 -- which is how a Windows checkout without core.symlinks silently forks a shared file into two. |
 | [ok] | `docs-audit` | main, push | pull_request, push | no | A documentation site that no longer builds, or builds and emits nothing; a generated family page, project page or front-page snippet that no longer matches its sources; and a project's timeline that no longer matches its committed round log and git snapshot, or a retrospective beside it with no date. A link to nothing, a corpus path a page names that does not exist, and a page that shadows a corpus document are reported and do not fail the run. On a push to `main` it runs with no path filter, so two pull requests each green at their own tip that together leave a generated page stale make `main` red, and not the next contributor's pull request. |
-| [ok] | `docs-check` | main, push | pull_request, push | no | A committed generated document that no longer matches what its generator writes from this tree: the governance and gate documents, the gate view, the site palette, the family cookbook and the family site pages, the rollout, and the three index documents, `status/documents.yaml`, `handbook/document-states.md` and `loose-ends.json`. It runs with no path filter, so a page that changes state without its index is red on the pull request that changed it, and `main` is checked after every merge. |
+| [ok] | `docs-check` | main, push | pull_request, push | no | A committed generated document that no longer matches what its generator writes from this tree: the governance and gate documents, the gate view, the site palette, the family cookbook and the family site pages, and the rollout. A tree the document states or the loose ends cannot be built from. It runs with no path filter, and `main` is checked after every merge. |
 | [ok] | `docs-draft` | main | pull_request, workflow_dispatch | no | Nothing. It builds a preview of the site for the change under review, so a documentation change can be looked at rather than imagined. |
 | [ok] | `docs-deploy` | push | push | no | Nothing. It publishes the site from the default branch. A failure here means the published site is older than `main`, which is a fact worth seeing and not a rule anybody violated. |
 | [ok] | `tag-claims` | tag | push, workflow_dispatch | yes | A pushed `v*` tag that is lightweight, misnamed, or whose annotation is missing `Reviewed-by`, `Manually-tested`, `Automated-gate` or `Not-covered`. |

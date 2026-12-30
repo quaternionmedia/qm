@@ -122,7 +122,7 @@ here.
   write access" README.md AGENTS.md docs/usage handbook/async-contract.md`
   prints nothing.
 - *The mandatory reading is over its own budget, and the sources disagree
-  about it.* `status/documents.yaml` `reading_load` totals the four documents
+  about it.* The document states' `reading_load` totals the four documents
   it measures at seven lines over the budget of
   `records/DRAFT-governance-arrives-as-a-mechanism.md` §4, with
   `within_budget: false`; `handbook/handoffs/qm-queue.md` §1 item 6 says the
@@ -133,7 +133,7 @@ here.
   the same breath, close to three; the measured set omits the README and the
   queue. Rule out drift in the generated document, which `qm docs check`
   reports at this commit; the sentence in the queue is contradicted either
-  way. `grep -n -A14 reading_load status/documents.yaml`; `cat AGENTS.md
+  way. `python ci/doc_status.py | grep -A14 reading_load`; `cat AGENTS.md
   PRINCIPLES.md README.md handbook/handoffs/qm-queue.md
   handbook/async-contract.md | wc -w`.
 - *Two neutral pages name one adapter's slash commands as the way to open and
@@ -405,10 +405,8 @@ adopters.
 - `uv run qm leaks` and `uv run qm private-names --source host --strict`.
   Without the private roster it exits 1 *unverified*; record that as
   unverified, not as a failure.
-- When a page is added, `python ci/doc_status.py --write status/documents.yaml`,
-  `python ci/doc_dashboard.py status/documents.yaml --out handbook/document-states.md`
-  and `python ci/loose_ends.py --write loose-ends.json`, then `uv run qm docs
-  check`.
+- `uv run qm docs check`. A page added needs no index rebuilt: the document
+  states and the loose ends are built when asked, and no copy is committed.
 - Push the review branch, never `main`. Then `uv run qm branch --base main
   --head <branch>`, which reads origin and refuses an unpushed branch, pasted
   into the body.

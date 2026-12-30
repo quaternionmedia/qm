@@ -5,9 +5,9 @@
 # it serves lives in `records/DRAFT-a-loose-end-is-carried-or-dismissed.md`.
 #
 # This file is an input. `ci/loose_ends.py` reads it and joins it onto the
-# generated document; nothing writes it back. `loose-ends.json` is regenerated
-# on every run, so a decision written there would last only until the next
-# person runs a command.
+# generated document; nothing writes it back. That document is built anew each
+# time `uv run qm docs loose-ends` is asked for, so this is the only place a
+# decision lasts.
 #
 # `docs/ref/glossary.md`: a **claim** is something a human asserted, never
 # derived from artifacts. A **loose end** with no entry here is `open`, and
@@ -15,7 +15,7 @@
 # looked at this" into "somebody decided nothing", and those are different
 # facts about the same row.
 #
-# The key is `<kind>:<address>`, exactly as `loose-ends.json` reports it in each
+# The key is `<kind>:<address>`, exactly as `uv run qm docs loose-ends --format json` reports it in each
 # item's `key` field. Copy it from there rather than composing it by hand: the
 # address is the corpus grammar's, and one that does not round-trip cannot link
 # a row to the thing it names.

@@ -43,7 +43,7 @@ Nothing vendor-specific is in `project-seed/`. Anything there is copied into eve
 
 ## Generated files
 
-Do not edit these by hand. `ci/doc_status.py` lists them, and `status/documents.yaml` gives each one's refresh command under `refresh`. `uv run qm docs generate` runs most of the generators in one pass, the site's pages among them, and `uv run qm docs check` says which outputs are stale. The site's pages have a command of their own:
+Do not edit these by hand. `ci/doc_status.py` lists them, and prints each one's refresh command under `refresh`. `uv run qm docs generate` runs most of the generators in one pass, the site's pages among them, and `uv run qm docs check` says which outputs are stale. The site's pages have a command of their own:
 
 | Files | Refresh command |
 |---|---|
@@ -52,7 +52,7 @@ Do not edit these by hand. `ci/doc_status.py` lists them, and `status/documents.
 
 They are committed, and CI regenerates none of them. The `docs-audit` workflow refuses a family page, project page, front-page snippet or project timeline that no longer matches its sources, per [the project-page record](https://github.com/quaternionmedia/qm/blob/main/records/DRAFT-a-project-page-shows-what-was-picked-and-what-was-drawn.md). The pictures under `docs/show/` are drawn by codecartographer's `uv run codecarto show export`, and are regenerated rather than edited. See [Build these docs](../usage/build-these-docs.md), [Read status documents](../usage/read-status-documents.md) and [handbook/generated-documents.md](https://github.com/quaternionmedia/qm/blob/main/handbook/generated-documents.md).
 
-The `site/` directory (the built documentation) and `.cache/` (the build cache) are generated and not committed.
+The `site/` directory (the built documentation) and `.cache/` (the build cache) are generated and not committed. Neither are the document states and the loose ends, which `uv run qm docs states` and `uv run qm docs loose-ends` build when asked.
 
 ## Where project records live
 

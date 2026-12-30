@@ -43,6 +43,13 @@ site
 # packaging at all.
 .venv/
 
+# Built when asked for: `uv run qm docs states` and `uv run qm docs loose-ends`.
+# Every fact in them is already in this tree, so a committed copy can only
+# repeat it or disagree with it. handbook/generated-documents.md is the rule.
+/status/documents.yaml
+/handbook/document-states.md
+/loose-ends.json
+
 # The org inventory, split by what may leave the machine.
 #
 # `inventory-public.json` is committable: public repository names, counts, and

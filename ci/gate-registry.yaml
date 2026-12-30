@@ -283,13 +283,14 @@ gates:
     refuses: >
       A committed generated document that no longer matches what its generator
       writes from this tree: the governance and gate documents, the gate view,
-      the site palette, the family cookbook and the family site pages, the
-      rollout, and the three index documents, `status/documents.yaml`,
-      `handbook/document-states.md` and `loose-ends.json`. It runs with no path
-      filter, so a page that changes state without its index is red on the
-      pull request that changed it, and `main` is checked after every merge.
+      the site palette, the family cookbook and the family site pages, and the
+      rollout. A tree the document states or the loose ends cannot be built
+      from. It runs with no path filter, and `main` is checked after every
+      merge.
     runs:
       - ci/generate_docs.py --check
+      - ci/doc_dashboard.py
+      - ci/loose_ends.py --format md
     enforces:
       - handbook/generated-documents.md
     cannot_see: >

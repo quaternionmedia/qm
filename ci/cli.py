@@ -172,6 +172,7 @@ DOCS_COMMANDS: tuple[tuple[str, str], ...] = (
     ("check", "have any generated documents drifted? CI-safe"),
     ("audit", "does the published site rebuild, and does it match the corpus"),
     ("states", "what state every governed document is in; --state to filter"),
+    ("loose-ends", "what is started and not finished; --format json for a consumer"),
 )
 
 # The commands `AGENTS.md` tells a reader to run, listed first on the help
@@ -320,7 +321,8 @@ ROUTES: dict[str, tuple[str, bool, list[str]]] = {
 DOCS_ROUTES: dict[str, tuple[str, list[str]]] = {
     "generate": ("generate_docs", []),
     "check": ("generate_docs", ["--check"]),
-    "states": ("doc_dashboard", ["status/documents.yaml"]),
+    "states": ("doc_dashboard", []),
+    "loose-ends": ("loose_ends", ["--format", "md"]),
     "audit": ("docs_audit", []),
 }
 

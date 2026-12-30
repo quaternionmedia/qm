@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Render the document state document, filtered to one state or all of them.
 
-Org-level tooling, copied nowhere. Reads a document; writes a page. It may not
-run git, gh, or anything else -- if a fact is not in the document, this renderer
+Org-level tooling, copied nowhere. Asks `ci/doc_status.py` for the document, or
+reads one from a file, and writes a page. It may not run git, gh, or anything
+else -- if a fact is not in the document, this renderer
 does not have it, and the fix belongs in ci/doc_status.py where the rule is
 defined once. `ci/tests/test_doc_tooling.py` asserts no process-spawning import
 appears anywhere in this file, this sentence included.
@@ -13,9 +14,9 @@ filtered reads as the whole corpus -- and this is a governance view, where a
 short clean list is the most dangerous thing on offer.
 
 Usage:
-    python ci/doc_dashboard.py status/documents.yaml
-    python ci/doc_dashboard.py status/documents.yaml --state draft
-    python ci/doc_dashboard.py status/documents.yaml --out handbook/document-states.md
+    python ci/doc_dashboard.py                  # of this tree, now
+    python ci/doc_dashboard.py --state draft
+    python ci/doc_dashboard.py saved.yaml       # of a document kept in a file
 """
 
 from __future__ import annotations
@@ -24,6 +25,11 @@ import argparse
 import yaml
 import sys
 from pathlib import Path
+
+# The copy beside this file, never an installed one: a corpus checkout run in
+# place, on a machine where `qm` is installed from another, must read its own.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import doc_status  # noqa: E402
 
 # The mark is the whole signal in markdown, which has no colour. It survives
 # printing, monochrome, and being parsed back out of the page.
@@ -124,9 +130,8 @@ def render(doc: dict, only: str | None) -> str:
     shown = [d for d in documents if only is None or d.get("state") == only]
     hidden = len(documents) - len(shown)
 
-    add("# Handbook — Document States\n")
-    add(f"**Generated `{doc.get('generated_at')}`.** Quotable for "
-        f"{reading.get('staleness_budget_hours')}h. **Do not edit by hand.**\n")
+    add("# Document states\n")
+    add(f"**Built `{doc.get('generated_at')}`** from the tree as it stood then.\n")
 
     out.extend(readiness_lines(doc))
 
@@ -138,9 +143,8 @@ def render(doc: dict, only: str | None) -> str:
             f"unfiltered.\n")
 
     add(f"| | |\n|---|---|")
-    add(f"| **Refresh** | `{reading.get('refresh')}` |")
-    add(f"| **Toggle one state** | `{reading.get('toggle')}` |")
-    add(f"| **Regenerate every document** | `{reading.get('regenerate_everything')}` |\n")
+    add(f"| **Build it again** | `{reading.get('refresh')}` |")
+    add(f"| **Toggle one state** | `{reading.get('toggle')}` |\n")
 
     add("## What each state tells you\n")
     add("A state says whether a page binds you. It never says the content is "
@@ -200,17 +204,20 @@ def render(doc: dict, only: str | None) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("document")
+    parser.add_argument("document", nargs="?",
+                        help="a document kept in a file; this tree's own when absent")
     parser.add_argument("--state", help="show only this state")
     parser.add_argument("--out")
-    parser.add_argument("--check")
     args = parser.parse_args(argv)
 
-    path = Path(args.document)
-    if not path.is_file():
-        print(f"{args.document}: not present.", file=sys.stderr)
-        return 1
-    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if args.document is None:
+        doc = doc_status.build(doc_status.corpus_root())
+    else:
+        path = Path(args.document)
+        if not path.is_file():
+            print(f"{args.document}: not present.", file=sys.stderr)
+            return 1
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
 
     if args.state and args.state not in (doc.get("states") or {}):
         print(f"unknown state {args.state!r}. The vocabulary is closed: "
@@ -218,17 +225,6 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     page = render(doc, args.state)
-
-    if args.check:
-        target = Path(args.check)
-        if not target.is_file():
-            print(f"{args.check}: not present.", file=sys.stderr)
-            return 1
-        if target.read_text(encoding="utf-8").replace("\r\n", "\n") != page.replace("\r\n", "\n"):
-            print(f"{args.check} has drifted from {args.document}.", file=sys.stderr)
-            return 1
-        print(f"{args.check} matches {args.document}.")
-        return 0
 
     if args.out:
         Path(args.out).write_text(page, encoding="utf-8", newline="\n")
@@ -240,4 +236,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # A title may hold a character a Windows console's code page does not.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

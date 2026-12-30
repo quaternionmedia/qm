@@ -39,7 +39,6 @@ MIGRATIONS = {
     "governance-status.yaml": "status/governance.yaml",
     "harness-status.json": "status/harness.yaml",
     "gate-status.json": "status/gates.yaml",
-    "doc-status.json": "status/documents.yaml",
     "disk-status.json": "status/disk.yaml",
     "inventory-public.json": "status/inventory.yaml",
     "ledger.yaml": "status/ledger.yaml",

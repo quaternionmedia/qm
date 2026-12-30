@@ -27,7 +27,7 @@ The column on the right tells the senses apart.
 | | a generated document's freshness | `generated_at` plus a staleness budget |
 | **seed** | `project-seed/` — what a project adopts | some files are **copied**, some are **run in place** |
 | | not a synonym for "template": a copied file forks, a run-in-place file does not | `handbook/propagation-runbook.md` |
-| **loose end** | something the org started and has not finished, joined from the documents that each hold part of it | `loose-ends.json`. Not called a "review item": *review* already carries three senses |
+| **loose end** | something the org started and has not finished, joined from the documents that each hold part of it | `uv run qm docs loose-ends`. Not called a "review item": *review* already carries three senses |
 
 ## Definitions
 
