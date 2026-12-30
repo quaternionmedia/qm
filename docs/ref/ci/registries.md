@@ -51,6 +51,26 @@ neither is corrected (`records/DRAFT-a-disagreement-is-a-delta.md`). It cannot
 see a repository the credential cannot read, a clone outside its search roots,
 or another machine; those are unknown, never absent.
 
+## Tools and credits
+
+`ci/credits-registry.yaml` lists the tools the work stands on: the operating
+systems, editors, agent harnesses, build tools, hosts and programs, each with
+its licence, whether it is open source, and how it is known. A person writes
+it. `uv run qm credits --write` writes the table in the
+[systems map](../../catalogue/systems-map.md) from it, and `--check` refuses an
+incomplete entry or a table that differs.
+
+`uv run qm credits` reads the clones beside this repository, or in a folder
+named with `--org-folder`, and prints two lists: the evidence for each listed
+tool, and the packages, workflow actions, container images, credits and
+settings folders that no entry covers. It never adds an entry. A name left out
+on purpose goes under `passed_over` with its reason, so the scan stops
+repeating it.
+
+It cannot find a tool that leaves no file behind, tell that an installed
+dependency is used, or check that a licence is stated correctly. It reads
+public repositories only, and it names any that has no clone.
+
 ## Families
 
 `uv run qm families` reports which repositories the org has claimed are one

@@ -19,6 +19,7 @@ qm/
 ├── project-seed/          what a new project copies: adr/, ci/, ide/
 ├── ci/                    org-level tooling: the status generators
 ├── docs/                  this documentation site
+│   ├── catalogue/         the open source media tools, and the systems map
 │   ├── families/          generated: a page per family
 │   ├── projects/          generated: a page per project
 │   │   └── <name>/        a project's dated history: its timeline, round log and retrospectives
