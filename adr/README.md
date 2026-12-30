@@ -242,4 +242,4 @@ together.
 |---|---|---|---|
 | | | | |
 
-Drafts in flight (numberless, by title): QM constitution adoption scope for qmcp; Control plane and engine boundary for qmcp; qmcp speaks the Agent Host Protocol as a client and as a host.
+Drafts in flight (numberless, by title): QM constitution adoption scope for qmcp; Control plane and engine boundary for qmcp; qmcp speaks the Agent Host Protocol as a client and as a host; A person chooses the model that assists each app.
