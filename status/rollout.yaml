@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-11-03T23:14:10Z'
+generated_at: '2026-12-30T02:48:57Z'
 generator:
   tool: ci/rollout.py
   source: host
@@ -115,6 +115,21 @@ phases:
         state: '-'
         detail: ''
     next: handoff-noted
+  - repo: hearth
+    steps:
+      rekeyed:
+        state: '-'
+        detail: .github/workflows/adr-lint.yml does not match /branches:\s*\[\s*test\s*\]/ on the host
+      pin-bumped:
+        state: '-'
+        detail: '''set-at-enactment'' is not a commit; the plan''s placeholder is not filled in'
+      agents-reworded:
+        state: '-'
+        detail: AGENTS.md does not match /entry stage/ on the host
+      handoff-noted:
+        state: '-'
+        detail: ''
+    next: rekeyed
   - repo: rad
     steps:
       rekeyed:
@@ -824,11 +839,26 @@ phases:
         state: '-'
         detail: ''
     next: handoff-noted
+  - repo: cathy
+    steps:
+      rekeyed:
+        state: n/a
+        detail: .github/workflows/adr-lint.yml is not on the host's default branch
+      pin-bumped:
+        state: n/a
+        detail: governance/qm is not on the host's default branch
+      agents-reworded:
+        state: n/a
+        detail: AGENTS.md is not on the host's default branch
+      handoff-noted:
+        state: '-'
+        detail: ''
+    next: handoff-noted
 ahead_of_phase: []
 problems: []
 summary:
   phases: 6
   done: 0
   current: corpus
-  members: 48
+  members: 50
   contradicted: 0

@@ -43,9 +43,12 @@ reference, as everywhere in this corpus.
 | midiphonor | One page, an instrument. |
 | otto | One form. |
 | private-38 | A game. |
+| private-39 | A handheld device. |
 | qmetronome | A phone application. |
+| private-35 | A phone application. |
 | rad | A page that shows the ring. |
 | rad-godot | A Godot addon and its demonstration scene. |
+| sheetopia | An application for sheet music, its own author's. |
 | ShowStopper | A terminal application, which it can also serve to a browser. |
 | uPhonor | One page, a list of loops. |
 | wolf | One page, an instrument. |

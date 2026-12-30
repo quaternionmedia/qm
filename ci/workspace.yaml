@@ -174,11 +174,15 @@ repositories:
 
   - name: hearth
     role: project
+    family: core
     phase: v0.0.1
     phase_source: scaffolded
     note: >
       the contract a family's members keep, family/1, its vector set and check,
-      the member library and the coordinator an exemplar runs; no family placed
+      the member library and the coordinator an exemplar runs. Placed in core by
+      the border test in records/DRAFT-a-family-is-bordered-by-what-it-drives.md
+      2: its output is a contract and a check other families' hubs run, not a
+      show
     paths: [qm/hearth]
 
   - name: rad
@@ -352,6 +356,7 @@ repositories:
 
   - name: cathy
     role: project
+    family: commons
     phase: v0.0.1
     phase_source: scaffolded
     note: >
@@ -658,3 +663,28 @@ repositories:
       under the org yet, so there is nothing to clone; the paths are where a
       clone would go.
     paths: [qmcli-godot, qm/qmcli-godot]
+
+  - name: sheetopia
+    role: unmanaged
+    phase: n/a
+    phase_source: n/a
+    attention: external
+    note: >
+      The org's fork of a sheet music application its own author develops.
+    paths: [sheetopia, qm/sheetopia]
+
+  - ref: private-35
+    role: unmanaged
+    phase: n/a
+    phase_source: n/a
+    note: >
+      Private on the host, so name and paths live in ci/workspace-private.yaml,
+      which is not committed; no family claimed.
+
+  - ref: private-39
+    role: unmanaged
+    phase: n/a
+    phase_source: n/a
+    note: >
+      Private on the host, so name and paths live in ci/workspace-private.yaml,
+      which is not committed; no family claimed.

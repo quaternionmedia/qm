@@ -68,7 +68,7 @@ Cues, lighting, sound and video playback, audio transport.
 
 **the public**
 
-`commons` · 1 member
+`commons` · 2 members
 
 Open information a community reads and adds to: maps, records, public data.
 
@@ -80,7 +80,7 @@ Open information a community reads and adds to: maps, records, public data.
 
 **the corpus and its tooling**
 
-`core` · 7 members
+`core` · 8 members
 
 Governance, the archive, the deltas, the maps, the language data.
 
@@ -126,7 +126,7 @@ A thing somebody builds, holds or installs: parts, boards, enclosures, the firmw
 
 </div>
 
-3 rostered repositories state no family yet. That is *unstated*, not *none*: nobody has answered the question.
+4 rostered repositories state no family yet. That is *unstated*, not *none*: nobody has answered the question.
 
 <section class="qm-section" markdown>
 
