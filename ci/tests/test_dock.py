@@ -117,3 +117,14 @@ def test_a_page_may_have_several_scripts_and_styles_and_a_panel_that_is_still():
     assert {"/a.js", "/b.js", "/a.css", "/b.css"} <= set(asked)
     still = [s["data-panel"] for s in tags(page, "section") if "data-still" in s]
     assert still == ["two"]
+
+
+def test_a_divider_can_move_and_the_last_tab_can_close():
+    """Golden Layout adds up the least width of every tab in a group, so its own
+    default pins the dividers; and it closes a last tab only where the group's
+    close button exists, which the stylesheet then hides."""
+    root = Path(dock.__file__).resolve().parent / "assets" / "dock"
+    script, sheet = ((root / name).read_text(encoding="utf-8") for name in ("dock.js", "dock.css"))
+    assert "defaultMinItemWidth: '24px'" in script and "defaultMinItemHeight: '12px'" in script
+    assert "close: 'Close all'" in script
+    assert ".lm_controls .lm_close" in sheet

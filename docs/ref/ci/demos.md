@@ -210,10 +210,10 @@ what is there and in what order.
 | A clone nothing has been fetched to for a week | **Fetch every clone** |
 | A port an application needs, held by something unknown | the command that names the holder |
 | An entry the roster and the host disagree about | the file and the field to correct |
-| A decision that was proposed and is still open | the act it names, then **Done** |
+| A decision that was [proposed](../../ref/glossary.md#proposed){ .glossary-term } and is still open | the act it names, then **Done** |
 
-The decisions are `qm-decisions.json`, beside the dashboard's own record in
-`~/.qm`. It is this machine's alone, because it may name private repositories.
+The decisions are `~/.qm/qm-decisions.json`, beside the dashboard's own record.
+The list is this machine's alone, because it may name private repositories.
 `ci/decisions.py` gives its form, and takes one off the list once it is done or
 its repository is archived.
 
