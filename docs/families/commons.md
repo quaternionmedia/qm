@@ -26,9 +26,19 @@ A place to keep track of benches
 
 </div>
 
+<div class="card qm-f-commons" markdown>
+
+[cathy](../projects/cathy.md){ .qm-card-link }
+
+<span class="qm-meta">v0.0.1</span>
+
+Social chattiness in script form
+
 </div>
 
-Every member here is at `v0.0.0`, so no member has records to start from. Reading the code is the entry point.
+</div>
+
+Start in [`cathy`](../projects/cathy.md): its records and its `AGENTS.md` say how work arrives there.
 
 <section class="qm-section" markdown>
 

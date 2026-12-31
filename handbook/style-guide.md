@@ -166,6 +166,30 @@ the same page.
 **Test it by reading the first sentence to somebody outside the work.** If they
 cannot say what this is for, the sentence has not started yet.
 
+## A description
+
+A description is the line a reader meets beside a name: a roster note, a
+link, a button's panel, a command in a list. **It says what the thing does and
+who uses it, in words the reader already has, and stops.**
+
+- **Two or three short sentences at most**, the first able to stand alone.
+- **No argument.** Why a repository sits in its family is its record's to say,
+  so a description cites no record and no section.
+- **No provenance.** Who checked a fact, and from which file, belongs on the
+  reference page of whatever shows it.
+- **Where the reader is meant to act, the act comes with it**: the button, or
+  the one command. A list of what is required is not an act.
+
+> ~~The voice-interaction seam. States an EngineContract an HTTP speech engine
+> must answer and names no engine.~~
+>
+> Asks a question aloud and hears the answer. qmcp uses it to reach a person by
+> voice.
+
+`ci/descriptions.py` gathers what the dashboard, the maps and the command list
+show, and its test refuses one that is long, cites a record or argues. Whether
+it is clear is the reviewer's to say.
+
 ## What this looks like when it is wrong
 
 A comment block arguing for the design above the code implementing it. A

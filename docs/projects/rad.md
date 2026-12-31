@@ -16,7 +16,7 @@ hide:
 
 <p class="qm-lede">QM's default radial menu: an interaction contract, conformance vectors and a single-file web reference</p>
 
-[`v0.0.1`](../usage/next-steps.md#the-project-phase-ladder) · JavaScript
+[`v0.0.1`](../usage/next-steps.md#the-project-phase-ladder) · HTML
 { .qm-caption }
 
 [rad on GitHub](https://github.com/quaternionmedia/rad){ .md-button .md-button--primary }

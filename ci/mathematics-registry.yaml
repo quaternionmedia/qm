@@ -88,16 +88,16 @@ mappings:
 
   - layer: the service ports
     structure: >
-      mathematical constants -- pi, phi, e, root two, tau, root three and the
-      twelfth root of two
+      mathematical constants -- pi, phi, e, root two, tau, root three, root five,
+      the cube root of two and the twelfth root of two
     state: decorative
     decides: nothing
     measured: none
     unearned: >
-      everything. Seven numbers chosen to be recalled without looking. `e` went
+      everything. Nine numbers chosen to be recalled without looking. `e` went
       to the layer whose stated problem is complexity growing faster than
-      anybody can hold, and the twelfth root of two, a semitone, to the speech
-      engine; each is a reason and still not a structure.
+      anybody can hold, and two musical intervals to the speech engine, a major
+      third for its page and a semitone for its API; each is a reason and still not a structure.
     next: >
       nothing stated. This entry exists to be labelled rather than improved --
       an unlabelled decoration is what turns the practice into ornament.

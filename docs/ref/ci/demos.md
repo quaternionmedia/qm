@@ -143,11 +143,15 @@ speech engine it hears its captions with.
   the place in the application that answers "is my set up": the web front
   end's Estate tab, the prose reader's Harness tab. The terminal front end
   opens no port, so its row says that rather than "nothing listening".
-- **A stack its owner starts is never started here.** alfred's editor runs in
-  containers, with joe beside it, and one session starts it for every other,
-  as [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
-  says. The dashboard prints `./al family up` and the advice to ask that
-  session first, and `--start editor` refuses.
+- **alfred's editor is one stack that everyone here shares**, as
+  [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
+  says, so `--start editor` leaves one that is up as it is. It runs
+  `./al family up`, the containers, where Docker answers, and `./al host up`
+  where it does not: see [Without Docker](#without-docker). Its Stop runs the
+  stack's own command, and only where the dashboard started it.
+- **joe opens on its page.** Its API stays on 1059, the twelfth root of two,
+  where alfred, vox and otto look for it. A joe that alfred started alone has no
+  page, and the dashboard says to stop that one first.
 - **`--stop` acts on the recorded pid, never the port**, so it never stops a
   process it did not start. It also refuses a pid that has since been handed
   to another process: it records each process's start time and compares it.
@@ -156,8 +160,8 @@ speech engine it hears its captions with.
   cannot withdraw.
 - **`--start-registered` starts what this machine is registered to run**
   (`uv run qm instances register`), the harness first, skipping a surface whose
-  port already answers. For a stack its owner starts it prints what the report
-  does, and starts nothing.
+  port already answers. For alfred's stack it prints the command, and starts
+  nothing.
 - **`--from NAME=PATH` runs a surface from another checkout**: a worktree
   holding a branch, in place of the clone beside the corpus, under that
   checkout's own environment. It applies to `--start` and
@@ -175,10 +179,286 @@ speech engine it hears its captions with.
 - **The ports are defaults, each overridable**, chosen as a memory aid: pi
   (3141) for the harness, e (2718) for the web front end, phi for the terminal
   one, root two for the prose reader, tau for apothecary's viewer, root three
-  (1732) for alfred's editor, and the twelfth root of two (1059), a semitone,
-  for joe. Each is its constant's first four digits, and no two surfaces share
+  (1732) for alfred's editor, the cube root of two (1259), a major third,
+  for joe, and root five (2236) for the splash page. Each is its constant's first four digits, and no two surfaces share
   one. A repository that joins the table takes a constant nobody holds; vox, a
   client of joe's, and otto, a library, serve nothing and hold none.
+
+## The splash page
+
+`uv run qm splash` serves the dashboard: one page with every repository and every
+demo, the state each is in on this machine, and the buttons that act on it. The
+source is `ci/splash.py`, the acts are `ci/manage.py`, and its window is
+[the standard one](dock.md).
+
+```sh
+uv run qm splash                     # http://127.0.0.1:2236/, until Ctrl+C
+uv run qm splash --open              # and open it in the browser
+uv run qm splash --json              # what the page says, once
+uv run qm dashboard --start splash   # in its own process, with the other surfaces
+```
+
+**To do** is the first panel, and holds what needs a person: each thing, what to
+do about it, and the press or the command that does it. `ci/todo.py` decides
+what is there and in what order.
+
+| It lists | Its way out |
+|---|---|
+| A request in the harness that waits for an answer | the command that answers it |
+| A pull request on GitHub that asks for your review | a link to it |
+| A clone git cannot read, or one with work no other machine holds | its folder |
+| A clone that is out of date, with nothing in the way | **Update**, or **Update all** |
+| A clone nothing has been fetched to for a week | **Fetch every clone** |
+| A port an application needs, held by something unknown | the command that names the holder |
+| An entry the roster and the host disagree about | the file and the field to correct |
+| A repository with draft pull requests | a link to them |
+| A decision that was [proposed](../../ref/glossary.md#proposed){ .glossary-term } and is still open | the act it names, then **Done** |
+
+The pull requests are the host's own list, for whoever `gh` is signed in as, read
+again every few minutes behind the page by `ci/pulls.py`. A row leaves by itself
+once its pull request is reviewed, closed, merged or marked ready. Where GitHub
+cannot be read, the panel says so and gives the time of the last reading.
+
+The decisions are `~/.qm/qm-decisions.json`, beside the dashboard's own record.
+The list is this machine's alone, because it may name private repositories.
+`ci/decisions.py` gives its form, and takes one off the list once it is done or
+its repository is archived.
+
+**Triage**, beside each thing, opens a talk about it in a panel of its own. It
+sends qmcp an instruction with what this machine and the host know of the thing.
+qmcp asks whether its local model may read the files; the panel shows that
+question and sends the answer pressed. The model reads, says what the thing is
+and what it suggests, and takes further questions. `ci/triage.py` holds the talk.
+
+The bar at the panel's foot takes a question at any time. Enter sends, and Shift
+with Enter starts a line. What is typed is kept until it is sent, for each thing
+apart and across a reload. A message sent while qmcp is still on the last one
+waits in the bar.
+
+**Check this answer**, under an answer, has qmcp put it to three readers, each on
+its own. qmcp asks first, as before. The panel then says how many agree, and
+gives each one's reason and the file it names.
+
+- **A check can take many minutes**, longer while the computer is busy.
+- **A reader that names no file it read is not counted**, for or against.
+- **Read the reasons, and not the count alone.** All three are the same small
+  model, and one can vote against an answer for a reason that supports it.
+- **An older qmcp cannot check**, and the panel says to update it.
+
+What holds for a triage:
+
+- **It changes nothing.** Its tools only read, and what it suggests is done with
+  the presses already on the page.
+- **It reads the clone the thing is about**, or this one where that is not here.
+- **It needs qmcp up**, and a model on this machine: the one chosen for that
+  project, or qmcp's own, or one chosen for another project standing in. The
+  question names it. One is answered at a time, and the panel says when it is another's turn.
+- **It can be wrong.** It is a small model that has read a few files.
+
+**The page is drawn at once**, with what has been read. A panel that waits for the
+ports or the clones says that it is reading them and gives no figure until then, and
+the page asks again each second until all of it is there. What was read long ago
+is shown with its time while it is read again. `/status.json` waits for the whole
+reading. `ci/kept.py` keeps each one.
+
+A panel shows what a person can act on and what they came to look up. What is in
+order is a count to open, and how a thing is known is on this page and not on
+that one.
+
+**Monitor** is the work under way, added up: the agents open on this machine and
+whether each is working, every pull request that changed in the last week with
+its size, its checks and what it follows, the worktrees holding work that is on
+no remote, and what merged in the last two days. `ci/underway.py` reads it again
+each minute behind the page. The map has a count on each system with changes
+under way, and that system's own page lists them.
+
+- **A size is counted from the pull request's own base**, so a stack adds up to
+  what it changes. Dependabot's are left out.
+- **It says what the host says of the checks**, and forms no verdict on merging.
+  `uv run qm merge` does.
+- **An agent is a session a coding assistant keeps a record of here**: its name,
+  its state, and since when. Nothing else in the record is read, and nothing
+  says which agent wrote which change.
+- **It does not see** an agent on another machine, or a branch that was pushed
+  and has no pull request.
+
+These panels say what the org has. `ci/systems.py` reads them from committed
+files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
+
+| Panel | It shows | It reads |
+|---|---|---|
+| Map | Every rostered repository by family, a curve for each declared link, and a dashed one for each that is planned, with a count of the changes under way | what `uv run qm systems` prints |
+| Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the same map, the clones here, and codecartographer |
+| Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
+| System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |
+| Tools | What the work stands on that is not open source, then the rest | `ci/credits-registry.yaml` |
+
+- **There is one map.** `uv run qm systems` prints it as JSON, joined from the
+  roster, the family record and the registries. Map, Space and the
+  [systems map](../../catalogue/systems-map.md) are drawn from it, and any
+  other view reads it too.
+- **A link is one somebody declared**: a pinned contract in
+  `ci/interop-registry.yaml`, or an entry under `links:` in
+  `ci/credits-registry.yaml`. A missing curve is a missing declaration, and not
+  evidence that nothing passes.
+- **A planned link** runs from hearth to each member of `ci/family-demo.yaml`
+  that does not run yet. The System panel says what it still needs. It becomes
+  a link once somebody declares one.
+- **By keyboard**: Tab reaches the map, the arrows move along it, Enter opens a
+  system, and Escape goes back.
+- **The address names the system chosen**, so the browser's Back returns to the
+  one before, and a link to one can be kept.
+
+**Families** opens each family's repositories. For the performing family it also
+starts the ways to bring it up, from the checkouts
+[develop a family member](../../usage/develop-a-family-member.md) says to make:
+
+| Setup | It runs | Then |
+|---|---|---|
+| Play Loopback | hearth's `demo/loopback.py` | press GO on the hub's page |
+| Work on the family | `qm family-demo --dev` | open the family's own dashboard, or restart one application |
+| Check each application | `qm family-demo` | open its report |
+| Check the show | `qm family-demo --stage` | open its report |
+
+While one is up, each application links to its page and says what became of the
+last cue sent to it. **Check the contract** asks hearth whether the hub keeps
+it. The source is `ci/setups.py`.
+
+- **It fires no cue.** GO is pressed on the hub's page or the family's own
+  dashboard, by a person.
+- **Three of the four share ports**, so one of those runs at a time.
+- **Stop ends what this page started**, and every application under it. One
+  started from a terminal is shown and is stopped there.
+- **The checks are the ones that go with the members.** Where the checkouts'
+  folder holds this repository too, as `qm`, its `family-demo` is run.
+- **Loopback starts empty each time**: its state is under the checkouts' own
+  folder, in `loopback`.
+
+**Machines** lists each machine that `uv run qm orchestrator --expect` has named,
+whether it is connected now, and the one command that opens it or connects it.
+Where there is none it gives the two steps that add one. What each role needs
+in full is `uv run qm orchestrator --requirements` and
+[machines that come and go](../../journeys/machines-that-come-and-go.md).
+
+**Repositories** holds every clone here, and folds away those in order: what is
+left has uncommitted changes, commits no remote holds, or a branch behind its
+remote copy. **Not on this
+machine** holds the rest, the roster's first. Between them they list every
+repository in `status/inventory.yaml`, every roster entry, and every clone
+beside this one that neither names. A row that offers nothing says why.
+
+| Press | It does | It is offered |
+|---|---|---|
+| Clone | Clones the repository beside this one, with `gh` | where it is on the host and not here |
+| Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
+| Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own; **Update all** does each of those |
+| Open folder | Shows it in the file manager | on any clone |
+| Install what it needs | Runs its own install, which downloads what its lock files name | where that was never run, or a lock file has moved since |
+| Start | Starts its application, as `qm dashboard --start` does; alfred's in containers, or without Docker | where nothing holds its port |
+| Stop | Stops its application | only where `qm dashboard --start` or this page started it |
+
+- **It does nothing that could lose work.** It never commits, pushes, merges a
+  pull request, switches a branch or deletes. The state is read again before an
+  update, so work done since the page was drawn is safe.
+- **It asks the host nothing until pressed.** Behind and only here are as of a
+  clone's last fetch, whose time is on its row.
+- **Only the page can press.** The server refuses a press whose `Origin` is not
+  its own, so another site open in the same browser cannot send one.
+- **It sees the clone, not its worktrees.** The commits only here are counted
+  over every branch, a worktree's included; uncommitted changes are the clone's
+  own folder's alone.
+- **A private repository is called by its reference**, as in `qm estate`. Its
+  link and its folder carry its name.
+
+It also lists the surfaces above, any other server a run-file declares, and the demos that run in a terminal,
+with the command for each entry that is not up. An open page reads the machine
+again every ten seconds, and says so when its server stops answering.
+
+- **`up` needs more than a held port.** A surface is up when a run-file for its
+  own repository names the process that answers. Any other
+  listener reads `unidentified`.
+- **Loopback only.** It binds `127.0.0.1` and answers a request only when it is
+  addressed to loopback by name.
+- **It claims no state for a demo that opens no port.** The terminal front end
+  and the terminal demos read `in a terminal`, running or not.
+- **A demo on a port it does not name is not listed**, unless a run-file
+  declares it: `uv run qm instances run` does that for any command. The
+  performing family is looked for on its declared ports and with
+  `--port-offset 100`, and Loopback on its default ports.
+
+## The way in
+
+`uv run qm app` opens the splash page as an application: full screen, in an
+openly licensed browser, on Windows, macOS and Linux. The source is
+`ci/app.py`.
+
+```sh
+uv run qm app                              # open it, until its window is closed
+uv run qm app --list                       # the browsers it knows, and which are here
+uv run qm app --browser firefox            # in one of the others
+uv run qm app --browser firefox --at PATH  # one kept somewhere it does not look
+uv run qm app --walk                       # open each one here, walk the page, say what held
+```
+
+It takes the first of LibreWolf, ungoogled-chromium and Firefox that is on the
+machine. It looks in `~/.qm/browsers/<name>`, then on the path, then where the
+browser's installer puts it.
+
+| To | Press |
+|---|---|
+| Close it | Alt+F4, or Cmd+Q on macOS |
+| Come back from a link | [Right-click](service.md#the-window) in Chromium, Alt+Left in the others |
+| Leave full screen and keep the window | F11, in ungoogled-chromium |
+
+- **It installs nothing.** Where none is found it names the three and where each
+  comes from. Unpacking one into its folder under `~/.qm/browsers` is enough.
+- **It has a profile of its own**, in `~/.qm/browsers/profiles`, so it shares no
+  history or sign-in with a person's browser. LibreWolf empties a site's storage
+  when it closes; this profile does not, or the arrangement would be lost.
+- **It uses the splash page that is up**, known by its run-file and its health
+  answer. Where none is, it serves one for as long as the window is open. A port
+  something else holds is refused, and `--port` names another.
+- **It can be kept up.** [The standing service](service.md) starts the page at
+  sign-in and gives it a shortcut.
+- **One window to a browser.** A second is refused while the first is open.
+- **`--walk` is the check a person or a session runs**, since no test here opens
+  a browser. It needs a screen, and takes over that screen while it runs. It
+  fetches Playwright at the family demo's pin.
+- **It cannot keep a browser up to date.** One unpacked by hand has no updater,
+  so replace it when its publisher releases a new one.
+
+## Without Docker
+
+Every surface the dashboard lists runs on a machine with no Docker. All but
+alfred's editor are processes whether or not Docker is there, and so are the
+members of the performing family and of Loopback.
+
+alfred's own command for it is `./al host up`: the api, a render worker and the
+site as processes on this machine, with joe beside them.
+
+```sh
+ALFRED_DEV_SKIP_AUTH=1 ./al host up   # serve it, with no login asked
+./al host                             # what answers, and what `up` started
+./al host down                        # stop what `up` started
+```
+
+- **It needs what the containers brought.** A MongoDB this machine can reach,
+  at `mongodb://127.0.0.1:27018` unless `ALFRED_HOST_DB` names another; the
+  api's and the site's own installs; and a signing key. alfred's
+  page on running on the host gives each, and `up` refuses, naming the reason, where
+  an install or the database is missing. Without ImageMagick, text templates
+  do not draw.
+- **The dashboard and the splash page choose the command.** They ask whether a
+  Docker engine answers, since the `docker` command stays installed while its
+  engine is stopped, and run or print the one that works here. Where the clone's
+  branch does not have that command, a worktree of it that does is used, and
+  where none has, the page says so and runs nothing.
+- **What stays in Docker is no surface.** alfred's `./al test` and
+  `./al pytest` bring up stacks of their own; its browser suite also runs
+  against `./al host up`. qmcp's cookbook
+  flows run in Docker, because Metaflow does not import on Windows, and the
+  harness serves without them. A `Dockerfile` in carlos, codecartographer or
+  leo makes an image to deploy, and none of them needs it to run.
 
 ## Which server is which
 
@@ -210,5 +490,5 @@ uv run qm instances register              # what is registered; --clear register
   repository by repository, or both. It is kept in `~/.qm/registered.json` and
   never committed. Each registered repository then reads as `up`, `silent`,
   `missing` (nothing declares it, and this [corpus](../../ref/glossary.md#corpus){ .glossary-term } says how it starts) or
-  `unjudged` (nothing in this corpus says how, as for `qm` itself).
+  `unjudged` (nothing in this corpus says how, as for `rad`).
   `--check` fails on `missing`.
