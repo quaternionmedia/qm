@@ -10,6 +10,7 @@ directory.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import socket
 import subprocess
@@ -129,8 +130,8 @@ def test_a_pid_that_is_now_another_process_is_never_stopped(machine):
     tmp_path, children = machine
     stranger = subprocess.Popen([sys.executable, "-c", SLEEPS])
     children.append(stranger.pid)
-    dashboard._remember({"probe": {"pid": stranger.pid, "port": free_port(),
-                                   "created": (instances.created(stranger.pid) or 0) + 1}})
+    dashboard._remember("probe", {"pid": stranger.pid, "port": free_port(),
+                                  "created": (instances.created(stranger.pid) or 0) + 1})
     ok, detail = dashboard.stop("probe")
     assert ok is False and "another process" in detail
     assert instances.alive(stranger.pid)
@@ -143,7 +144,7 @@ def test_a_server_already_gone_is_forgotten_with_its_run_files(machine):
     gone.wait()
     port = free_port()
     instances.declare("probe", gone.pid, port, ["x"], directory=tmp_path / "run")
-    dashboard._remember({"probe": {"pid": gone.pid, "port": port}})
+    dashboard._remember("probe", {"pid": gone.pid, "port": port})
     ok, detail = dashboard.stop("probe")
     assert ok is True and "already exited" in detail and "1 run-file(s)" in detail
     assert run_files(tmp_path) == [] and dashboard.running() == {}
@@ -207,10 +208,107 @@ def test_without_docker_the_local_run_is_the_one_named(tmp_path, monkeypatch):
     monkeypatch.setattr(dashboard, "docker_answers", lambda: False)
     command, note = dashboard.bring_up(editor, tmp_path)
     assert command == "./al host up" and "MongoDB" in note
-    ok, detail = dashboard.start(editor, tmp_path)
-    assert ok is False and "./al host up" in detail
     monkeypatch.setattr(dashboard, "docker_answers", lambda: True)
     assert dashboard.bring_up(editor, tmp_path) == ("./al family up", editor.note)
+
+
+def stack(tmp_path, monkeypatch, command, docker=False, needs=0):
+    """A stack whose own command is a shell script, on a port nobody holds."""
+    (tmp_path / "host.py").write_text("", encoding="utf-8")
+    (tmp_path / "up.sh").write_text(command, encoding="utf-8", newline="\n")
+    (tmp_path / "down.sh").write_text("echo down > stopped", encoding="utf-8", newline="\n")
+    monkeypatch.setattr(dashboard, "docker_answers", lambda: docker)
+    monkeypatch.setattr(dashboard, "repo_of", lambda s: None)
+    monkeypatch.setattr(dashboard, "STATE", tmp_path / "state" / "dashboard.json")
+    monkeypatch.delenv("ALFRED_HOST_DB", raising=False)
+    return dataclasses.replace(
+        dashboard.BY_NAME["editor"], port=free_port(), command=("up.sh", "contained"),
+        without_docker=("up.sh",), without_docker_file="host.py", without_docker_port=needs,
+        stops=(("down.sh",), ("down.sh",)))
+
+
+def test_a_stack_is_started_by_its_own_command_and_stopped_by_it(tmp_path, monkeypatch):
+    """Mutation: run the containers' command where Docker is down, or keep no
+    record, and the page offers no Stop."""
+    one = stack(tmp_path, monkeypatch, 'echo "ran $1" > said')
+    up = iter([False, True, True])                   # its port, before and after
+    monkeypatch.setattr(dashboard, "listening", lambda port: next(up, False))
+    ok, detail = dashboard.start(one, tmp_path)
+    assert ok is True and "without Docker" in detail
+    assert (tmp_path / "said").read_text().strip() == "ran"
+    assert dashboard.running()["editor"]["stop"] == ["down.sh"]
+    assert dashboard.stop("editor") == (True, "stopped")
+    assert (tmp_path / "stopped").is_file() and dashboard.running() == {}
+
+
+def test_a_stack_that_is_up_is_shared_and_never_started_twice(tmp_path, monkeypatch):
+    """Mutation: drop the question, and a second one collides with the first."""
+    one = stack(tmp_path, monkeypatch, "echo ran > said")
+    monkeypatch.setattr(dashboard, "listening", lambda port: True)
+    ok, detail = dashboard.start(one, tmp_path)
+    assert ok is False and "already up" in detail and not (tmp_path / "said").exists()
+
+
+def test_a_stack_says_what_it_lacks_before_it_starts_anything(tmp_path, monkeypatch):
+    """Mutation: start first, and joe is left running beside nothing."""
+    one = stack(tmp_path, monkeypatch, "echo ran > said", needs=free_port())
+    ok, detail = dashboard.start(one, tmp_path)
+    assert ok is False and "Docker is not running" in detail and "MongoDB" in detail
+    assert not (tmp_path / "said").exists()
+
+
+def test_a_stack_that_fails_says_what_it_printed(tmp_path, monkeypatch):
+    one = stack(tmp_path, monkeypatch, "echo no node here; exit 1")
+    ok, detail = dashboard.start(one, tmp_path)
+    assert ok is False and "no node here" in detail and dashboard.running() == {}
+
+
+def test_the_local_run_is_found_in_a_worktree_that_has_it(tmp_path):
+    """Mutation: look in the clone alone, and a branch checked out beside it is
+    not found."""
+    clone, tree = tmp_path / "clone", tmp_path / "tree"
+    (clone / ".git" / "worktrees" / "tree").mkdir(parents=True)
+    tree.mkdir()
+    (clone / ".git" / "worktrees" / "tree" / "gitdir").write_text(f"{tree / '.git'}\n", encoding="utf-8")
+    assert dashboard.checkout_with(clone, "host.py") is None
+    (tree / "host.py").write_text("", encoding="utf-8")
+    assert dashboard.checkout_with(clone, "host.py") == tree
+
+
+def test_what_an_application_needs_is_installed_when_its_locks_move(tmp_path, monkeypatch):
+    """Mutation: ask only whether an environment exists, and one behind its
+    lock file fails to start with no way out."""
+    monkeypatch.setattr(dashboard, "STATE", tmp_path / "state" / "dashboard.json")
+    ran = "open('ran', 'a').write('x')"
+    one = dataclasses.replace(dashboard.BY_NAME["parts"], installs=((".", (sys.executable, "-c", ran)),))
+    assert dashboard.needs_install(one, tmp_path)
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / "uv.lock").write_text("one", encoding="utf-8")
+    assert dashboard.needs_install(one, tmp_path)
+    assert dashboard.install(one, tmp_path)[0] is True and (tmp_path / "ran").read_text() == "x"
+    assert not dashboard.needs_install(one, tmp_path)
+    (tmp_path / "uv.lock").write_text("two", encoding="utf-8")
+    assert dashboard.needs_install(one, tmp_path)
+    broken = dataclasses.replace(one, installs=((".", (sys.executable, "-c", "raise SystemExit('no disk')")),))
+    ok, detail = dashboard.install(broken, tmp_path)
+    assert ok is False and "no disk" in detail and dashboard.needs_install(one, tmp_path)
+
+
+def test_an_old_checkout_is_told_to_update(machine):
+    """Mutation: show only what it printed, and a person has to know what an
+    unknown option means."""
+    tmp_path, _ = machine
+    ok, detail = dashboard.start(
+        surface(free_port(), "raise SystemExit('Error: No such option: --demo')"), tmp_path, wait=20)
+    assert ok is False and "too old" in detail and "Update it" in detail
+
+
+def test_joe_without_its_page_is_named_before_a_second_is_started(tmp_path, monkeypatch):
+    """alfred starts joe's API alone. Mutation: ask of the page's port alone,
+    and the second API cannot bind."""
+    monkeypatch.setattr(dashboard, "listening", lambda port: port == dashboard.JOE_API)
+    ok, detail = dashboard.start(dashboard.BY_NAME["speech"], tmp_path)
+    assert ok is False and str(dashboard.JOE_API) in detail and "without its page" in detail
 
 
 def test_a_checkout_without_the_local_run_is_told_so(tmp_path, monkeypatch):

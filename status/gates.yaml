@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-30T22:18:43Z'
+generated_at: '2026-12-30T23:20:01Z'
 generator:
   tool: ci/gate_status.py
   registry: ci/gate-registry.yaml
@@ -35,11 +35,7 @@ reading:
     pull request would go red for a reason its author cannot fix. --check reads the
     local layers only, and is safe there'
 enforcement:
-  repository: quaternionmedia/qm
-  rulesets_applied: 0
-  ruleset_names: []
-  branch_protection_on_main: false
-  blocks_a_merge: false
+  unknown: 'could not read rulesets: error connecting to api.github.com'
 totals:
   gates: 21
   built: 21

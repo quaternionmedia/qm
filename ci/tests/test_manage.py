@@ -156,11 +156,16 @@ def test_a_clone_never_lands_on_a_folder_that_is_there(tmp_path, monkeypatch):
     assert manage.clone(a_row(), tmp_path)[0] is False
 
 
-def test_an_application_is_stopped_only_where_the_dashboard_started_it(monkeypatch):
+def test_an_application_is_stopped_only_where_the_dashboard_started_it(tmp_path, monkeypatch):
     """Mutation: offer stop wherever the port answers and it is offered for a
     server another session started."""
-    row = {**a_row("x", name="qmcp"), "state": manage.CLONED, "origin": True, "behind": 0}
-    assert "start" in manage.acts(row)
+    row = {**a_row(tmp_path, name="qmcp"), "state": manage.CLONED, "origin": True, "behind": 0}
+    monkeypatch.setattr(dashboard, "running", dict)
+    monkeypatch.setattr(dashboard, "listening", lambda port: False)
+    assert "install" in manage.acts(row) and "start" not in manage.acts(row)
+    (tmp_path / ".venv").mkdir()
+    assert "start" in manage.acts(row) and "install" not in manage.acts(row)
+    assert "start" in manage.acts({**row, "name": "alfred"})     # it runs in containers, or says why not
     monkeypatch.setattr(dashboard, "listening", lambda port: True)
     assert not {"start", "stop"} & set(manage.acts(row))
     monkeypatch.setattr(dashboard, "running", lambda: {"harness": {"pid": 1}})

@@ -42,6 +42,8 @@ def every_clone_is_here(tmp_path, monkeypatch):
     """Every repository beside this one and synced, whatever is on the disk."""
     (tmp_path / ".venv").mkdir()
     monkeypatch.setattr(dashboard, "repo_of", lambda surface: tmp_path)
+    monkeypatch.setattr(splash.decisions, "KEPT", tmp_path / "decisions.json")
+    monkeypatch.setattr(dashboard, "STATE", tmp_path / "dashboard.json")
 
 
 def surfaces(document):
@@ -139,7 +141,7 @@ def test_what_a_run_file_says_is_escaped_on_the_page():
 
 
 def test_what_is_running_comes_first():
-    entries = splash.read(collected(row("joe", 1059)), silent)["surfaces"]
+    entries = splash.read(collected(row("joe", 1259)), silent)["surfaces"]
     assert [e["name"] for e in splash.in_order(entries)][:2] == ["speech", "harness"]
 
 
