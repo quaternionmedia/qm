@@ -1,4 +1,4 @@
-"""The loose-ends document: one join of three committed sources, and a claim layer it reads and never writes.
+"""The loose-ends document: one join of two committed sources and the document states, and a claim layer it reads and never writes.
 
 What is tested is the contract. `judge()` is the whole of it -- `build()` and
 the vector runner share it -- so the committed vectors are run here, the way
@@ -148,7 +148,7 @@ def test_vectors_flag_runs_the_committed_cases(monkeypatch, capsys):
     assert "every case conforms" in capsys.readouterr().out
 
 
-def test_vectors_flag_fails_when_a_case_disagrees(tmp_path, monkeypatch, capsys):
+def test_vectors_flag_fails_when_a_case_disagrees(tmp_path, capsys):
     where = tmp_path / VECTORS
     where.parent.mkdir(parents=True)
     where.write_text(json.dumps({"cases": [{
@@ -156,34 +156,35 @@ def test_vectors_flag_fails_when_a_case_disagrees(tmp_path, monkeypatch, capsys)
         "given": {"item": ITEM, "claims": {}},
         "expect": {"open": False},
     }]}), encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    assert main(["--vectors"]) == 1
+    assert main(["--root", str(tmp_path), "--vectors"]) == 1
     assert "wrong on purpose" in capsys.readouterr().err
 
 
-def test_check_passes_against_a_document_it_just_wrote(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    assert main(["--write", "out.json"]) == 0
-    assert main(["--check", "out.json"]) == 0
-    assert "is current" in capsys.readouterr().out
+def test_write_gives_a_file_holding_the_same_document(tmp_path, capsys):
+    out = tmp_path / "out.json"
+    assert main(["--root", str(tmp_path), "--write", str(out)]) == 0
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["loose_ends"] == build(tmp_path)["loose_ends"]
 
 
-def test_check_fails_when_the_committed_copy_has_drifted(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "stale.json").write_text(json.dumps({"totals": {"loose_ends": 99}}), encoding="utf-8")
-    assert main(["--check", "stale.json"]) == 1
-    assert "drifted" in capsys.readouterr().err
+def test_the_document_states_are_built_and_never_read_from_a_file(tmp_path):
+    """A parked copy of the states must not reach the join.
+
+    Broken by reading the states from `status/documents.yaml` again: the copy
+    below names a record this tree does not have, and the join would report it.
+    """
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / "DRAFT-here.md").write_text(
+        "# T\n\n| | |\n|---|---|\n| **Status** | Proposed |\n", encoding="utf-8")
+    (tmp_path / "status").mkdir()
+    (tmp_path / "status" / "documents.yaml").write_text(
+        "documents:\n- {path: records/DRAFT-elsewhere.md, state: proposed}\n", encoding="utf-8")
+    titles = [i["title"] for i in build(tmp_path)["loose_ends"]]
+    assert titles == ["records/DRAFT-here.md"]
 
 
-def test_check_against_a_missing_copy_says_to_write_it(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    assert main(["--check", "nothing.json"]) == 1
-    assert "run --write" in capsys.readouterr().err
-
-
-def test_markdown_render_names_the_totals(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    assert main(["--format", "md"]) == 0
+def test_markdown_render_names_the_totals(tmp_path, capsys):
+    assert main(["--root", str(tmp_path), "--format", "md"]) == 0
     out = capsys.readouterr().out
     assert out.strip(), "an empty page is not a rendering"
     assert render(build(tmp_path)).strip() == out.strip()

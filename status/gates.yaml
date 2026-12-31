@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-31T07:19:11Z'
+generated_at: '2026-12-31T19:26:17Z'
 generator:
   tool: ci/gate_status.py
   registry: ci/gate-registry.yaml
@@ -403,14 +403,15 @@ gates:
   job: generated
   runs:
   - ci/generate_docs.py --check
+  - ci/doc_dashboard.py
+  - ci/loose_ends.py --format md
   enforces:
   - handbook/generated-documents.md
   refuses: 'A committed generated document that no longer matches what its generator
     writes from this tree: the governance and gate documents, the gate view, the site
-    palette, the family cookbook and the family site pages, the rollout, and the three
-    index documents, `status/documents.yaml`, `handbook/document-states.md` and `loose-ends.json`.
-    It runs with no path filter, so a page that changes state without its index is
-    red on the pull request that changed it, and `main` is checked after every merge.'
+    palette, the family cookbook and the family site pages, and the rollout. A tree
+    the document states or the loose ends cannot be built from. It runs with no path
+    filter, and `main` is checked after every merge.'
   cannot_see: 'A document with no check mode, `status/harness.yaml` and `families.json`:
     their freshness is the staleness budget each carries in its own `reading:` block,
     and the run reports them skipped. The enforcement layer of `status/gates.yaml`,

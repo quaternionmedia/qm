@@ -57,11 +57,13 @@ ROOT = _corpus_root()
 
 # (label, argv, output path, reaches_network, check_argv or None)
 #
-# Order matters twice: a renderer must run after the document it reads, and
-# status/documents.yaml runs after every file it reports on, with the loose-ends
-# join after that because the state page is one of its sources. Getting that
+# Order matters: a renderer must run after the document it reads. Getting that
 # backwards produces a document describing the previous run, which is the kind
 # of confidently-wrong artifact this corpus keeps finding.
+#
+# A document whose every fact is in this tree has no step here unless something
+# reads its file at a fixed path. It is built when it is asked for, and
+# `handbook/generated-documents.md` says which are.
 STEPS: list[tuple[str, list[str], str, bool, list[str] | None]] = [
     (
         "governance status",
@@ -131,33 +133,11 @@ STEPS: list[tuple[str, list[str], str, bool, list[str] | None]] = [
         True,
         ["ci/rollout.py", "--check"],
     ),
-    (
-        "document states",
-        ["ci/doc_status.py", "--write", "status/documents.yaml"],
-        "status/documents.yaml",
-        False,
-        ["ci/doc_status.py", "--check", "status/documents.yaml"],
-    ),
-    (
-        "document states view",
-        ["ci/doc_dashboard.py", "status/documents.yaml", "--out", "handbook/document-states.md"],
-        "handbook/document-states.md",
-        False,
-        ["ci/doc_dashboard.py", "status/documents.yaml", "--check", "handbook/document-states.md"],
-    ),
-    (
-        # Last, because it reads the state page. The join takes the harness,
-        # gate and document-state documents as its three sources, so it can
-        # only run once every one of them has been written -- running it
-        # earlier reports the previous run, the confidently-wrong artifact this
-        # ordering exists to prevent.
-        "loose ends",
-        ["ci/loose_ends.py", "--write", "loose-ends.json"],
-        "loose-ends.json",
-        False,
-        ["ci/loose_ends.py", "--check", "loose-ends.json"],
-    ),
 ]
+
+# Built when asked for, and never committed. A branch cut while they were may
+# still carry them, so a tool that skips generated documents skips these too.
+BUILT = ("status/documents.yaml", "handbook/document-states.md", "loose-ends.json")
 
 # status/gates.yaml reaches the host only for its enforcement layer, and writes
 # `unknown` instead when told not to. The others have no offline mode.
