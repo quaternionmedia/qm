@@ -83,6 +83,23 @@ function copy(at, text) {
   return button
 }
 
+/** The act a person may make: where to press, and the command that does the
+ *  same. This page makes neither. */
+function proposed(act, at) {
+  const row = make('li', 'state proposal', '')
+  const lead = act.holds.length ? `Before you ${act.act} it: ${act.holds.join('; ')}. `
+    : act.suggested ? `To ${act.act} it is your press. ` : `Whether to ${act.act} it is yours to decide. `
+  row.append(lead + 'This page does not do it. ')
+  if (act.page) {
+    const link = make('a', '', 'Open its settings on GitHub')
+    link.href = act.page
+    link.dataset.hold = `talk ${at} page`
+    row.append(link, ', or run ')
+  } else row.append('Run ')
+  row.append(make('code', '', act.command), '. Then press Done beside it. ', copy(`${at} command`, act.command))
+  return row
+}
+
 function drawTurn(turn, at, title) {
   const rows = [make('li', 'mine', turn.said || `On the list of ${title}.`)]
   if (turn.answer) rows.push(said(make('li', 'theirs', ''), turn.answer))
@@ -92,6 +109,7 @@ function drawTurn(turn, at, title) {
     row.append(make('b', '', `${one.name} ${one.stands}`))
     rows.push(said(row, `: ${one.reason}`))
   }
+  if (turn.proposal) rows.push(proposed(turn.proposal, at))
   if (turn.status === 'asking') {
     rows.push(make('li', 'state', turn.checks
       ? 'The harness asks: may three readers check that answer against the files there? They cannot change them.'
@@ -144,7 +162,8 @@ function draw(talk) {
   }
   drawn = shape
   if (begun) part('h3').textContent = talk.id || talk.title || 'Triage'
-  part('[data-where]').textContent = talk.where ? `The agent reads files in ${talk.where}.` : ''
+  part('[data-where]').textContent = talk.where ? `The agent reads files in ${talk.where}.`
+    : begun ? 'From GitHub and this computer, computed by qmcp. No model read anything.' : ''
   const rows = talk.turns.flatMap((turn, at) => drawTurn(turn, at, talk.title))
   if (!begun && going) rows.push(waiting('asking the harness', Date.now()))
   if (sent && last?.said !== sent) rows.push(make('li', 'mine', sent), waiting('sending', Date.now()))

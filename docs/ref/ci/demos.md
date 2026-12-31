@@ -230,6 +230,15 @@ qmcp asks whether its local model may read the files; the panel shows that
 question and sends the answer pressed. The model reads, says what the thing is
 and what it suggests, and takes further questions. `ci/triage.py` holds the talk.
 
+**A repository that is on GitHub and not on this computer is answered without
+a model.** qmcp's `repository_triage` tool computes what is asked of it: whether
+it is empty, which like-named repository holds work, and which files of this
+clone name it. The answer comes in seconds and nobody is asked first. Under it
+the panel names the act: a link to the repository's settings and the command
+that archives it. The page makes neither; archiving is a person's press, and
+**Done** beside the thing takes it off the list. A message typed after it goes
+to the model with those facts. A qmcp that lacks the tool is asked as above.
+
 The bar at the panel's foot takes a question at any time. Enter sends, and Shift
 with Enter starts a line. What is typed is kept until it is sent, for each thing
 apart and across a reload. A message sent while qmcp is still on the last one

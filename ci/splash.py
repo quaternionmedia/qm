@@ -374,8 +374,9 @@ def _triage(key: str, name: str) -> str:
 
 
 TRIAGE = (
-    '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. An agent on this '
-    'computer reads what is there and says what it would do. It changes nothing.</p>'
+    '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. It says what is '
+    'known of the thing and what it would do, from facts where there are facts and from an '
+    'agent on this computer otherwise. It changes nothing.</p>'
     '<div data-talk hidden><h3 tabindex="-1"></h3><p class="note" data-where></p>'
     '<ol class="talk"></ol><p class="heard" data-news role="status"></p><p class="job failed" data-why role="status"></p></div>'
     '<form><label for="triage-say">Message</label>'

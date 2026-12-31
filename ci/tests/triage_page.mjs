@@ -58,7 +58,7 @@ globalThis.fetch = (url, options) => new Promise((give, fail) => {
 const settle = () => new Promise(then => real(then, 2))
 const turn = (status, more) => ({ said: '', status, words: status, checks: false, checkers: [], reader: '', at: '',
   answer: status === 'done' ? 'ans' : '', offers: status === 'asking' ? ['approve', 'hold'] : [], busy: status === 'acting', ...more })
-const talk = (key, ...turns) => ({ key, title: key, id: key, why: '', where: 'w', turns,
+const talk = (key, ...turns) => ({ key, title: key, id: key, why: '', where: turns.some(one => one.proposal) ? '' : 'w', turns,
   going: ['acting', 'asking'].includes(turns.at(-1)?.status) })
 async function answer(which, body, status = 200) {
   const at = waiting.findIndex(one => one.act === which || one.url.endsWith(`of=${which}`))
@@ -162,6 +162,20 @@ const steps = {
     assert.equal(box.value, 'wait')
     assert.ok(!waiting.some(one => one.act === 'say'))
     assert.match(parts.ol.textContent, /small:4b/)
+  },
+  async 'an act a person may make is shown to press, and this page does not make it'() {
+    const act = { act: 'archive', command: 'gh repo archive acme/kite', page: 'https://github.com/acme/kite/settings', suggested: true, holds: [] }
+    await opened('A', turn('done', { answer: 'acme/kite is empty.', proposal: act }))
+    const row = parts.ol.all().find(one => one.className === 'state proposal')
+    assert.match(row.textContent, /your press\. This page does not do it\./)
+    assert.match(row.textContent, /gh repo archive acme\/kite/)
+    assert.equal(row.all().find(one => one.tag === 'a').href, act.page)
+    assert.ok(!parts.ol.all().some(one => one.dataset.say), 'no button here sends the act')
+    assert.match(parts['[data-where]'].textContent, /No model read anything/)
+    await opened('B', turn('done', { proposal: { ...act, page: '', suggested: false, holds: ['2 open pull request(s)'] } }))
+    const held = parts.ol.all().find(one => one.className === 'state proposal')
+    assert.match(held.textContent, /Before you archive it: 2 open pull request/)
+    assert.ok(!held.all().some(one => one.tag === 'a'))
   },
   async 'markup in an answer is text'() {
     await opened('A', turn('done', { answer: '<b>x</b> and `y`' }))
