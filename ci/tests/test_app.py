@@ -118,7 +118,7 @@ def test_a_port_something_else_holds_is_refused(monkeypatch):
     """Mutation: open whatever answers there."""
     monkeypatch.setattr(app, "serving", lambda port: False)
     with socket.socket() as other:
-        other.bind((app.splash.HOST, 0))
+        other.bind((app.HOST, 0))
         other.listen()
         said, stop = app.page_at(other.getsockname()[1])
     assert stop is None and "--port" in said

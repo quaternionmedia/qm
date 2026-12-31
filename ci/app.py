@@ -45,11 +45,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import instances  # noqa: E402
 import palette  # noqa: E402
-import splash  # noqa: E402
 
 HOME = Path.home() / ".qm" / "browsers"
 WINDOW = Path(__file__).resolve().parent / "assets" / "window"
 GECKO, BLINK = "gecko", "blink"
+HOST = instances.HOST
 
 # What a Gecko profile is told. LibreWolf empties a site's storage when it
 # closes, which would lose what the page keeps: its arrangement and its scheme.
@@ -185,7 +185,7 @@ def command(browser: Browser, program: Path, profile: Path, url: str,
 def serving(port: int, fetch=instances.fetch, declared=None) -> bool:
     """Whether the splash page is what answers there: its health answer names
     a process that a run-file of this corpus's declares on that port."""
-    status, said = fetch(f"http://{splash.HOST}:{port}/health")
+    status, said = fetch(f"http://{HOST}:{port}/health")
     if status != 200 or not isinstance(said, dict) or not said.get("pid"):
         return False
     rows = instances.read_run_files(instances.run_dirs()) if declared is None else declared
@@ -209,7 +209,8 @@ def page_at(port: int):
     """(its address, what stops it), served here where it is not up, or why
     it cannot be."""
     if serving(port):
-        return f"http://{splash.HOST}:{port}/", lambda: None
+        return f"http://{HOST}:{port}/", lambda: None
+    import splash       # only here: a window on a page that is up needs none of it
     try:
         server, declared = splash.start(port)
     except OSError as error:
@@ -221,7 +222,7 @@ def page_at(port: int):
         server.shutdown()
         server.server_close()
         declared.unlink(missing_ok=True)
-    return f"http://{splash.HOST}:{server.server_port}/", stop
+    return f"http://{HOST}:{server.server_port}/", stop
 
 
 def open_app(browser: Browser, program: Path, port: int, home: Path | None = None,
@@ -277,12 +278,14 @@ def walk(found: list[tuple[Browser, Path]], port: int) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from dashboard import BY_NAME as surfaces
+    usual = surfaces["splash"].port
     parser = argparse.ArgumentParser(prog="qm app", description=__doc__.split("\n")[0])
     parser.add_argument("--browser", choices=list(BY_NAME),
                         help=f"which to open (default: the first here of {', '.join(BY_NAME)})")
     parser.add_argument("--at", metavar="PATH", help="the program of the browser --browser names")
-    parser.add_argument("--port", type=int, default=splash.SURFACE.port,
-                        help=f"the splash page's port (default {splash.SURFACE.port})")
+    parser.add_argument("--port", type=int, default=usual,
+                        help=f"the splash page's port (default {usual})")
     what = parser.add_mutually_exclusive_group()
     what.add_argument("--list", action="store_true", dest="listing",
                       help="say which browsers it knows and which are here, and open nothing")

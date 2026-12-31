@@ -48,7 +48,6 @@ import hashlib
 import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import threading
@@ -394,9 +393,7 @@ def listening(port: int, host: str = "127.0.0.1") -> bool:
     "something is listening". The ordinary cause of a surprise is a stale
     process from an earlier session.
     """
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.settimeout(0.4)
-        return probe.connect_ex((host, port)) == 0
+    return instances.listening(port, host)
 
 
 def running() -> dict[str, dict]:

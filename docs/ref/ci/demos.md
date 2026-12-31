@@ -248,6 +248,12 @@ What holds for a triage:
   question names it. One is answered at a time, and the panel says when it is another's turn.
 - **It can be wrong.** It is a small model that has read a few files.
 
+**The page is drawn at once**, with what has been read. A panel that waits for the
+ports or the clones says that it is reading them and gives no figure until then, and
+the page asks again each second until all of it is there. What was read long ago
+is shown with its time while it is read again. `/status.json` waits for the whole
+reading. `ci/kept.py` keeps each one.
+
 A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.

@@ -268,9 +268,19 @@ document.addEventListener('pointerdown', event => {
 // about to be copied, puts the swap off for three readings at most, so a
 // forgotten selection cannot leave an old status standing.
 let putOff = 0
+// One reading at a time: a server slower than those who ask is not asked again
+// until it has answered, and then once, for whoever asked meanwhile.
+let asking = false
+let asked = false
 const still = new Map([...panels].filter(([, section]) => 'still' in section.dataset)
   .map(([id, section]) => [id, section.innerHTML]))
 async function again() {
+  if (asking) { asked = true; return }
+  asking = true
+  try { await read() } finally { asking = false }
+  if (asked) { asked = false; again() }
+}
+async function read() {
   if (document.hidden) return
   if (String(getSelection()) && putOff < 3) { putOff += 1; return }
   putOff = 0

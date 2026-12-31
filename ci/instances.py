@@ -143,10 +143,34 @@ def alive(pid: int) -> bool:
     return state not in ("Z", "X")
 
 
-def listening(port: int, host: str = HOST) -> bool:
+def dial(port: int, host: str = HOST, wait: float = 0.4) -> int:
+    """What a connection to the port came to: 0 where it was accepted.
+
+    Windows asks a port that refuses again and again before it says so, which
+    makes every closed port take the whole of `wait`. It is told to ask once."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.settimeout(0.4)
-        return probe.connect_ex((host, port)) == 0
+        if sys.platform == "win32":
+            _ask_once(probe)
+        probe.settimeout(wait)
+        return probe.connect_ex((host, port))
+
+
+def _ask_once(probe: socket.socket) -> None:
+    """Set SIO_TCP_INITIAL_RTO to the usual round trip and no second SYN. Where
+    the system will not, the dial only takes longer."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Initial(ctypes.Structure):
+        _fields_ = [("rtt", ctypes.c_ushort), ("again", ctypes.c_ubyte)]
+    said, wrote = Initial(0xFFFF, 0xFE), wintypes.DWORD()
+    ctypes.windll.ws2_32.WSAIoctl(
+        ctypes.c_size_t(probe.fileno()), wintypes.DWORD(0x98000011), ctypes.byref(said),
+        ctypes.sizeof(said), None, 0, ctypes.byref(wrote), None, None)
+
+
+def listening(port: int, host: str = HOST) -> bool:
+    return dial(port, host) == 0
 
 
 def fetch(url: str) -> tuple[int, object]:

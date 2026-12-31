@@ -36,7 +36,6 @@ import argparse
 import functools
 import io
 import json
-import logging.handlers
 import os
 import shutil
 import signal
@@ -136,7 +135,7 @@ def await_page(app, port: int, up: bool) -> bool:
 
 def declared(app, port: int) -> dict | None:
     """The run-file of the page that answers there."""
-    _, said = app.instances.fetch(f"http://{app.splash.HOST}:{port}/health")
+    _, said = app.instances.fetch(f"http://{app.HOST}:{port}/health")
     pid = said.get("pid") if isinstance(said, dict) else None
     return next((r for r in app.instances.read_run_files(app.instances.run_dirs())
                  if pid and r.get("pid") == pid and r.get("port") == port), None)
@@ -168,7 +167,7 @@ def install(args, home: Path, keeper) -> int:
     if keeper.held(app, args.port):
         raise Failed(f"something already answers on {args.port}; `qm instances --port "
                      f"{args.port}` says what. Stop it, or name another with --port")
-    print(f"The page        http://{app.splash.HOST}:{args.port}/, this machine only\n"
+    print(f"The page        http://{app.HOST}:{args.port}/, this machine only\n"
           f"Kept up by      {keeper.keeper}, {keeper.since}\n"
           f"Runs            {args.ref} at {commit[:7]}\n"
           f"Shows           the clones beside {clone}\n"
@@ -217,7 +216,7 @@ def status(args, home: Path, keeper) -> int:
     browser = keeper.find(app, app.BY_NAME[state["browser"]]) if state["browser"] else None
     window = (NO_WINDOW if not state["browser"] else
               f"{state['browser']} {version(keeper, browser) if browser else 'which is not here'}")
-    url = f"http://{app.splash.HOST}:{state['port']}/"
+    url = f"http://{app.HOST}:{state['port']}/"
     print(f"The page        {url} {'up, pid ' + str(row['pid']) if row else 'not answering'}")
     if row and row.get("session") != "service":
         print("                started by hand, so the service stands aside until it ends")
@@ -327,6 +326,8 @@ class Log(io.TextIOBase):
     """What the page prints, in a file that never outgrows `LONGEST_LOG` twice."""
 
     def __init__(self, path: Path) -> None:
+        import logging.handlers     # the shortcut keeps no log, and need not wait for it
+        self.record = lambda line: logging.LogRecord("qm", 20, "", 0, line, None, None)
         self.to = logging.handlers.RotatingFileHandler(
             path, maxBytes=LONGEST_LOG, backupCount=1, encoding="utf-8", delay=True)
         self.to.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
@@ -334,7 +335,7 @@ class Log(io.TextIOBase):
     def write(self, text: str) -> int:
         for line in text.splitlines():
             if line.strip():
-                self.to.emit(logging.LogRecord("qm", 20, "", 0, line, None, None))
+                self.to.emit(self.record(line))
         return len(text)
 
 
@@ -347,7 +348,8 @@ def serve(args, home: Path, keeper) -> int:
     if app.serving(port):
         return 0                    # one started by hand; asked again shortly
     try:
-        server, mine = app.splash.start(port, session="service")
+        import splash
+        server, mine = splash.start(port, session="service")
     except OSError as error:
         print(f"{port} cannot be bound: {error.strerror}")
         return 1
@@ -373,7 +375,7 @@ def open_it(args, home: Path, keeper) -> int:
         app = the_app(state)
         if not state["browser"]:
             raise Failed(f"it was installed with no window; the page is at "
-                         f"http://{app.splash.HOST}:{state['port']}/")
+                         f"http://{app.HOST}:{state['port']}/")
         if not app.serving(state["port"]):
             keeper.start()
             await_page(app, state["port"], True)
@@ -390,7 +392,7 @@ def open_it(args, home: Path, keeper) -> int:
             if keeper.bring_forward(pid):
                 return 0
             if browser.engine == app.BLINK:         # it opens a window beside the first
-                subprocess.Popen(app.command(browser, program, profile, f"http://{app.splash.HOST}:"
+                subprocess.Popen(app.command(browser, program, profile, f"http://{app.HOST}:"
                                              f"{state['port']}/", windowed=True))
                 return 0
             raise Failed(f"{NAME} is already open, in {browser.name}")

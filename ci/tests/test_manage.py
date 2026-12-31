@@ -232,3 +232,13 @@ def test_an_act_that_breaks_is_said_to_have_failed():
 def test_what_git_said_is_told_by_its_reason():
     assert manage._said(128, "", "Cloning...\nfatal: no such place\nhint: try\n", "") == (
         False, "fatal: no such place")
+
+
+def test_the_clones_are_not_waited_for_where_the_page_will_not():
+    """Mutation: wait for the first reading whatever is asked."""
+    import threading
+    go = threading.Event()
+    estate = manage.Estate(lambda: go.wait(10) and [{**a_row(), "state": manage.ABSENT}], dict, {})
+    assert estate.now(wait=0) is None and estate.age() is None
+    go.set()
+    assert [r["id"] for r in estate.now()] == [a_row()["id"]] and estate.age() is not None

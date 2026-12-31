@@ -19,13 +19,12 @@ import dataclasses
 import getpass
 import json
 import os
-import plistlib
 import shlex
 import shutil
 import subprocess
 import sys
+from html import escape
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 CI_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(CI_DIR))
@@ -186,7 +185,9 @@ class Keeper:
 def task_xml(command: list[str], user: str) -> str:
     """At sign-in, and every minute after. A start asked for while it runs is
     ignored, so the minute is how an ended page comes back: Task Scheduler's own
-    restart is for a task that could not be started, not for one that ended."""
+    restart is for a task that could not be started, not for one that ended. Its
+    usual priority, 7, puts a task and all it starts behind every other program;
+    5 is what a program a person opens has."""
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>{escape(WHAT)}. Written by `qm service`.</Description></RegistrationInfo>
@@ -200,6 +201,7 @@ def task_xml(command: list[str], user: str) -> str:
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>5</Priority>
   </Settings>
   <Actions Context="Author"><Exec><Command>{escape(command[0])}</Command><Arguments>{escape(subprocess.list2cmdline(command[1:]))}</Arguments></Exec></Actions>
 </Task>
@@ -411,7 +413,7 @@ class Wsl(Windows):
         if program is None:
             raise Failed(f"{browser.name} is no longer on Windows")
         profile = self.qm / "browsers" / "profiles" / f"wsl-{self.distro}"
-        url = f"http://{app.splash.HOST}:{state['port']}/"
+        url = f"http://{app.HOST}:{state['port']}/"
         app.prepare(browser, profile, url)
         return app.command(browser, self.path(program), self.path(profile), url, "wsl",
                            windowed=True)
@@ -466,6 +468,7 @@ class Mac(Posix):
 
     def register(self) -> None:
         self.unit.parent.mkdir(parents=True, exist_ok=True)
+        import plistlib
         self.unit.write_bytes(plistlib.dumps({
             "Label": LABEL, "ProgramArguments": argv(self.home, "run", "darwin"),
             "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": AGAIN,
@@ -478,6 +481,7 @@ class Mac(Posix):
         for folder in ("MacOS", "Resources"):
             (inside / folder).mkdir(parents=True, exist_ok=True)
         (inside / "Resources" / "qm.icns").write_bytes(icon.icns())
+        import plistlib
         (inside / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleIdentifier": f"{LABEL}.open",
             "CFBundleExecutable": NAME, "CFBundleIconFile": "qm", "CFBundlePackageType": "APPL",

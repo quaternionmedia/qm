@@ -29,7 +29,8 @@ page = dock.page(
 - **The arrangement** is `row`, `column` and `stack`; a stack's first panel is in
   front. A panel the arrangement leaves out starts closed, in the menu.
 - **`refresh=10`** reads the page again every ten seconds and replaces what is in
-  each panel, keeping the arrangement, the scroll and the focus. `lost` is what
+  each panel, keeping the arrangement, the scroll and the focus. It waits for one
+  reading to end before it asks for the next. `lost` is what
   the page says when its server stops answering.
 - **`styles`** is the path of the page's own stylesheet, for what is inside its
   panels, or a tuple of several. It names colours as tokens: `var(--qm-ok)`, never a value.

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -36,7 +37,7 @@ def test_a_second_reading_of_this_machine_parses_nothing(monkeypatch):
 
     def parsed(*_, **__):
         raise AssertionError("parsed again")
-    monkeypatch.setattr(documents.yaml, "load", parsed)
-    monkeypatch.setattr(documents.yaml, "safe_load", parsed)
+    monkeypatch.setattr(yaml, "load", parsed)
+    monkeypatch.setattr(yaml, "safe_load", parsed)
     splash.performing()
     assert any("family demo" in why for why in splash.instances.reserved_ports().values())
