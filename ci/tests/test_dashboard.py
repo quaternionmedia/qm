@@ -175,6 +175,8 @@ def test_start_registered_names_who_starts_a_stack_and_starts_none_of_it(machine
         {"name": "local", "families": [], "repos": ["alfred"],
          "registered_at": "2026-10-30T00:00:00Z"}), encoding="utf-8")
     started = []
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "family.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(dashboard, "repo_of", lambda s: tmp_path)
     monkeypatch.setattr(dashboard, "listening", lambda port: False)
     monkeypatch.setattr(dashboard, "docker_answers", lambda: True)
@@ -204,7 +206,8 @@ def test_without_docker_the_local_run_is_the_one_named(tmp_path, monkeypatch):
     machine with none is told to run what cannot start."""
     editor = dashboard.BY_NAME["editor"]
     (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts" / "host.py").write_text("", encoding="utf-8")
+    for name in ("host.py", "family.py"):
+        (tmp_path / "scripts" / name).write_text("", encoding="utf-8")
     monkeypatch.setattr(dashboard, "docker_answers", lambda: False)
     command, note = dashboard.bring_up(editor, tmp_path)
     assert command == "./al host up" and "MongoDB" in note
@@ -223,7 +226,7 @@ def stack(tmp_path, monkeypatch, command, docker=False, needs=0):
     monkeypatch.delenv("ALFRED_HOST_DB", raising=False)
     return dataclasses.replace(
         dashboard.BY_NAME["editor"], port=free_port(), command=("up.sh", "contained"),
-        without_docker=("up.sh",), without_docker_file="host.py", without_docker_port=needs,
+        command_file="up.sh", without_docker=("up.sh",), without_docker_file="host.py", without_docker_port=needs,
         stops=(("down.sh",), ("down.sh",)))
 
 
@@ -255,6 +258,43 @@ def test_a_stack_says_what_it_lacks_before_it_starts_anything(tmp_path, monkeypa
     ok, detail = dashboard.start(one, tmp_path)
     assert ok is False and "Docker is not running" in detail and "MongoDB" in detail
     assert not (tmp_path / "said").exists()
+
+
+def test_containers_are_brought_up_in_the_checkout_that_has_the_command(tmp_path, monkeypatch):
+    """The clone is on an old branch and a worktree is not. Mutation: run it in
+    the clone whatever is there, and its command is unknown."""
+    clone, tree = tmp_path / "clone", tmp_path / "tree"
+    (clone / ".git" / "worktrees" / "tree").mkdir(parents=True)
+    tree.mkdir()
+    (clone / ".git" / "worktrees" / "tree" / "gitdir").write_text(f"{tree / '.git'}\n", encoding="utf-8")
+    one = stack(tree, monkeypatch, 'echo "ran $1" > said', docker=True)
+    assert dashboard.by_hand(one, clone)[0].endswith("tree && up.sh contained")
+    up = iter([False, True, True])                   # its port, before and after
+    monkeypatch.setattr(dashboard, "listening", lambda port: next(up, False))
+    assert dashboard.start(one, clone)[0] is True
+    assert (tree / "said").read_text().strip() == "ran contained" and not (clone / "said").exists()
+    assert dashboard.running()["editor"]["repo"] == str(tree)
+
+
+def test_a_command_no_checkout_has_is_said_and_never_run(tmp_path, monkeypatch):
+    """Mutation: fall back to the clone, and a person reads its usage."""
+    one = dataclasses.replace(stack(tmp_path, monkeypatch, "echo ran > said", docker=True),
+                              command_file="scripts/family.py")
+    command, note = dashboard.bring_up(one, tmp_path)
+    assert command == "" and "has `up.sh contained`" in note and "scripts/family.py" in note
+    assert dashboard.start(one, tmp_path) == (False, note) and not (tmp_path / "said").exists()
+    assert "&&" not in dashboard.by_hand(one, tmp_path)[0]
+
+
+def test_what_went_wrong_is_shown_from_above_a_long_usage(tmp_path):
+    """Mutation: show the last lines alone, and they are a list of commands."""
+    log = tmp_path / "log"
+    usage = [f"command {n}" for n in range(9)]
+    log.write_text("\n".join(["hello", "Unknown command: family", "Error when running family up", *usage]))
+    said = dashboard.tail(log, 0)
+    assert "Unknown command: family" in said and "command 8" in said and "hello" not in said
+    log.write_text("\n".join([*usage, "Error: no disk"]))
+    assert dashboard.tail(log, 0).count("\n") == 5 and "..." not in dashboard.tail(log, 0)
 
 
 def test_a_stack_that_fails_says_what_it_printed(tmp_path, monkeypatch):

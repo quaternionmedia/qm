@@ -47,6 +47,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -134,6 +135,10 @@ class Surface:
     `handbook/running-several-repositories.md`: started when named and never
     a second time, and never by `--start-registered`. `command` runs in its
     repository as written, not under `uv run`, and ends once the stack is up."""
+
+    command_file: str = ""
+    """The file in the repository that holds `command`. A clone may be on a branch
+    too old to have it, so a stack runs in the first checkout that does."""
 
     without_docker: tuple[str, ...] = ()
     """The command that brings the same thing up as processes on this machine,
@@ -223,6 +228,7 @@ SURFACES: tuple[Surface, ...] = (
         name="editor", repo="alfred", installs=(),
         role="a video editor in the browser", port=1732, constant="root three",
         command=("./al", "family", "up"), detachable=False, owner_starts=True,
+        command_file="scripts/family.py",
         health="/healthz",
         dataview="/",
         also={"/api": "its API"},
@@ -283,6 +289,12 @@ def checkout_with(repo: Path, file: str) -> Path | None:
         except OSError:
             continue
     return next((c for c in kept if (c / file).is_file()), None)
+
+
+def runs_in(surface: Surface, repo: Path, contained: bool) -> Path | None:
+    """The checkout a stack's command is run in, or None where none has it."""
+    file = surface.command_file if contained else surface.without_docker_file
+    return checkout_with(repo, file) if file else repo
 
 
 LOCKS = ("uv.lock", "package-lock.json", "web/package-lock.json")
@@ -371,9 +383,13 @@ def docker_answers(fresh_for: float = 30.0, wait: float = 5.0) -> bool:
 def bring_up(surface: Surface, repo: Path) -> tuple[str, str]:
     """The command that brings an owner's stack up on this machine now, and
     what to know first: its containers where Docker answers, and the same
-    programs as local processes where it does not."""
+    programs as local processes where it does not. No command where Docker
+    answers and no checkout here has it."""
     containers = " ".join(surface.command)
     if not surface.without_docker or docker_answers():
+        if runs_in(surface, repo, True) is None:
+            return "", (f"No checkout of {surface.repo} on this computer has `{containers}`. "
+                        f"Check out a branch of it that has {surface.command_file}")
         return containers, surface.note
     local = " ".join(surface.without_docker)
     if surface.without_docker_file and not checkout_with(repo, surface.without_docker_file):
@@ -383,6 +399,16 @@ def bring_up(surface: Surface, repo: Path) -> tuple[str, str]:
     missing = (f" Nothing answers on port {port} yet" if port and not listening(port) else "")
     return local, (f"Docker is not running, so this runs it as processes on this "
                    f"computer. It needs {surface.without_docker_needs}.{missing}")
+
+
+def by_hand(surface: Surface, repo: Path) -> tuple[str, str]:
+    """`bring_up` as a line to type, in the checkout that has the command."""
+    command, note = bring_up(surface, repo)
+    if not command:
+        return "nothing here can start it", note
+    local = command == " ".join(surface.without_docker)
+    where = runs_in(surface, repo, not local) or repo
+    return f"cd {surface.repo if where == repo else instances.tilde(where)} && {command}", note
 
 
 def listening(port: int, host: str = "127.0.0.1") -> bool:
@@ -495,7 +521,7 @@ def start_stack(surface: Surface, repo: Path, wait: float = STACK_WAIT) -> tuple
     contained = docker_answers()
     command, stops = ((surface.command, surface.stops[0]) if contained else
                       (surface.without_docker, surface.stops[1]))
-    where = repo if contained else checkout_with(repo, surface.without_docker_file)
+    where = runs_in(surface, repo, contained)
     if where is None:
         return False, bring_up(surface, repo)[1]
     if not contained:
@@ -563,15 +589,25 @@ def await_port(child: subprocess.Popen, port: int, wait: float,
         time.sleep(poll)
 
 
+SAYS_WHY = re.compile(r"(?i)\b(error|fatal|failed|unknown command|no such)\b")
+
+
 def tail(log: Path, offset: int, lines: int = 6) -> str:
-    """The last lines this start wrote to its log, indented."""
+    """The last lines this start wrote to its log, indented. Where none of them
+    says what went wrong, the last line that does comes first, with the one
+    above it: a command may print its whole usage after its error."""
     try:
         with log.open("rb") as handle:
             handle.seek(offset)
             text = handle.read().decode("utf-8", errors="replace")
     except OSError:
         return "    (the log could not be read)"
-    kept = [line for line in text.splitlines() if line.strip()][-lines:]
+    said = [line for line in text.splitlines() if line.strip()]
+    kept = said[-lines:]
+    if not any(map(SAYS_WHY.search, kept)):
+        at = max((i for i, line in enumerate(said) if SAYS_WHY.search(line)), default=None)
+        if at is not None:
+            kept = [*said[max(at - 1, 0):at + 1], "...", *kept]
     return "\n".join(f"    {line}" for line in kept) or "    (it wrote nothing)"
 
 
@@ -740,8 +776,8 @@ def start_registered(wait: float | None = None,
         elif listening(surface.port):
             print(f"{surface.name}: {surface.port} already answers; left as it is")
         elif surface.owner_starts:
-            command, note = bring_up(surface, repo)
-            print(f"{surface.name}: cd {surface.repo} && {command}")
+            line, note = by_hand(surface, repo)
+            print(f"{surface.name}: {line}")
             print(f"{'':<{len(surface.name) + 2}}({note})")
         else:
             ok, detail = start(surface, repo, wait)
@@ -825,8 +861,8 @@ def report() -> int:
                       f"clone. Nothing here can start it")
                 continue
             if surface.owner_starts:
-                command, note = bring_up(surface, repo)
-                print(f"  {surface.name:<10} cd {surface.repo} && {command}")
+                line, note = by_hand(surface, repo)
+                print(f"  {surface.name:<10} {line}")
                 print(f"  {'':<10} ({note})")
                 continue
             if unprepared(repo):
