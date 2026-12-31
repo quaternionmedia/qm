@@ -814,8 +814,9 @@ def report() -> int:
             record = started.get(surface.name)
             if record and still_ours(record):
                 where = started_from(record, surface)
-                state += (f" (started here, pid {record['pid']}"
-                          f"{', from ' + where if where else ''})")
+                # A stack's record names what stops it, and no process.
+                pid = f", pid {record['pid']}" if record.get("pid") else ""
+                state += f" (started here{pid}{', from ' + where if where else ''})"
         else:
             state = "nothing listening"
             missing.append(surface)

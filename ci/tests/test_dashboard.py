@@ -230,9 +230,10 @@ def stack(tmp_path, monkeypatch, command, docker=False, needs=0):
         stops=(("down.sh",), ("down.sh",)))
 
 
-def test_a_stack_is_started_by_its_own_command_and_stopped_by_it(tmp_path, monkeypatch):
+def test_a_stack_is_started_by_its_own_command_and_stopped_by_it(tmp_path, monkeypatch, capsys):
     """Mutation: run the containers' command where Docker is down, or keep no
-    record, and the page offers no Stop."""
+    record, and the page offers no Stop. Ask the record for a pid, and the
+    report of a stack that is up ends in an error."""
     one = stack(tmp_path, monkeypatch, 'echo "ran $1" > said')
     up = iter([False, True, True])                   # its port, before and after
     monkeypatch.setattr(dashboard, "listening", lambda port: next(up, False))
@@ -240,6 +241,10 @@ def test_a_stack_is_started_by_its_own_command_and_stopped_by_it(tmp_path, monke
     assert ok is True and "without Docker" in detail
     assert (tmp_path / "said").read_text().strip() == "ran"
     assert dashboard.running()["editor"]["stop"] == ["down.sh"]
+    with monkeypatch.context() as while_up:
+        while_up.setattr(dashboard, "listening", lambda port: True)
+        while_up.setattr(dashboard, "repo_of", lambda s: tmp_path)
+        assert dashboard.report() == 0 and "(started here)" in capsys.readouterr().out
     assert dashboard.stop("editor") == (True, "stopped")
     assert (tmp_path / "stopped").is_file() and dashboard.running() == {}
 
