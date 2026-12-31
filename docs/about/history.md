@@ -3,6 +3,16 @@
 !!! info "Where the reasons live"
     This page names what happened. The reasons — incidents, lessons, and arguments — live in [perspectives/](https://github.com/quaternionmedia/qm/tree/main/perspectives), the corpus's collection of dated, attributed opinion.
 
+## Before the corpus
+
+Quaternion Media wrote down what it was for in 2020, before it had a corpus. The vision was to help people make things. The mission was to run open-source code as a service without making any of it proprietary: charge for the work of putting it in place, and never for the code.
+
+The goals beside it were to build the tools the group itself used, to make open-source projects easier to develop, deploy and understand, and to help the open-source community last.
+
+Its governance was a few lines on the same page: experiment locally, commit often and in small related pieces, and have a team review what reaches the main branch. One repository was to hold the governance, and each project was to keep its own rules beside its own work.
+
+The charter restates much of this as principles. *Commons-first economics*, *Ownership is the deliverable* and *Public by default* are the nearest to it, and [Architecture](architecture.md) describes how one shared source and each project's own rules fit together now.
+
 ## How the corpus started
 
 The [corpus](../ref/glossary.md#corpus){ .glossary-term } began as a charter ([PRINCIPLES.md](https://github.com/quaternionmedia/qm/blob/main/PRINCIPLES.md)) and a set of draft decision records cut from it. The records, the [seed](../ref/glossary.md#seed){ .glossary-term } template, and the CI tooling grew from there, shaped by each project adoption.
