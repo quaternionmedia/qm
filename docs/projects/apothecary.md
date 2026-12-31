@@ -20,7 +20,7 @@ Parts written as OpenSCAD from Python, and a viewer in the browser that zooms fr
 ```sh
 git clone --recurse-submodules https://github.com/quaternionmedia/apothecary.git
 cd apothecary && uv sync
-uv run apothecary serve --demo
+uv run apothecary serve --simulated
 ```
 
 Then open `127.0.0.1:6283/viewer`. The demo's printer and devkit are simulated, so nothing real is touched.
@@ -176,7 +176,7 @@ on this machine
 
 ## Personal data stays on the device
 
-The server answers this machine only, and the process connects to nothing but a tool's publisher, when that tool is installed. A lighting console's levels may arrive, each on one UDP port, and are never answered. Under `serve --demo` the printer and the devkit are simulated and no real serial port is opened.
+The server answers this machine only, and the process connects to nothing but a tool's publisher, when that tool is installed. A lighting console's levels may arrive, each on one UDP port, and are never answered. Under `serve --simulated` the printer and the devkit are simulated and no real serial port is opened.
 
 </section>
 
