@@ -197,7 +197,7 @@ details:
       run:
         - git clone --recurse-submodules https://github.com/quaternionmedia/apothecary.git
         - cd apothecary && uv sync
-        - uv run apothecary serve --demo
+        - uv run apothecary serve --simulated
       then: Then open `127.0.0.1:6283/viewer`. The demo's printer and devkit are simulated, so nothing real is touched.
     picture:
       path: walkthrough/screenshots/02-05-the-bench-at-the-garage-s-root-an-ender-3-at-one-e.png
@@ -254,7 +254,7 @@ details:
           The server answers this machine only, and the process connects to
           nothing but a tool's publisher, when that tool is installed. A
           lighting console's levels may arrive, each on one UDP port, and are
-          never answered. Under `serve --demo` the printer and the devkit are
+          never answered. Under `serve --simulated` the printer and the devkit are
           simulated and no real serial port is opened.
     built:
       title: A library, a server and a page

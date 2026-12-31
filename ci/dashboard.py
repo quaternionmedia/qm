@@ -217,13 +217,13 @@ SURFACES: tuple[Surface, ...] = (
     Surface(
         name="parts", repo="apothecary",
         role="designs parts, and runs the machines that make them", port=6283, constant="tau",
-        command=("apothecary", "serve", "--demo", "--port", "6283"),
+        command=("apothecary", "serve", "--simulated", "--port", "6283"),
         detachable=True,
         dataview="/viewer",
         also={"/docs": "its guides",
               "/openapi.json": "its API as data"},
         note="started here it drives no real machine. `apothecary serve` "
-             "without --demo does"),
+             "without --simulated does"),
     Surface(
         name="editor", repo="alfred", installs=(),
         role="a video editor in the browser", port=1732, constant="root three",
