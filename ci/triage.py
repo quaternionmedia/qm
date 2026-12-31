@@ -47,7 +47,7 @@ SAID_BY = "a person, on the QM dashboard"
 KNOWN = 1500        # characters of what is known; the model's window is small
 LONGEST = 2000      # characters a person may send at once
 
-WORDS = {"recorded": "waiting to start", "unresolved": "waiting to start",
+WORDS = {"recorded": "It did not start.", "unresolved": "It did not start.",
          "asking": "waiting for your answer", "consented": "starting", "acting": "working",
          "refused": "held, so nothing ran", "unanswered": "nobody answered in time, so nothing ran",
          "done": "answered", "failed": "it failed"}
@@ -120,6 +120,14 @@ def wording(item: dict, facts: str, here: bool) -> str:
         f"What is suggested: {item['how']}", facts, where,
         "Then say in a few plain sentences: what this is, what would be lost by doing it, "
         "and what you suggest. Name the files you read."]))
+
+
+def why_not(output: list[str]) -> str:
+    """What a run that ended before anybody was asked said of it, without the
+    lines that say where it got to or what it spent."""
+    kept = [line.strip() for line in output if line.strip() and not re.match(
+        r"\s*(\[|summary:|clone:|consent:|This budget|\d+ of \d+ authorised)|.*  stages: ", line)]
+    return "\n".join(kept)[-400:]
 
 
 STANDS = {"yes": "agrees", "no": "disagrees", "none": "not counted"}
@@ -250,7 +258,8 @@ class Triage:
                 found["turns"].append({
                     "said": turn["said"], "status": status, "words": WORDS.get(status, status),
                     "checks": turn.get("checks", False), "checkers": checkers,
-                    "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers})
+                    "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers,
+                    "busy": status in ("consented", "acting"), "at": row.get("updated_at") or ""})
             last = found["turns"][-1]
             for earlier in found["turns"][:-1]:
                 earlier["offers"] = []
@@ -269,11 +278,11 @@ class Triage:
                 run, new = self.ask("/v1/instructions/voice"), last["status"] in ("recorded", "unresolved")
                 mine = run.get("request_id") == talk["turns"][-1]["instruction"]
                 if run.get("running") and mine:         # started, and not yet on its row
-                    found["going"], last["offers"], last["words"] = True, [], "starting"
+                    found["going"], last["offers"], last["words"], last["busy"] = True, [], "starting", True
                 elif run.get("running") and new:
                     found["why"] = "The harness is busy with something else, and does one at a time."
-                elif mine and new:
-                    found["why"] = "\n".join(run.get("output") or [])[-400:]
+                elif new:
+                    found["why"] = why_not(run.get("output") or []) if mine else ""
         except Unreachable as error:
             found["why"] = str(error)
         return found

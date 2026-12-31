@@ -116,8 +116,11 @@ def test_a_harness_that_is_down_or_busy_is_said_so(harness, talks):
     harness.status = "failed"                        # asked again, and its row not yet written
     assert talks.read("k")["going"] and talks.read("k")["turns"][0]["offers"] == []
     harness.status = "recorded"
-    harness.run = {"running": False, "request_id": "i1", "output": ["no model here"]}
-    assert "no model here" in talks.read("k")["why"]
+    harness.run = {"running": False, "request_id": "i1", "output": [
+        "  [asking] x", "  i1  recorded  stages: instruction > clone", "      clone: X  carrying 0",
+        "      nothing was asked: no model here", "  0 of 1 authorised call(s) made", "  summary: Held."]}
+    shown = talks.read("k")
+    assert shown["why"] == "nothing was asked: no model here" and shown["turns"][0]["words"] == "It did not start."
 
 
 def test_what_the_agent_reads_is_said_while_it_works(harness, talks):

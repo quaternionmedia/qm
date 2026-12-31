@@ -115,8 +115,30 @@ tbody th { font-weight: 600; }
 .talk [data-stands="agrees"] { border-left-color: var(--qm-ok); }
 .talk [data-stands="disagrees"] { border-left-color: var(--qm-warn); }
 .talk .state { padding: 0; background: none; white-space: normal; font-weight: 400; font-size: .875rem; }
-[data-triage-pane] label { font-size: .875rem; color: var(--qm-muted); }
+.talk .acts { max-width: none; margin: 0; }
+.talk .wait { display: flex; align-items: center; gap: 8px; color: var(--qm-muted); font-size: .875rem; }
+.clock { font-variant-numeric: tabular-nums; }
+/* Three dots while something is awaited, and a bar's edge while a press is. */
+.dots { width: 22px; height: 6px; flex: none; background: radial-gradient(circle, var(--qm-accent) 2.5px, transparent 3px) 0 / 8px 6px; animation: wait 1.2s steps(4, jump-none) infinite; }
+@keyframes wait { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+[data-busy] { border-color: var(--qm-accent) !important; }
+@media (prefers-reduced-motion: reduce) { .dots { animation: none; } }
+/* The bar stays at the panel's foot, however long or short the talk is. */
+.dock section[data-panel="triage"] { padding-bottom: 0; }
+[data-triage-pane] { display: flex; flex-direction: column; min-height: 100%; }
+[data-triage-pane] h3 { outline-offset: 4px; }
+[data-triage-pane] form {
+  position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 8px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px;
+  align-items: end; background: var(--qm-surface); border-top: 1px solid var(--qm-line);
+}
+[data-triage-pane] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-triage-pane] textarea {
-  display: block; box-sizing: border-box; width: 100%; max-width: 68ch; margin-top: 4px; padding: 8px; resize: vertical;
+  box-sizing: border-box; width: 100%; min-height: 38px; max-height: 9.5em; padding: 7px 10px; resize: none;
   font: inherit; color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
 }
+[data-triage-pane] form button {
+  height: 38px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-accent); border-radius: 3px;
+}
+[data-triage-pane] form button[aria-disabled] { color: var(--qm-muted); border-color: var(--qm-line); cursor: default; }
+[data-triage-pane] form .note { grid-column: 1 / -1; margin: 0; display: flex; justify-content: space-between; font-size: .75rem; }
