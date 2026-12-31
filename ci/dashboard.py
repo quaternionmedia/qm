@@ -26,18 +26,17 @@ detaches a server into its own process, records its pid, and waits until its
 port answers; a server that exits first, or does not answer within `--wait`
 seconds, is reported as not started, with the end of its log. The terminal
 front end draws where it is run, so for it this prints the command instead.
-alfred's editor is a stack that one session starts and every other shares, so
-for it this prints who starts it, and which command: its containers where
-Docker answers, the same programs as processes on this machine where it does
-not. Every other surface is a process already and needs no Docker. `--stop` ends only a pid this
+alfred's editor is a stack that everyone here shares, so `--start` leaves one
+that is up: it runs its containers where Docker answers, and the same programs
+as processes on this machine where it does not. Every other surface is a process already and needs no Docker. `--stop` ends only a pid this
 command started, and only while that pid is still the process it started;
 then it withdraws every run-file naming the port it freed whose process is
 gone, the server's own among them.
 
 The ports are defaults, each overridable: pi for the harness, e for the web
 front end, phi for the terminal one, root two for the prose reader, tau for
-apothecary's viewer, root three for alfred's editor, the twelfth root of
-two, a semitone, for joe, and root five for the splash page that lists them
+apothecary's viewer, root three for alfred's editor, the cube root of
+two, a major third, for joe, and root five for the splash page that lists them
 all. Each is its constant's first four digits.
 `docs/ref/ci/demos.md` describes the surfaces.
 """
@@ -45,11 +44,14 @@ all. Each is its constant's first four digits.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,10 +74,14 @@ STATE = Path(os.environ.get("QM_DASHBOARD_STATE")
 # environment before the server imports anything.
 WAIT = 60.0
 GONE = 15.0
+# The same of a stack: a first run builds its images.
+STACK_WAIT = 900.0
 
 # Every surface runs under its own repository's environment, because each has
 # its own dependencies and this corpus's interpreter has none of them.
 RUNNER = ("uv", "run", "--no-sync")
+# `--inexact` leaves what a person added to the environment where it is.
+UV_SYNC = ("uv", "sync", "--inexact")
 
 
 @dataclass(frozen=True)
@@ -125,11 +131,10 @@ class Surface:
     """The path its health answer is on, the only one `qm instances` asks."""
 
     owner_starts: bool = False
-    """Whether one session owns starting it: a stack in containers, brought up
-    once and used by every other session, per
-    `handbook/running-several-repositories.md`. This command starts and stops
-    none of it, and `command` runs in its repository as written, not under
-    `uv run`."""
+    """Whether it is one stack that everybody here shares, per
+    `handbook/running-several-repositories.md`: started when named and never
+    a second time, and never by `--start-registered`. `command` runs in its
+    repository as written, not under `uv run`, and ends once the stack is up."""
 
     without_docker: tuple[str, ...] = ()
     """The command that brings the same thing up as processes on this machine,
@@ -143,6 +148,26 @@ class Surface:
     """The file in the repository that holds that command, so a checkout too
     old to have it is told so rather than told to run it."""
 
+    without_docker_port: int = 0
+    """The port of what that command needs and does not start: asked first, so
+    a person is told before anything is started."""
+
+    stops: tuple[tuple[str, ...], tuple[str, ...]] = ((), ())
+    """What stops a stack brought up by `command`, and by `without_docker`."""
+
+    installs: tuple[tuple[str, tuple[str, ...]], ...] = ((".", UV_SYNC),)
+    """`prepare` as commands to run, each with the folder it runs in. They
+    download what the repository's own lock files name."""
+
+    own_ports: dict[int, str] = field(default_factory=dict)
+    """Ports it holds beside `port`, and what answers on each."""
+
+    wait: float = WAIT
+    """How long a cold start may take before its port answers."""
+
+
+# alfred, vox and otto look for joe's API here: the twelfth root of two, a semitone.
+JOE_API = 1059
 
 SURFACES: tuple[Surface, ...] = (
     Surface(
@@ -167,6 +192,7 @@ SURFACES: tuple[Surface, ...] = (
         look="the Estate tab shows what is up. For the harness's work, press + "
              "and choose Topology",
         prepare="uv sync, then in web/: npm install && npm run build",
+        installs=((".", UV_SYNC), ("web", ("npm", "install")), ("web", ("npm", "run", "build"))),
         note="draws the harness's topology as a graph"),
     Surface(
         name="terminal", repo="dossier",
@@ -195,7 +221,7 @@ SURFACES: tuple[Surface, ...] = (
         note="started here it drives no real machine. `apothecary serve` "
              "without --demo does"),
     Surface(
-        name="editor", repo="alfred",
+        name="editor", repo="alfred", installs=(),
         role="a video editor in the browser", port=1732, constant="root three",
         command=("./al", "family", "up"), detachable=False, owner_starts=True,
         health="/healthz",
@@ -204,21 +230,26 @@ SURFACES: tuple[Surface, ...] = (
         note="one stack serves everybody here, with joe beside it. Look for "
              "one that is up before starting another",
         without_docker=("./al", "host", "up"),
-        without_docker_needs="a MongoDB this machine can reach, and the "
-                             "installs `docs/host-run.md` lists",
-        without_docker_file="scripts/host.py"),
+        without_docker_needs="a MongoDB on port 27018, and the installs its "
+                             "docs/host-run.md lists",
+        without_docker_file="scripts/host.py", without_docker_port=27018,
+        stops=(("./al", "family", "down"), ("./al", "host", "down"))),
     Surface(
         name="speech", repo="joe",
-        role="turns speech into text, for alfred's captions", port=1059,
-        constant="twelfth root of two",
-        command=("uvicorn", "api:app", "--host", "127.0.0.1", "--port", "1059"),
+        role="records, transcribes and shows sound as notes; alfred's captions come from it",
+        port=1259, constant="cube root of two",
+        command=("joe", "serve", "--port", "1259", "--api-port", str(JOE_API),
+                 "--state", "Data/serve"),
         detachable=True,
         health="/api/health",
-        dataview="/docs",
-        also={"/api/health": "whether it is up"},
-        note="`./al family up` starts it beside alfred's editor"),
+        dataview="/joe/",
+        own_ports={JOE_API: "its API"},
+        prepare="uv sync && npm ci",
+        installs=((".", UV_SYNC), (".", ("npm", "ci"))),
+        wait=150.0,
+        note="alfred uses the one that is up"),
     Surface(
-        name="splash", repo="qm",
+        name="splash", repo="qm", installs=(),
         role="one page with every repository and demo, its state and its controls",
         port=2236, constant="root five",
         command=("qm", "splash", "--port", "2236"), detachable=True,
@@ -241,6 +272,72 @@ def repo_of(surface: Surface) -> Path | None:
         if (found / "pyproject.toml").is_file():
             return found
     return None
+
+
+def checkout_with(repo: Path, file: str) -> Path | None:
+    """The checkout of a repository that holds a file: the clone itself, or a
+    worktree of it on a branch that has it."""
+    kept = [repo]
+    for one in sorted((repo / ".git" / "worktrees").glob("*/gitdir")):
+        try:
+            kept.append(Path(one.read_text(encoding="utf-8").strip()).parent)
+        except OSError:
+            continue
+    return next((c for c in kept if (c / file).is_file()), None)
+
+
+LOCKS = ("uv.lock", "package-lock.json", "web/package-lock.json")
+STAMP = Path(".venv") / "qm-installed"
+
+
+def _locks(repo: Path) -> str:
+    said = hashlib.sha256()
+    for name in LOCKS:
+        if (repo / name).is_file():
+            said.update((repo / name).read_bytes())
+    return said.hexdigest()
+
+
+def needs_install(surface: Surface, repo: Path) -> bool:
+    """Whether a repository lacks what it runs on, or its lock files have moved
+    since that was installed."""
+    if not surface.installs:
+        return False
+    if unprepared(repo):
+        return True
+    if (repo / STAMP).is_file():
+        return (repo / STAMP).read_text(encoding="utf-8") != _locks(repo)
+    # Installed by hand: judged by which is newer.
+    for lock, marks in (("uv.lock", (".venv/pyvenv.cfg", ".venv/Lib/site-packages",
+                                     *(p.relative_to(repo).as_posix() for p in
+                                       (repo / ".venv").glob("lib/python*/site-packages")))),
+                        ("package-lock.json", ("node_modules/.package-lock.json",)),
+                        ("web/package-lock.json", ("web/node_modules/.package-lock.json",))):
+        if (repo / lock).is_file():
+            at = [(repo / m).stat().st_mtime for m in marks if (repo / m).exists()]
+            if not at or max(at) < (repo / lock).stat().st_mtime:
+                return True
+    return False
+
+
+def install(surface: Surface, repo: Path) -> tuple[bool, str]:
+    """Run what `prepare` names, stopping at the first that fails."""
+    log = STATE.parent / f"{surface.name}-install.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    for folder, command in surface.installs:
+        program = shutil.which(command[0])       # `npm` is a script on Windows
+        if program is None:
+            return False, f"{command[0]} is not installed on this computer, and {surface.repo} needs it"
+        with log.open("a", encoding="utf-8") as handle:
+            offset = handle.tell()
+            done = subprocess.run([program, *command[1:]], cwd=repo / folder, stdout=handle,
+                                  stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=False,
+                                  env={**os.environ, "VIRTUAL_ENV": ""},
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if done.returncode:
+            return False, f"`{' '.join(command)}` failed. The end of {log}:\n{tail(log, offset)}"
+    (repo / STAMP).write_text(_locks(repo), encoding="utf-8")
+    return True, "installed; it can be started"
 
 
 def unprepared(repo: Path) -> bool:
@@ -280,13 +377,13 @@ def bring_up(surface: Surface, repo: Path) -> tuple[str, str]:
     if not surface.without_docker or docker_answers():
         return containers, surface.note
     local = " ".join(surface.without_docker)
-    if surface.without_docker_file and not (repo / surface.without_docker_file).is_file():
+    if surface.without_docker_file and not checkout_with(repo, surface.without_docker_file):
         return containers, (f"Start Docker first. This checkout of {surface.repo} has no "
                             f"`{local}`, which runs it without")
-    return local, (f"Docker does not answer here, so this runs it as processes "
-                   f"on this machine. It needs {surface.without_docker_needs}. "
-                   f"One session starts it and the others use it: ask before "
-                   f"starting a second")
+    port = surface.without_docker_port
+    missing = (f" Nothing answers on port {port} yet" if port and not listening(port) else "")
+    return local, (f"Docker is not running, so this runs it as processes on this "
+                   f"computer. It needs {surface.without_docker_needs}.{missing}")
 
 
 def listening(port: int, host: str = "127.0.0.1") -> bool:
@@ -316,7 +413,10 @@ def still_ours(record: dict) -> bool:
     """Whether the pid this command recorded is still the process it started.
 
     A record outlives a process ended by anything but `--stop`, and its pid may
-    since name another process."""
+    since name another process. A stack has no pid of its own: it is the one
+    this started for as long as its port is held."""
+    if record.get("stop"):
+        return listening(int(record.get("port") or 0))
     pid = int(record.get("pid") or 0)
     if not instances.alive(pid):
         return False
@@ -354,9 +454,99 @@ def started_from(record: dict, surface: Surface) -> str:
     return instances.tilde(ran) or ""
 
 
-def _remember(found: dict[str, dict]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(found, indent=2), encoding="utf-8")
+_KEEPING = threading.Lock()      # the page starts several at once
+
+
+def _remember(name: str, record: dict | None) -> None:
+    """Keep what was started under a name, or with None drop it."""
+    with _KEEPING:
+        found = running()
+        found.pop(name, None)
+        if record:
+            found[name] = record
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(found, indent=2), encoding="utf-8")
+
+
+TOO_OLD = ("No such option", "No such command", "unrecognized arguments")
+
+
+def _why(surface: Surface, text: str) -> str:
+    """What to do about a start that ended, where its last words say."""
+    if any(said in text for said in TOO_OLD):
+        return (f"This checkout of {surface.repo} is too old to be started from here. "
+                f"Update it, install what it needs, and start it again. ")
+    return ""
+
+
+def shell() -> str | None:
+    """A POSIX shell: git brings one to Windows, off the path."""
+    found = shutil.which("sh")
+    git = shutil.which("git")
+    if not found and git:
+        for base in Path(git).resolve().parents[:3]:
+            if (base / "bin" / "sh.exe").is_file():
+                return str(base / "bin" / "sh.exe")
+    return found
+
+
+def start_stack(surface: Surface, repo: Path, wait: float = STACK_WAIT) -> tuple[bool, str]:
+    """Bring a stack up with its repository's own command, and wait for that
+    command to end. It is started once and shared, so one that is up is left."""
+    if listening(surface.port):
+        return False, f"{surface.repo} is already up on {surface.port}, and everyone here shares it"
+    contained = docker_answers()
+    command, stops = ((surface.command, surface.stops[0]) if contained else
+                      (surface.without_docker, surface.stops[1]))
+    where = repo if contained else checkout_with(repo, surface.without_docker_file)
+    if where is None:
+        return False, bring_up(surface, repo)[1]
+    if not contained:
+        needs = surface.without_docker_port
+        if needs and not os.environ.get("ALFRED_HOST_DB") and not listening(needs):
+            return False, (f"Docker is not running, and without it {surface.repo} needs a MongoDB "
+                           f"on port {needs}, where nothing answers. Start Docker, or a MongoDB there")
+        # Its own start would bring joe's API up without joe's page.
+        speech = BY_NAME["speech"]
+        joe = repo_of(speech)
+        if joe and not unprepared(joe) and not any(map(listening, (speech.port, *speech.own_ports))):
+            start(speech, joe)
+    program = shell()
+    if program is None:
+        return False, f"{surface.repo}'s own command needs a POSIX shell, and none is on this computer"
+    log = STATE.parent / f"{surface.name}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as handle:
+        offset = handle.tell()
+        try:
+            ended = subprocess.run([program, *command], cwd=where, stdout=handle, timeout=wait,
+                                   stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=False,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+        except subprocess.TimeoutExpired:
+            ended = None
+    if listening(surface.port):
+        _remember(surface.name, {"port": surface.port, "repo": str(where), "log": str(log),
+                                 "stop": list(stops)})
+    if ended == 0 and listening(surface.port):
+        return True, f"{surface.repo} is up" + ("" if contained else ", without Docker")
+    how = f"gave no answer within {wait:g} seconds" if ended is None else "did not come up"
+    return False, f"{surface.repo} {how}. The end of {log}:\n{tail(log, offset)}"
+
+
+def stop_stack(name: str, record: dict, wait: float) -> tuple[bool, str]:
+    program = shell()
+    if program is None:
+        return False, "stopping it needs a POSIX shell, and none is on this computer"
+    subprocess.run([program, *record["stop"]], cwd=record["repo"], stdin=subprocess.DEVNULL,
+                   capture_output=True, check=False,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline and listening(record["port"]):
+        time.sleep(0.25)
+    if listening(record["port"]):
+        return False, f"something still answers on {record['port']} after it was told to stop"
+    _remember(name, None)
+    return True, "stopped"
 
 
 def await_port(child: subprocess.Popen, port: int, wait: float,
@@ -388,7 +578,7 @@ def tail(log: Path, offset: int, lines: int = 6) -> str:
     return "\n".join(f"    {line}" for line in kept) or "    (it wrote nothing)"
 
 
-def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
+def start(surface: Surface, repo: Path, wait: float | None = None) -> tuple[bool, str]:
     """Back one server off into its own process, and wait for its port.
 
     The command runs under the repository's own environment via `uv run`,
@@ -397,17 +587,18 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
     alone is a process that may already have exited.
     """
     if surface.owner_starts:
-        command, note = bring_up(surface, repo)
-        return False, (f"{surface.name} is {surface.repo}'s stack, which the "
-                       f"session that owns it starts once for everyone. Ask "
-                       f"it; if none has, run `{command}` "
-                       f"in {surface.repo} yourself ({note})")
+        return start_stack(surface, repo, wait or STACK_WAIT)
     if not surface.detachable:
         return False, (f"{surface.name} draws in the terminal it is run from. "
                        f"Run `{' '.join(surface.command)}` there yourself")
     if listening(surface.port):
         return False, (f"something is already listening on {surface.port}. "
                        f"Stop it, or it is already what you wanted")
+    for port, what in surface.own_ports.items():
+        if listening(port):
+            return False, (f"{surface.repo} is running without its page: {what} already answers on "
+                           f"{port}. Stop that one, then start it here")
+    wait = surface.wait if wait is None else wait
     if RUNNER and unprepared(repo):
         return False, (f"{surface.repo} has no environment yet, so nothing "
                        f"was started. Run `{surface.prepare}` once in {repo}, "
@@ -427,11 +618,9 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
                            | getattr(subprocess, "CREATE_NO_WINDOW", 0)),
             start_new_session=sys.platform != "win32",
         )
-    found = running()
-    found[surface.name] = {"pid": child.pid, "port": surface.port,
-                           "repo": str(repo), "log": str(log),
-                           "created": instances.created(child.pid)}
-    _remember(found)
+    record = {"pid": child.pid, "port": surface.port, "repo": str(repo), "log": str(log),
+              "created": instances.created(child.pid)}
+    _remember(surface.name, record)
     if not surface.declares_itself:
         # So `qm instances` finds it by its declaration, not by its port.
         instances.declare(surface.repo, child.pid, surface.port,
@@ -444,8 +633,8 @@ def start(surface: Surface, repo: Path, wait: float = WAIT) -> tuple[bool, str]:
         return True, (f"pid {child.pid} answers on {surface.port}; "
                       f"output goes to {log}")
     if outcome == "exited":
-        forget(surface.name, found[surface.name])
-        return False, (f"exited with status {child.returncode} before "
+        forget(surface.name, record)
+        return False, (f"{_why(surface, tail(log, offset))}It exited with status {child.returncode} before "
                        f"{surface.port} answered, so it is not running. "
                        f"The end of {log}:\n{tail(log, offset)}")
     return False, (f"pid {child.pid} is running and {surface.port} did not "
@@ -460,9 +649,7 @@ def forget(name: str, record: dict) -> int:
     cleanup, so qmcp's own run-file survives the stop that ended it.
 
     Returns how many run-files went."""
-    found = running()
-    found.pop(name, None)
-    _remember(found)
+    _remember(name, None)
     own = instances.run_dirs()[0] / (
         f"{BY_NAME[name].repo if name in BY_NAME else name}-{record['pid']}.json")
     gone = int(own.is_file())
@@ -486,6 +673,8 @@ def stop(name: str, wait: float = GONE) -> tuple[bool, str]:
     if name not in found:
         return False, f"this command did not start {name}, so it will not stop it"
     record = found[name]
+    if record.get("stop"):
+        return stop_stack(name, record, 4 * wait)
     pid = record["pid"]
     if not instances.alive(pid):
         gone = forget(name, record)
@@ -528,7 +717,7 @@ def registered() -> set[str]:
     return set(instances.expected(document, known)[0])
 
 
-def start_registered(wait: float = WAIT,
+def start_registered(wait: float | None = None,
                      sources: dict[str, Path] | None = None) -> int:
     """Start every registered surface that is not up, the harness first, each
     from the checkout `sources` names for it or the clone beside this one."""
@@ -691,9 +880,9 @@ def build_parser() -> argparse.ArgumentParser:
               "a branch, in place of the clone beside this one; repeatable. "
               "It applies to --start and --start-registered"))
     parser.add_argument(
-        "--wait", type=float, default=WAIT, metavar="SECONDS",
+        "--wait", type=float, metavar="SECONDS",
         help=(f"how long a start waits for its port to answer before saying "
-              f"it did not (default {WAIT:g})"))
+              f"it did not (by default {WAIT:g}, and longer for one that is slow to start)"))
     parser.add_argument(
         "--json", action="store_true", dest="as_json",
         help="the status table as one JSON document")

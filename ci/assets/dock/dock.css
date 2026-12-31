@@ -60,6 +60,13 @@ main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
 .dock section[data-panel] { height: 100%; overflow: auto; padding: 4px 18px 18px; }
 .dock section[data-panel] > h2 { display: none; }
 
+/* Every panel closed: say where they went. */
+.dock[data-open="0"]::after {
+  content: 'Every panel is closed. Panels, at the top right, opens one.';
+  position: absolute; inset: 0; display: grid; place-content: center;
+  color: var(--qm-muted); pointer-events: none;
+}
+
 .lm_goldenlayout { background: var(--qm-ground); }
 .lm_content { background: var(--qm-surface); }
 .lm_splitter { background: var(--qm-ground); transition: background .15s ease; }
@@ -86,6 +93,7 @@ main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
 
 .lm_header .lm_controls { top: 6px; right: 8px; gap: 4px; }
 .lm_controls > * { color: var(--qm-muted); font-size: 14px; line-height: 18px; }
+.lm_controls .lm_close { display: none; }
 .lm_controls > *:hover { color: var(--qm-ink); }
 .lm_controls .lm_maximise::before { content: '\25a1'; }
 .lm_maximised .lm_controls .lm_maximise::before { content: '\2750'; }

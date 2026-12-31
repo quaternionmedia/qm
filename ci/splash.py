@@ -62,6 +62,7 @@ from urllib.parse import parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
+import decisions  # noqa: E402
 import dock  # noqa: E402
 import documents  # noqa: E402
 import instances  # noqa: E402
@@ -70,6 +71,7 @@ import scene  # noqa: E402
 import setups  # noqa: E402
 import systems  # noqa: E402
 import todo  # noqa: E402
+import triage  # noqa: E402
 
 HOST = instances.HOST
 SURFACE = dashboard.BY_NAME["splash"]
@@ -125,12 +127,15 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
     base = f"http://{HOST}:{surface.port}"
     row = live.get(surface.port)
     repo = dashboard.repo_of(surface)
+    ours = dashboard.running().get(surface.name) if surface.owner_starts else None
     entry = {"name": surface.name, "repo": surface.repo, "what": surface.role,
              "port": surface.port, "look": surface.look, "url": None, "links": [],
              "start": None, "where": None, "note": ""}
     if surface.detachable or surface.owner_starts:
         if row and row["state"] in ("identified", "answering") and row["repo"] == surface.repo:
             entry["state"] = UP
+        elif surface.port in held and ours and ours.get("stop"):
+            entry["state"] = UP                      # a stack has no run-file of its own
         elif row or surface.port in held:
             entry["state"] = HELD
             entry["note"] = (row["why"] if row else "something answers on this port "
@@ -145,9 +150,15 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
                           for path, what in surface.also.items()]
     elif entry["state"] == ABSENT:
         entry["note"] = f"{surface.repo} is not beside this clone"
+    elif alone := [p for p in surface.own_ports if p in held or p in live]:
+        entry["note"] = (f"{surface.own_ports[alone[0]].capitalize()} is up on {alone[0]} without its page. "
+                         f"Stop that, then start it here")
     elif surface.owner_starts:
         entry["start"], entry["note"] = dashboard.bring_up(surface, repo)
         entry["where"] = surface.repo
+        if entry["start"] == " ".join(surface.without_docker):
+            entry["where"] = instances.tilde(
+                dashboard.checkout_with(repo, surface.without_docker_file) or repo)
     elif dashboard.unprepared(repo):
         entry["note"] = f"a fresh clone runs this once first: {surface.prepare}"
         entry["where"] = surface.repo
@@ -200,7 +211,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
     surfaces = [surface_entry(s, live, held) for s in dashboard.SURFACES
                 if s.name != SURFACE.name]
     state = {e["name"]: e["state"] for e in surfaces}
-    placed = {s.port for s in dashboard.SURFACES} | setups.ports() | {own_port}
+    placed = {p for s in dashboard.SURFACES for p in (s.port, *s.own_ports)} | setups.ports() | {own_port}
     others = [{"name": r["repo"] or "?", "port": r["port"], "what": r["why"],
                "session": r.get("session"),
                "state": UP if r["state"] in ("identified", "answering") else HELD,
@@ -229,17 +240,19 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
 LAYOUT = dock.row(dock.stack("todo", "families", "map", "space", "inventory", "tools", size="58%"),
-                  dock.column(dock.stack("repositories", "system", "elsewhere", size="56%"),
+                  dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                               dock.stack("applications", "machines", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
 SETUP = "setup/"     # what a press on one of the family's setups begins with
+DECIDE = "decide/"   # and one on a decision that has been made
 LONGEST = 4096      # bytes of a press; a repository and an act are far fewer
 
 LABELS = {"clone": "Clone", "fetch": "Fetch", "update": "Update", "open": "Open folder",
+          "install": "Install what it needs", "settle": "Done",
           "start": "Start", "stop": "Stop", "restart": "Restart",
           "check": "Check the contract", "report": "Open the report"}
 DOING = {"clone": "cloning", "fetch": "fetching", "update": "updating", "open": "opening",
-         "start": "starting", "stop": "stopping", "restart": "restarting",
+         "install": "downloading and installing", "start": "starting", "stop": "stopping", "restart": "restarting",
          "check": "checking", "report": "opening"}
 
 
@@ -310,9 +323,13 @@ def _families(some: list[dict], joined: dict) -> str:
     return "".join(out)
 
 
-def _controls(row: dict, only: tuple[str, ...] = tuple(LABELS), place: str = "") -> str:
+def _controls(row: dict | None, only: tuple[str, ...] = tuple(LABELS), place: str = "",
+              more: str = "") -> str:
     """What may be pressed on a repository, and how the last press ended."""
+    if not row:
+        return f'<div class="acts">{more}</div>' if more else ""
     job, buttons = row["job"], [_button(row["id"], a, place=place) for a in row["acts"] if a in only]
+    buttons += [more] if more else []
     said = ""
     if job and job["act"] in only:
         if job["state"] == "running":
@@ -343,23 +360,47 @@ def _fold(key: str, summary: str, body: str) -> str:
     return f'<details data-fold="{html.escape(key)}"><summary>{summary}</summary>{body}</details>'
 
 
+def _triage(key: str, name: str) -> str:
+    """The press that opens a talk about one thing, in the Triage panel."""
+    e = html.escape
+    return (f'<button type="button" data-triage="{e(key)}" data-hold="triage {e(key)}"'
+            f' aria-label="Triage: {e(name)}">Triage</button>')
+
+
+TRIAGE = (
+    '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. An agent on this '
+    'computer reads what is there and says what it would do. It changes nothing.</p>'
+    '<div data-talk hidden><h3></h3><p class="note" data-where></p><ol class="talk" aria-live="polite"></ol>'
+    '<p class="job failed" data-why></p>'
+    '<form><label for="triage-say">Ask about it, or add what it should know</label>'
+    f'<textarea id="triage-say" rows="3" maxlength="{triage.LONGEST}" required></textarea>'
+    '<div class="acts"><button>Send</button></div></form></div></div>')
+
+
 def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
     """Each step: what, how, and the press or the command that does it."""
     e, out = html.escape, []
+    rows = {**{r["name"]: r for r in rows.values() if r.get("name")}, **rows}
     for step in steps:
         items = []
         for one in step["items"]:
             row, name = rows.get(one["id"]), e(one["id"])
             if one["id"] in known:
                 name = f'<a href="#system-{e(systems._slug(one["id"]))}">{name}</a>'
+            elif row and row.get("url"):
+                name = f'<a href="{e(row["url"])}">{name}</a>'
+            presses = (_button(DECIDE + one["id"], "settle", place="todo", name=one["id"])
+                       if step["decide"] else "") + _triage(f'{step["key"]}/{one["id"]}', one["id"])
             items.append(f'<li><span class="name">{name}</span><span class="note">{e(one["said"])}</span>'
-                         + (_controls(row, (step["act"],), "todo") if row and step["act"] else "") + "</li>")
+                         + _controls(row if step["act"] else None, (step["act"],), "todo", presses) + "</li>")
         body = f'<ul class="brief">{"".join(items[:SHOWN])}</ul>' if items else ""
         if items[SHOWN:]:
             body += _fold(step["how"], f"{len(items) - SHOWN} more",
                           f'<ul class="brief">{"".join(items[SHOWN:])}</ul>')
         every = (f'<div class="acts">{_button("*", step["act"], step["every"], "todo")}</div>'
                  if step["every"] else "")
+        if not step["items"]:
+            every += f'<div class="acts">{_triage(step["key"], step["title"])}</div>'
         out.append(f'<li><h3>{e(step["title"])}</h3><p>{systems.code(step["how"])}</p>'
                    + every + _run(step["command"], step["where"]) + body + "</li>")
     return (f'<ol class="steps">{"".join(out)}</ol>' if out else
@@ -469,7 +510,7 @@ def _entry(entry: dict, row: dict | None = None) -> str:
             + (f'<p class="note">{e(entry["note"])}</p>' if entry.get("note") else "")
             + (f'<ul class="links">{links}</ul>' if links else "")
             + ("" if row and "start" in row["acts"] else _run(entry.get("start"), entry.get("where")))
-            + (_controls(row, ("start", "stop"), "application") if row else "") + "</li>")
+            + (_controls(row, ("install", "start", "stop"), "application") if row else "") + "</li>")
 
 
 def _command(entry: dict) -> str:
@@ -502,6 +543,12 @@ def running(document: dict) -> dict[str, list[dict]]:
     return found
 
 
+def to_do(document: dict, joined: dict) -> list[dict]:
+    unknown, rows = [e["port"] for e in document["others"] if e["state"] == HELD], document["repositories"]
+    return todo.steps(rows, document["waiting"], unknown, joined["to_settle"],
+                      proposed=decisions.still_open(rows))
+
+
 def page(document: dict) -> str:
     """The whole page. Every value read from the machine is escaped."""
     up, unidentified = document["up"], document["unidentified"]
@@ -514,8 +561,7 @@ def page(document: dict) -> str:
     here, elsewhere = _repositories(rows)
     by_name = {r["name"]: r for r in rows if r["name"]}
     joined = systems.read()
-    unknown = [e["port"] for e in document["others"] if e["state"] == HELD]
-    steps = todo.steps(rows, document["waiting"], unknown, joined["to_settle"])
+    steps = to_do(document, joined)
     clones = sum(1 for r in rows if r["state"] != manage.ABSENT)
     machine = (f'This one runs {html.escape(platform.system())} {html.escape(platform.release())}, with '
                f'{_many(clones, "clone", "clones")} and {_many(up, "application", "applications")} up.')
@@ -533,6 +579,7 @@ def page(document: dict) -> str:
          scene.panel(),
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
+         dock.Panel("triage", "Triage", TRIAGE, still=True),
          dock.Panel("applications", "Applications",
                     _list([_entry(e, by_name.get(e["repo"]))
                            for e in in_order(document["surfaces"])])),
@@ -543,7 +590,7 @@ def page(document: dict) -> str:
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]))],
         LAYOUT, refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
-        script=("/splash.js", "/systems.js", "/space/space.js"),
+        script=("/splash.js", "/triage.js", "/systems.js", "/space/space.js"),
         window=f"QM ({distro})" if distro else "QM",
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
@@ -568,10 +615,11 @@ class Reading:
 
 
 def handler(reading: Reading, health: dict, estate: manage.Estate,
-            some: setups.Setups | None = None) -> type[BaseHTTPRequestHandler]:
+            some: setups.Setups | None = None, talks: triage.Triage | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
+             "/triage.js": ("text/javascript; charset=utf-8", (OWN / "triage.js").read_bytes()),
              "/systems.js": ("text/javascript; charset=utf-8", (OWN / "systems.js").read_bytes())}
 
     class Splash(BaseHTTPRequestHandler):
@@ -593,6 +641,8 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(421, "text/plain", "this page answers loopback only\n")
             if self.headers.get("Origin") != f'http://{self.headers.get("Host")}':
                 return self.answer(403, "text/plain", "only this page may press its buttons\n")
+            if self.path == "/triage":
+                return self.triage(body)
             if self.path != "/act":
                 return self.answer(404, "text/plain", "not here; a press is sent to /act\n")
             try:
@@ -602,10 +652,32 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                     raise TypeError
             except (ValueError, TypeError, KeyError):
                 return self.answer(400, "text/plain", "a press names a repository and an act\n")
+            if repository.startswith(DECIDE) and act == "settle":
+                status, said = decisions.settle(repository[len(DECIDE):])
+                return self.answer(status, "application/json", json.dumps({"said": said, "ended": True}))
             if some and repository.startswith(SETUP):
                 status, said = some.press(repository[len(SETUP):], act)
             else:
                 status, said = estate.press(repository, act)
+            return self.answer(status, "application/json", json.dumps({"said": said}))
+
+        def triage(self, body: bytes) -> None:
+            """A press or a message in a talk. What the thing is comes from
+            this machine's own list; the page names it by key."""
+            try:
+                asked = json.loads(body) if len(body) <= 4 * triage.LONGEST else None
+                key, act, text = asked["key"], asked["act"], asked.get("text") or ""
+                if not all(isinstance(x, str) for x in (key, act, text)):
+                    raise TypeError
+            except (ValueError, TypeError, KeyError, AttributeError):
+                return self.answer(400, "text/plain", "a press names a thing and an act\n")
+            if not talks:
+                return self.answer(404, "text/plain", "no talk is kept here\n")
+            rows = estate.now()
+            item = todo.things(to_do({**reading.now(), "repositories": rows}, systems.read())).get(key)
+            name = item["id"] if item else ""
+            row = next((r for r in rows if name and name in (r["id"], r["name"])), None)
+            status, said = talks.press(key, act, text, item, row)
             return self.answer(status, "application/json", json.dumps({"said": said}))
 
         def do_GET(self) -> None:                    # noqa: N802
@@ -616,6 +688,9 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(health))
             if path in files:
                 return self.send(200, *files[path])
+            if path == "/triage.json" and talks:
+                return self.answer(200, "application/json", json.dumps(
+                    talks.read((parse_qs(query).get("of") or [""])[0])))
             if path == "/scenes.json":
                 return self.answer(200, "application/json", json.dumps({"scenes": scene.listed()}))
             if path == "/scene.json":
@@ -666,7 +741,7 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     health: dict = {}
     server = Server((HOST, port), handler(
         Reading(lambda: read(own_port=server.server_port)), health, manage.Estate(),
-        setups.Setups()))
+        setups.Setups(), triage.Triage()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)

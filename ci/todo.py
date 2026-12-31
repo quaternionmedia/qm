@@ -32,15 +32,17 @@ def _stale(row: dict, now: datetime) -> bool:
 
 
 def _step(title: str, how: str, items: list[dict] = (), *, act: str | None = None,
-          every: str | None = None, command: str | None = None, where: str = "qm") -> dict:
+          every: str | None = None, command: str | None = None, where: str = "qm",
+          key: str = "", decide: bool = False) -> dict:
     """`act` is the press each item offers, and `every` the words of one press
-    that does it to them all."""
-    return {"title": title, "how": how, "items": list(items), "act": act, "every": every,
+    that does it to them all. `key` names the kind of thing, whatever its count
+    says today, and `decide` marks a list a person takes things off."""
+    return {"key": key, "decide": decide, "title": title, "how": how, "items": list(items), "act": act, "every": every,
             "command": command, "where": where}
 
 
 def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict],
-          now: datetime | None = None) -> list[dict]:
+          now: datetime | None = None, proposed: list[dict] = ()) -> list[dict]:
     """In the order they could cost something: somebody waiting, work that one
     disk holds, then what is only out of date or undecided."""
     now = now or datetime.now(timezone.utc)
@@ -49,12 +51,12 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
         found.append(_step(
             f'{_many(waiting, "request waits", "requests wait")} for your answer',
             "Whatever asked has stopped until then.",
-            command="uv run qmcp human", where="qmcp"))
+            command="uv run qmcp human", where="qmcp", key="waiting"))
     if broken := [r for r in rows if r["state"] == "unreadable"]:
         found.append(_step(
             f'{_many(len(broken), "clone", "clones")} git cannot read',
             "Open the folder and run `git status`, which says what is wrong.",
-            [{"id": r["id"], "said": r.get("why") or ""} for r in broken], act="open"))
+            [{"id": r["id"], "said": r.get("why") or ""} for r in broken], act="open", key="unreadable"))
     alone = sorted((r for r in rows if unsaved(r)),
                    key=lambda r: (-(r.get("only_here") or 0), -r["dirty"], r["id"].lower()))
     if alone:
@@ -63,27 +65,39 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
             "Open the folder, commit what is worth keeping, and push its branch.",
             [{"id": r["id"], "said": ", ".join(unsaved(r))
               + ("" if r.get("origin", True) else ", and no remote to push to")} for r in alone],
-            act="open"))
+            act="open", key="unsaved"))
     late = [r for r in rows if "update" in r["acts"]]
     if late:
         found.append(_step(
             f'{_many(len(late), "repository is", "repositories are")} out of date',
             "There is newer work to bring here, and nothing of yours in its way.",
             [{"id": r["id"], "said": _many(r["behind"], "commit", "commits") + " behind"}
-             for r in late], act="update", every="Update all" if len(late) > 1 else None))
+             for r in late], act="update", every="Update all" if len(late) > 1 else None, key="behind"))
     old = [r for r in rows if "fetch" in r["acts"] and _stale(r, now)]
     if old:
         found.append(_step(
             f'{_many(len(old), "repository has", "repositories have")} not been checked for a week',
-            "Fetching asks for what is new, and changes none of your files.", every="Fetch every clone", act="fetch"))
+            "Fetching asks for what is new, and changes none of your files.", every="Fetch every clone", act="fetch", key="unfetched"))
     for port in unknown:
         found.append(_step(f"Something unknown holds port {port}",
                            "An application here needs that port. This names the program holding it.",
-                           command=f"uv run qm instances --port {port}"))
+                           command=f"uv run qm instances --port {port}", key=f"port-{port}"))
     kinds: dict[tuple[str, str], list[dict]] = {}
     for one in settle:
         kinds.setdefault((one["title"], one["how"]), []).append(one)
     for (title, how), some in kinds.items():
         found.append(_step(f'{_many(len(some), "repository", "repositories")} {title}', how,
-                           [{"id": s["id"], "said": ""} for s in some]))
+                           [{"id": s["id"], "said": ""} for s in some], key=f"settle-{title}"))
+    for one in proposed:
+        found.append(_step(f'{_many(len(one["items"]), "repository", "repositories")} {one["title"]}',
+                           one["how"], one["items"], key=f'decide-{one["title"]}', decide=True))
     return found
+
+
+def things(steps: list[dict]) -> dict[str, dict]:
+    """Each thing on the list by a key of its own, for a talk about it: every
+    item of a step that has some, and otherwise the step."""
+    return {f'{s["key"]}/{i["id"]}' if i["id"] else s["key"]:
+            {"title": s["title"].split(" ", 1)[1] if s["items"] else s["title"],
+             "how": s["how"], **i}
+            for s in steps for i in (s["items"] or [{"id": "", "said": ""}])}

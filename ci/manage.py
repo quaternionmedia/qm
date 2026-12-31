@@ -12,7 +12,9 @@ is dropped: one that cannot be managed says why.
     update   move its current branch forward to its remote copy, and only
              forward: refused with uncommitted changes, or commits of its own
     open     show its folder
-    start    its application, as `qm dashboard --start` does
+    install  what its application runs on, as its own lock files name it
+    start    its application, as `qm dashboard --start` does; alfred's stack in
+             its containers, or as processes here where Docker does not answer
     stop     its application, only where `qm dashboard --start` started it
 
 **What it never does.** It commits, pushes, merges a pull request, switches a
@@ -56,7 +58,9 @@ WORKERS = 4     # acts under way at once
 PATIENCE = {"clone": 1800, "fetch": 180, "update": 120}
 
 # The whole of what git may be asked here, matched on how the command begins.
+UNPUSHED = ("log", "--oneline", "--max-count=15", "--branches", "--not", "--remotes")
 COMMANDS = (
+    UNPUSHED,
     ("status", "--porcelain=v2", "--branch"),
     ("rev-list", "--count", "--branches", "--not", "--remotes"),
     ("remote", "get-url", "origin"),
@@ -200,8 +204,12 @@ def acts(row: dict) -> list[str]:
         record = dashboard.running().get(surface.name)
         if record and dashboard.still_ours(record):
             offered.append("stop")
-        elif surface.detachable and not dashboard.listening(surface.port):
-            offered.append("start")
+        elif not dashboard.listening(surface.port):
+            path = Path(row["path"])
+            if dashboard.needs_install(surface, path):
+                offered.append("install")
+            if surface.owner_starts or (surface.detachable and not dashboard.unprepared(path)):
+                offered.append("start")
     return offered
 
 
@@ -282,22 +290,20 @@ def open_folder(row: dict) -> tuple[bool, str]:
     return show(row["path"])
 
 
-# `qm dashboard` keeps one record of what it started; two acts must not write it at once.
-_STARTING = threading.Lock()
+def install(row: dict) -> tuple[bool, str]:
+    return dashboard.install(surface_for(row["name"]), Path(row["path"]))
 
 
 def start(row: dict) -> tuple[bool, str]:
-    with _STARTING:
-        return dashboard.start(surface_for(row["name"]), Path(row["path"]))
+    return dashboard.start(surface_for(row["name"]), Path(row["path"]))
 
 
 def stop(row: dict) -> tuple[bool, str]:
-    with _STARTING:
-        return dashboard.stop(surface_for(row["name"]).name)
+    return dashboard.stop(surface_for(row["name"]).name)
 
 
 ACTS = {"clone": clone, "fetch": fetch, "update": update, "open": open_folder,
-        "start": start, "stop": stop}
+        "install": install, "start": start, "stop": stop}
 
 
 # What one press may do to every clone it is offered on. An update is forward

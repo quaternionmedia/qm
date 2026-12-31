@@ -143,13 +143,15 @@ speech engine it hears its captions with.
   the place in the application that answers "is my set up": the web front
   end's Estate tab, the prose reader's Harness tab. The terminal front end
   opens no port, so its row says that rather than "nothing listening".
-- **A stack its owner starts is never started here.** alfred's editor runs
-  with joe beside it, and one session starts it for every other,
-  as [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
-  says. The dashboard prints the command and the advice to ask that session first,
-  and `--start editor` refuses. The command is `./al family up`, the
-  containers, where Docker answers, and `./al host up` where it does not: see
-  [Without Docker](#without-docker).
+- **alfred's editor is one stack that everyone here shares**, as
+  [running several repositories](https://github.com/quaternionmedia/qm/blob/main/handbook/running-several-repositories.md)
+  says, so `--start editor` leaves one that is up as it is. It runs
+  `./al family up`, the containers, where Docker answers, and `./al host up`
+  where it does not: see [Without Docker](#without-docker). Its Stop runs the
+  stack's own command, and only where the dashboard started it.
+- **joe opens on its page.** Its API stays on 1059, the twelfth root of two,
+  where alfred, vox and otto look for it. A joe that alfred started alone has no
+  page, and the dashboard says to stop that one first.
 - **`--stop` acts on the recorded pid, never the port**, so it never stops a
   process it did not start. It also refuses a pid that has since been handed
   to another process: it records each process's start time and compares it.
@@ -158,8 +160,8 @@ speech engine it hears its captions with.
   cannot withdraw.
 - **`--start-registered` starts what this machine is registered to run**
   (`uv run qm instances register`), the harness first, skipping a surface whose
-  port already answers. For a stack its owner starts it prints what the report
-  does, and starts nothing.
+  port already answers. For alfred's stack it prints the command, and starts
+  nothing.
 - **`--from NAME=PATH` runs a surface from another checkout**: a worktree
   holding a branch, in place of the clone beside the corpus, under that
   checkout's own environment. It applies to `--start` and
@@ -177,7 +179,7 @@ speech engine it hears its captions with.
 - **The ports are defaults, each overridable**, chosen as a memory aid: pi
   (3141) for the harness, e (2718) for the web front end, phi for the terminal
   one, root two for the prose reader, tau for apothecary's viewer, root three
-  (1732) for alfred's editor, the twelfth root of two (1059), a semitone,
+  (1732) for alfred's editor, the cube root of two (1259), a major third,
   for joe, and root five (2236) for the splash page. Each is its constant's first four digits, and no two surfaces share
   one. A repository that joins the table takes a constant nobody holds; vox, a
   client of joe's, and otto, a library, serve nothing and hold none.
@@ -208,6 +210,25 @@ what is there and in what order.
 | A clone nothing has been fetched to for a week | **Fetch every clone** |
 | A port an application needs, held by something unknown | the command that names the holder |
 | An entry the roster and the host disagree about | the file and the field to correct |
+| A decision that was [proposed](../../ref/glossary.md#proposed){ .glossary-term } and is still open | the act it names, then **Done** |
+
+The decisions are `~/.qm/qm-decisions.json`, beside the dashboard's own record.
+The list is this machine's alone, because it may name private repositories.
+`ci/decisions.py` gives its form, and takes one off the list once it is done or
+its repository is archived.
+
+**Triage**, beside each thing, opens a talk about it in a panel of its own. It
+sends qmcp an instruction with what this machine and the host know of the thing.
+qmcp asks whether its local model may read the files; the panel shows that
+question and sends the answer pressed. The model reads, says what the thing is
+and what it suggests, and takes further questions. `ci/triage.py` holds the talk.
+
+- **It changes nothing.** Its tools only read, and what it suggests is done with
+  the presses already on the page.
+- **It reads the clone the thing is about**, or this one where that is not here.
+- **It needs qmcp up**, and the model qmcp names or the one chosen for that
+  project. One is answered at a time, and the panel says when it is another's turn.
+- **It can be wrong.** It is a small model that has read a few files.
 
 A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
@@ -284,7 +305,8 @@ beside this one that neither names. A row that offers nothing says why.
 | Fetch | Reads its remote's branches again | on any clone with a remote; **Fetch every clone** does all |
 | Update | Moves the current branch forward to its remote copy, forward only | with nothing uncommitted and no commits of its own; **Update all** does each of those |
 | Open folder | Shows it in the file manager | on any clone |
-| Start | Starts its application, as `qm dashboard --start` does | where nothing holds its port |
+| Install what it needs | Runs its own install, which downloads what its lock files name | where that was never run, or a lock file has moved since |
+| Start | Starts its application, as `qm dashboard --start` does; alfred's in containers, or without Docker | where nothing holds its port |
 | Stop | Stops its application | only where `qm dashboard --start` or this page started it |
 
 - **It does nothing that could lose work.** It never commits, pushes, merges a
@@ -380,8 +402,9 @@ ALFRED_DEV_SKIP_AUTH=1 ./al host up   # serve it, with no login asked
   do not draw.
 - **The dashboard and the splash page choose the command.** They ask whether a
   Docker engine answers, since the `docker` command stays installed while its
-  engine is stopped, and print the one that runs here. A checkout of alfred
-  whose branch has no `./al host` is told so.
+  engine is stopped, and run or print the one that works here. Where the clone's
+  branch has no `./al host`, a worktree of it that does is used, and where none
+  has, the page says so.
 - **What stays in Docker is no surface.** alfred's `./al test` and
   `./al pytest` bring up stacks of their own; its browser suite also runs
   against `./al host up`. qmcp's cookbook

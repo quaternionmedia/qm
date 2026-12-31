@@ -41,8 +41,12 @@ const builtIn = JSON.parse(main.dataset.layout)
 const dressed = root => ({
   root,
   settings: { reorderEnabled: true },
-  dimensions: { headerHeight: 30, borderWidth: 5, defaultMinItemWidth: '220px' },
-  header: { popout: false, close: false, maximise: 'Maximise', minimise: 'Restore' },
+  // Golden Layout adds up the least size of every tab in a stack, not the widest,
+  // so these are small: six tabs at 220px would leave a divider nowhere to go.
+  dimensions: { headerHeight: 30, borderWidth: 5, borderGrabWidth: 13, defaultMinItemWidth: '24px', defaultMinItemHeight: '12px' },
+  // Without `close` Golden Layout also keeps a stack's last tab from closing or
+  // moving, so it is on, and `dock.css` hides the button it adds.
+  header: { popout: false, close: 'Close all', maximise: 'Maximise', minimise: 'Restore' },
 })
 
 const idsIn = node => node.type === 'component'
@@ -141,6 +145,7 @@ function decorate() {
   queueMicrotask(() => {
     decorating = false
     if (!gl) return
+    host.dataset.open = [...panels.keys()].filter(id => gl.findFirstComponentItemById(id)).length
     for (const id of panels.keys()) {
       const item = gl.findFirstComponentItemById(id)
       const tab = item && item.tab && item.tab.element
@@ -162,7 +167,7 @@ function decorate() {
       body.setAttribute('role', 'tabpanel')
       body.setAttribute('aria-labelledby', tab.id)
     }
-    for (const control of host.querySelectorAll('.lm_controls > *')) {
+    for (const control of host.querySelectorAll('.lm_controls > :not(.lm_close)')) {
       control.setAttribute('role', 'button')
       control.setAttribute('aria-label', control.title || 'More tabs')
       control.tabIndex = 0

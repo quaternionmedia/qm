@@ -231,6 +231,8 @@ def reserved_ports() -> dict[int, str]:
         import dashboard
         for surface in dashboard.SURFACES:
             ports[surface.port] = f"the dashboard's {surface.name} ({surface.repo})"
+            for port, what in surface.own_ports.items():
+                ports[port] = f"{surface.repo}: {what}"
     except Exception:                                # noqa: BLE001
         pass
     try:

@@ -41,9 +41,9 @@ document.addEventListener('click', async event => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ repository, act }),
     })
-    const { said } = await answer.json()
+    const { said, ended } = await answer.json()
     if (!answer.ok) throw new Error(said)
-    if (repository === '*') notice.textContent = said
+    if (ended || repository === '*') notice.textContent = said
     else pressed.add(repository)
   } catch (error) {
     notice.textContent = `${repository === '*' ? 'Not done' : repository}: ${error.message}`
