@@ -229,7 +229,8 @@ gives each one's reason and the file it names.
 
 - **A check can take many minutes**, longer while the computer is busy.
 - **A reader that names no file it read is not counted**, for or against.
-- **Agreement is a sign, not a proof.** All three are the same small model.
+- **Read the reasons, and not the count alone.** All three are the same small
+  model, and one can vote against an answer for a reason that supports it.
 - **An older qmcp cannot check**, and the panel says to update it.
 
 What holds for a triage:

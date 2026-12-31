@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-31T00:09:46Z'
+generated_at: '2026-12-31T03:40:50Z'
 generator:
   tool: ci/doc_status.py
   signals:
