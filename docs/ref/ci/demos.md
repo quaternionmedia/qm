@@ -265,12 +265,29 @@ A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.
 
+**Monitor** is the work under way, added up: the agents open on this machine and
+whether each is working, every pull request that changed in the last week with
+its size, its checks and what it follows, the worktrees holding work that is on
+no remote, and what merged in the last two days. `ci/underway.py` reads it again
+each minute behind the page. The map has a count on each system with changes
+under way, and that system's own page lists them.
+
+- **A size is counted from the pull request's own base**, so a stack adds up to
+  what it changes. Dependabot's are left out.
+- **It says what the host says of the checks**, and forms no verdict on merging.
+  `uv run qm merge` does.
+- **An agent is a session a coding assistant keeps a record of here**: its name,
+  its state, and since when. Nothing else in the record is read, and nothing
+  says which agent wrote which change.
+- **It does not see** an agent on another machine, or a branch that was pushed
+  and has no pull request.
+
 These panels say what the org has. `ci/systems.py` reads them from committed
 files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 
 | Panel | It shows | It reads |
 |---|---|---|
-| Map | Every rostered repository by family, a curve for each declared link, and a dashed one for each that is planned | what `uv run qm systems` prints |
+| Map | Every rostered repository by family, a curve for each declared link, and a dashed one for each that is planned, with a count of the changes under way | what `uv run qm systems` prints |
 | Space | The families, a repository's code, and what codecartographer can draw, in three dimensions beside a list of the same nodes: what is in what, and what is tied to what | the same map, the clones here, and codecartographer |
 | Inventory | Every repository on the host, to search and narrow | `status/inventory.yaml` |
 | System | The one chosen: its clone and what may be pressed on it, what runs here, and what passes to and from it | all of them |

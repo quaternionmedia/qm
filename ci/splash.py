@@ -74,6 +74,7 @@ import setups  # noqa: E402
 import systems  # noqa: E402
 import todo  # noqa: E402
 import triage  # noqa: E402
+import underway  # noqa: E402
 
 HOST = instances.HOST
 SURFACE = dashboard.BY_NAME["splash"]
@@ -244,7 +245,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
-LAYOUT = dock.row(dock.stack("todo", "families", "map", "space", "inventory", "tools", size="58%"),
+LAYOUT = dock.row(dock.stack("todo", "monitor", "map", "families", "space", "inventory", "tools", size="58%"),
                   dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                               dock.stack("applications", "machines", "others", "terminal")))
 OWN = Path(__file__).resolve().parent / "assets"
@@ -598,6 +599,7 @@ def page(document: dict) -> str:
     if document.get("rereading"):
         here = _reading("the clones here again; this is what the last reading found") + here
     by_name = {r["name"]: r for r in rows if r["name"]}
+    by_id, work = {r["id"]: r for r in rows}, document.get("work")
     joined = systems.read()
     steps = to_do(document, joined) if read_yet and cloned_yet else None
     clones = sum(1 for r in rows if r["state"] != manage.ABSENT)
@@ -622,7 +624,10 @@ def page(document: dict) -> str:
                     _todo(steps, {r["id"]: r for r in rows}, {one["id"] for one in joined["systems"]})
                     + (_host(document["pulls"]) if document.get("pulls") else "")),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
-         *systems.panels(joined, running(document), {r["id"]: _clone(r) for r in rows}),
+         dock.Panel("monitor", "Monitor", underway.panel(work)),
+         *systems.panels(joined, running(document), {
+             s["id"]: (_clone(by_id[s["id"]]) if s["id"] in by_id else "") + underway.of_system(work, s["id"])
+             for s in joined["systems"]}, (work or {}).get("count")),
          scene.panel(),
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
@@ -654,20 +659,20 @@ class Reading(kept.Kept):
 
 
 def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
-            host: pulls.Pulls | None = None) -> dict:
+            host: pulls.Pulls | None = None, work: underway.Work | None = None) -> dict:
     """What the page is drawn from now: whatever has been read, and for the rest
     that it is being read. `/status.json` waits for all of it instead."""
     rows = estate.now(wait=0)               # begun first, so the two are read side by side
     document = reading.now(wait=PATIENCE) or UNREAD
     return {**document, "repositories": rows, "setups": some.now() if some else [],
-            "pulls": host.now() if host else None,
+            "pulls": host.now() if host else None, "work": work.now() if work else None,
             "late": (reading.age() or 0) > FRESH + PATIENCE,
             "rereading": rows is not None and (estate.age() or 0) > OLD}
 
 
 def handler(reading: Reading, health: dict, estate: manage.Estate,
             some: setups.Setups | None = None, talks: triage.Triage | None = None,
-            host: pulls.Pulls | None = None) -> type[BaseHTTPRequestHandler]:
+            host: pulls.Pulls | None = None, work: underway.Work | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
@@ -754,10 +759,11 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = (at_once(reading, estate, some, host) if path == "/" else
+                    document = (at_once(reading, estate, some, host, work) if path == "/" else
                                 {**reading.now(), "repositories": estate.now(),
                                  "setups": some.now() if some else [],
-                                 "pulls": host.now(None) if host else None})
+                                 "pulls": host.now(None) if host else None,
+                                 "work": work.now(None) if work else None})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -798,14 +804,14 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     where the port cannot be bound."""
     health: dict = {}
     reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
-    host = pulls.Pulls()
-    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host))
+    host, work = pulls.Pulls(), underway.Work(estate.now)
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host, work))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    for one in (reading, estate, host): # begun now, so the first page finds it under way
+    for one in (reading, estate, host, work): # begun now, so the first page finds it under way
         one.now(wait=0)
     return server, declared
 
