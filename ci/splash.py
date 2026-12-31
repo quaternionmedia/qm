@@ -68,6 +68,7 @@ import documents  # noqa: E402
 import instances  # noqa: E402
 import kept  # noqa: E402
 import manage  # noqa: E402
+import pulls  # noqa: E402
 import scene  # noqa: E402
 import setups  # noqa: E402
 import systems  # noqa: E402
@@ -383,6 +384,22 @@ TRIAGE = (
     '<span data-left></span></p></form></div>')
 
 
+def _links(one: dict) -> str:
+    """The pages a thing is on, each by what it is called."""
+    links = "".join(f'<a href="{html.escape(x["url"])}">{html.escape(x["said"])}</a>' for x in one.get("links") or [])
+    return f'<span class="links">{links}</span>' if links else ""
+
+
+def _host(found: dict) -> str:
+    """What to know of the pull requests listed, where they are not what the
+    host says now. Nothing waits for them, so the page is not asked again sooner."""
+    if found["why"]:
+        taken = f"{datetime.fromisoformat(found['as_of']).astimezone():%d %B, %H:%M}" if found["as_of"] else ""
+        return (f'<p class="note">GitHub could not be read, so {f"its pull requests are from {taken}" if taken else "pull requests are not listed"}. '
+                f'<code>gh auth status</code> says whether you are signed in. It said: {html.escape(found["why"])}</p>')
+    return "" if found["as_of"] else '<p class="note">Reading the pull requests on GitHub. They are listed when it answers.</p>'
+
+
 def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
     """Each step: what, how, and the press or the command that does it."""
     e, out = html.escape, []
@@ -397,7 +414,7 @@ def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
                 name = f'<a href="{e(row["url"])}">{name}</a>'
             presses = (_button(DECIDE + one["id"], "settle", place="todo", name=one["id"])
                        if step["decide"] else "") + _triage(f'{step["key"]}/{one["id"]}', one["id"])
-            items.append(f'<li><span class="name">{name}</span><span class="note">{e(one["said"])}</span>'
+            items.append(f'<li><span class="name">{name}</span>{_links(one)}<span class="note">{e(one["said"])}</span>'
                          + _controls(row if step["act"] else None, (step["act"],), "todo", presses) + "</li>")
         body = f'<ul class="brief">{"".join(items[:SHOWN])}</ul>' if items else ""
         if items[SHOWN:]:
@@ -552,7 +569,7 @@ def running(document: dict) -> dict[str, list[dict]]:
 def to_do(document: dict, joined: dict) -> list[dict]:
     unknown, rows = [e["port"] for e in document["others"] if e["state"] == HELD], document["repositories"]
     return todo.steps(rows, document["waiting"], unknown, joined["to_settle"],
-                      proposed=decisions.still_open(rows))
+                      proposed=decisions.still_open(rows), pulls=document.get("pulls"))
 
 
 # What the page is drawn from until this machine has been read.
@@ -602,7 +619,8 @@ def page(document: dict) -> str:
         # The first argument names the arrangement a browser keeps.
         "dashboard", "Dashboard", as_of,
         [dock.Panel("todo", "To do", _reading("what there is to do") if steps is None else
-                    _todo(steps, {r["id"]: r for r in rows}, {one["id"] for one in joined["systems"]})),
+                    _todo(steps, {r["id"]: r for r in rows}, {one["id"] for one in joined["systems"]})
+                    + (_host(document["pulls"]) if document.get("pulls") else "")),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          *systems.panels(joined, running(document), {r["id"]: _clone(r) for r in rows}),
          scene.panel(),
@@ -635,18 +653,21 @@ class Reading(kept.Kept):
         super().__init__(take, lambda: FRESH)
 
 
-def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None) -> dict:
+def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
+            host: pulls.Pulls | None = None) -> dict:
     """What the page is drawn from now: whatever has been read, and for the rest
     that it is being read. `/status.json` waits for all of it instead."""
     rows = estate.now(wait=0)               # begun first, so the two are read side by side
     document = reading.now(wait=PATIENCE) or UNREAD
     return {**document, "repositories": rows, "setups": some.now() if some else [],
+            "pulls": host.now() if host else None,
             "late": (reading.age() or 0) > FRESH + PATIENCE,
             "rereading": rows is not None and (estate.age() or 0) > OLD}
 
 
 def handler(reading: Reading, health: dict, estate: manage.Estate,
-            some: setups.Setups | None = None, talks: triage.Triage | None = None) -> type[BaseHTTPRequestHandler]:
+            some: setups.Setups | None = None, talks: triage.Triage | None = None,
+            host: pulls.Pulls | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
@@ -706,7 +727,8 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
             if not talks:
                 return self.answer(404, "text/plain", "no talk is kept here\n")
             rows = estate.now()
-            item = todo.things(to_do({**reading.now(), "repositories": rows}, systems.read())).get(key)
+            document = {**reading.now(), "repositories": rows, "pulls": host.now() if host else None}
+            item = todo.things(to_do(document, systems.read())).get(key)
             name = item["id"] if item else ""
             row = next((r for r in rows if name and name in (r["id"], r["name"])), None)
             status, said = talks.press(key, act, text, item, row)
@@ -732,9 +754,10 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = (at_once(reading, estate, some) if path == "/" else
+                    document = (at_once(reading, estate, some, host) if path == "/" else
                                 {**reading.now(), "repositories": estate.now(),
-                                 "setups": some.now() if some else []})
+                                 "setups": some.now() if some else [],
+                                 "pulls": host.now(None) if host else None})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -775,13 +798,14 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     where the port cannot be bound."""
     health: dict = {}
     reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
-    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage()))
+    host = pulls.Pulls()
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    for one in (reading, estate):       # begun now, so the first page finds it under way
+    for one in (reading, estate, host): # begun now, so the first page finds it under way
         one.now(wait=0)
     return server, declared
 

@@ -42,7 +42,7 @@ def _step(title: str, how: str, items: list[dict] = (), *, act: str | None = Non
 
 
 def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict],
-          now: datetime | None = None, proposed: list[dict] = ()) -> list[dict]:
+          now: datetime | None = None, proposed: list[dict] = (), pulls: dict | None = None) -> list[dict]:
     """In the order they could cost something: somebody waiting, work that one
     disk holds, then what is only out of date or undecided."""
     now = now or datetime.now(timezone.utc)
@@ -52,6 +52,12 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
             f'{_many(waiting, "request waits", "requests wait")} for your answer',
             "Whatever asked has stopped until then.",
             command="uv run qmcp human", where="qmcp", key="waiting"))
+    pulls = pulls or {"reviews": [], "drafts": []}
+    if asked := pulls["reviews"]:
+        found.append(_step(
+            f'{_many(len(asked), "repository has", "repositories have")} pull requests waiting for your review',
+            "Whoever opened one is waiting for you. Read it on GitHub, and approve it or say what to change.",
+            asked, key="reviews"))
     if broken := [r for r in rows if r["state"] == "unreadable"]:
         found.append(_step(
             f'{_many(len(broken), "clone", "clones")} git cannot read',
@@ -88,6 +94,11 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
     for (title, how), some in kinds.items():
         found.append(_step(f'{_many(len(some), "repository", "repositories")} {title}', how,
                            [{"id": s["id"], "said": ""} for s in some], key=f"settle-{title}"))
+    if drafted := pulls["drafts"]:
+        found.append(_step(
+            f'{_many(len(drafted), "repository has", "repositories have")} draft pull requests',
+            "Mark a draft ready once it is finished, or close it if nobody will finish it.",
+            drafted, key="drafts"))
     for one in proposed:
         found.append(_step(f'{_many(len(one["items"]), "repository", "repositories")} {one["title"]}',
                            one["how"], one["items"], key=f'decide-{one["title"]}', decide=True))
@@ -99,5 +110,6 @@ def things(steps: list[dict]) -> dict[str, dict]:
     item of a step that has some, and otherwise the step."""
     return {f'{s["key"]}/{i["id"]}' if i["id"] else s["key"]:
             {"title": s["title"].split(" ", 1)[1] if s["items"] else s["title"],
-             "how": s["how"], **i}
+             "how": s["how"], **i,
+             "said": "; ".join(filter(None, [*(x["said"] for x in i.get("links") or []), i["said"]]))}
             for s in steps for i in (s["items"] or [{"id": "", "said": ""}])}

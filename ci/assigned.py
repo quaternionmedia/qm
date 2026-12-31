@@ -120,11 +120,11 @@ class Reading:
     totals: dict[str, int]
 
 
-def query(org: str, cursors: dict[str, str | None]) -> str:
+def query(org: str, cursors: dict[str, str | None], searches: dict[str, str] = SEARCHES) -> str:
     """One request for the next page of every search that has one."""
     parts = ["viewer { login }"]
     for alias, cursor in cursors.items():
-        terms = f"{SEARCHES[alias]} {SCOPE.format(org=org)}"
+        terms = f"{searches[alias]} {SCOPE.format(org=org)}"
         after = f", after: {json.dumps(cursor)}" if cursor else ""
         parts.append(
             f"{alias}: search(query: {json.dumps(terms)}, type: ISSUE, "
@@ -133,14 +133,16 @@ def query(org: str, cursors: dict[str, str | None]) -> str:
     return "{ " + " ".join(parts) + " }"
 
 
-def read(org: str) -> Reading:
-    """Every search, followed page by page until the host has no more."""
-    pending: dict[str, str | None] = {alias: None for alias in SEARCHES}
-    found: dict[str, list[Item]] = {alias: [] for alias in SEARCHES}
+def read(org: str, searches: dict[str, str] = SEARCHES, ask=None) -> Reading:
+    """Every search, followed page by page until the host has no more. `ask`
+    stands in for `gh`; `ci/pulls.py` gives one that opens no window."""
+    ask = ask or host.gh
+    pending: dict[str, str | None] = {alias: None for alias in searches}
+    found: dict[str, list[Item]] = {alias: [] for alias in searches}
     totals: dict[str, int] = {}
     login = ""
     while pending:
-        done = host.gh("api", "graphql", "-f", "query=" + query(org, pending))
+        done = ask("api", "graphql", "-f", "query=" + query(org, pending, searches))
         try:
             reply = json.loads(done.stdout)
         except (json.JSONDecodeError, TypeError):
