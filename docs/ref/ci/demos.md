@@ -427,8 +427,8 @@ ALFRED_DEV_SKIP_AUTH=1 ./al host up   # serve it, with no login asked
 - **The dashboard and the splash page choose the command.** They ask whether a
   Docker engine answers, since the `docker` command stays installed while its
   engine is stopped, and run or print the one that works here. Where the clone's
-  branch has no `./al host`, a worktree of it that does is used, and where none
-  has, the page says so.
+  branch does not have that command, a worktree of it that does is used, and
+  where none has, the page says so and runs nothing.
 - **What stays in Docker is no surface.** alfred's `./al test` and
   `./al pytest` bring up stacks of their own; its browser suite also runs
   against `./al host up`. qmcp's cookbook

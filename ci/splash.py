@@ -161,10 +161,8 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
                          f"Stop that, then start it here")
     elif surface.owner_starts:
         entry["start"], entry["note"] = dashboard.bring_up(surface, repo)
-        entry["where"] = surface.repo
-        if entry["start"] == " ".join(surface.without_docker):
-            entry["where"] = instances.tilde(
-                dashboard.checkout_with(repo, surface.without_docker_file) or repo)
+        where = dashboard.runs_in(surface, repo, entry["start"] != " ".join(surface.without_docker))
+        entry["where"] = instances.tilde(where) if where and where != repo else surface.repo
     elif dashboard.unprepared(repo):
         entry["note"] = f"a fresh clone runs this once first: {surface.prepare}"
         entry["where"] = surface.repo
