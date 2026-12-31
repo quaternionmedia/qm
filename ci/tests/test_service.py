@@ -74,7 +74,7 @@ class App:
     """`ci/app.py`, with one browser and a page that answers as it is told."""
 
     BY_NAME = {service.PREFERRED: SimpleNamespace(name=service.PREFERRED)}
-    splash = SimpleNamespace(HOST="127.0.0.1")
+    HOST = "127.0.0.1"
     HOME = Path("browsers")
 
     def __init__(self, held: bool = False) -> None:
@@ -253,6 +253,19 @@ def test_the_task_comes_back_and_is_never_ended_for_running_long():
     assert text["MultipleInstancesPolicy"] == "IgnoreNew" and text["RunLevel"] == "LeastPrivilege"
     assert text["DisallowStartIfOnBatteries"] == text["StopIfGoingOnBatteries"] == "false"
     assert text["Command"] == "C:/a & b/pythonw.exe" and text["Arguments"] == '"C:/a & b/service.py" run'
+
+
+def test_the_page_is_not_put_behind_every_other_program():
+    """Mutation: leave the priority out, and Task Scheduler gives it 7."""
+    assert "<Priority>5</Priority>" in keepers.task_xml(["python"], "me")
+
+
+def test_the_shortcut_loads_nothing_of_the_page():
+    """Mutation: import `splash` or `yaml` at the top of what the shortcut runs."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import service, app; "
+            "print(*{'splash', 'dashboard', 'yaml', 'logging.handlers'} & set(sys.modules))")
+    said = subprocess.run([sys.executable, "-c", code, str(CI_DIR)], capture_output=True, text=True, check=True)
+    assert said.stdout.strip() == ""
 
 
 def test_macos_is_handed_an_agent_and_an_application(tmp_path):

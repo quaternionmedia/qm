@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
 import documents  # noqa: E402
+import kept  # noqa: E402
 import roster  # noqa: E402
 from make_workspace import resolve  # noqa: E402
 
@@ -319,35 +320,25 @@ class Estate:
         self.lock = threading.RLock()
         self.rows: dict[str, dict] = {}
         self.jobs: dict[str, dict] = {}
-        self.at: float | None = None
-        self.reading = False
+        self.clones = kept.Kept(self.refresh, lambda: FRESH)
         self.workers = ThreadPoolExecutor(WORKERS, thread_name_prefix="act")
 
     def refresh(self) -> None:
         """Read every clone again. A row pressed meanwhile keeps its newer reading."""
         began = time.monotonic()
-        try:
-            with ThreadPoolExecutor(READERS) as readers:
-                fresh = list(readers.map(self.read, self.take()))
-            with self.lock:
-                self.rows = {r["id"]: r if self.jobs.get(r["id"], {}).get("ended", 0) < began
-                             else self.rows.get(r["id"], r) for r in fresh}
-                self.at = time.monotonic()
-        finally:
-            self.reading = False
-
-    def now(self) -> list[dict]:
-        """The rows, with what may be pressed. The first reading is waited
-        for; a later one is taken behind the page."""
+        with ThreadPoolExecutor(READERS) as readers:
+            fresh = list(readers.map(self.read, self.take()))
         with self.lock:
-            first = self.at is None
-            due = first or (time.monotonic() - self.at > FRESH and not self.reading)
-            if due:
-                self.reading = True
-            if first:
-                self.refresh()
-        if due and not first:
-            threading.Thread(target=self.refresh, daemon=True).start()
+            self.rows = {r["id"]: r if self.jobs.get(r["id"], {}).get("ended", 0) < began
+                         else self.rows.get(r["id"], r) for r in fresh}
+
+    def now(self, wait: float | None = None) -> list[dict] | None:
+        """The rows, with what may be pressed. The first reading is waited for,
+        `wait` seconds at most where that is given, and None where it has not
+        ended by then; a later one is taken behind the page."""
+        self.clones.now(wait if self.clones.at is None else 0)
+        if self.clones.at is None:
+            return None
         with self.lock:
             rows = [dict(r) for r in self.rows.values()]
             jobs = {i: dict(j) for i, j in self.jobs.items()}
@@ -357,6 +348,10 @@ class Estate:
             row["acts"] = [] if job and job["state"] == "running" else acts(row)
             row["why_none"] = why_none(row)
         return rows
+
+    def age(self) -> float | None:
+        """Seconds since every clone was read, or None before the first time."""
+        return self.clones.age()
 
     def press(self, repository: str, act: str) -> tuple[int, str]:
         """An HTTP status and a sentence. Only a repository in the list, and

@@ -32,6 +32,9 @@ the log.
   `stop` is remembered, so a stopped service stays stopped at the next sign-in.
 - **The copy is small.** It holds that commit alone, and of the documentation
   only the fonts.
+- **On Windows it runs at the usual priority.** Task Scheduler's own default puts
+  a task, and every application started from it, behind all other programs.
+  `install` and `update` write it.
 - **It runs from a copy at one commit**, `origin/main`'s unless `--ref` names
   another, so a branch switched in a clone never reaches it. `update` asks the
   host for what is new and moves the copy. One that does not come up goes back.

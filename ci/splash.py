@@ -66,6 +66,7 @@ import decisions  # noqa: E402
 import dock  # noqa: E402
 import documents  # noqa: E402
 import instances  # noqa: E402
+import kept  # noqa: E402
 import manage  # noqa: E402
 import scene  # noqa: E402
 import setups  # noqa: E402
@@ -81,6 +82,11 @@ SURFACE = dashboard.BY_NAME["splash"]
 # share one.
 FRESH = 3.0
 REFRESH = 10
+
+# How long the page waits for a reading before it is drawn without it, and how
+# old the clones' may be before the page says that it is being taken again.
+PATIENCE = 0.5
+OLD = 2 * manage.FRESH
 
 # The dev loop's second family: `--port-offset 100` in
 # docs/usage/develop-a-family-member.md.
@@ -551,31 +557,54 @@ def to_do(document: dict, joined: dict) -> list[dict]:
                       proposed=decisions.still_open(rows))
 
 
+# What the page is drawn from until this machine has been read.
+UNREAD = {"generated_at": None, "up": 0, "unidentified": 0, "waiting": 0, "machines": [],
+          "surfaces": [], "others": [], "commands": [], "stale": 0}
+
+
+def _reading(what: str) -> str:
+    """In place of what is still being read. `splash.js` asks again each second
+    while one of these is on the page."""
+    return f'<p class="note" data-running>Reading {html.escape(what)}...</p>'
+
+
 def page(document: dict) -> str:
-    """The whole page. Every value read from the machine is escaped."""
+    """The whole page. Every value read from the machine is escaped. A document
+    with no `generated_at`, or whose `repositories` is None, has not been read
+    yet: its panels say so, and none of them states a figure."""
     up, unidentified = document["up"], document["unidentified"]
     up += sum(p["up"] for one in document.get("setups") or [] for p in one["parts"])
     tally = ("Nothing is running." if not up and not unidentified else
              f"{up} running" + (f", {unidentified} unidentified" if unidentified else ""))
-    taken = datetime.fromisoformat(document["generated_at"].replace("Z", "+00:00"))
-    stale, rows = document["stale"], document["repositories"]
+    read_yet, cloned_yet = document["generated_at"] is not None, document["repositories"] is not None
+    stale, rows = document["stale"], document["repositories"] or []
     distro = os.environ.get("WSL_DISTRO_NAME")      # its window stands beside Windows' own
-    here, elsewhere = _repositories(rows)
+    here, elsewhere = _repositories(rows) if cloned_yet else (_reading("the clones here"),) * 2
+    if document.get("rereading"):
+        here = _reading("the clones here again; this is what the last reading found") + here
     by_name = {r["name"]: r for r in rows if r["name"]}
     joined = systems.read()
-    steps = to_do(document, joined)
+    steps = to_do(document, joined) if read_yet and cloned_yet else None
     clones = sum(1 for r in rows if r["state"] != manage.ABSENT)
     machine = (f'This one runs {html.escape(platform.system())} {html.escape(platform.release())}, with '
                f'{_many(clones, "clone", "clones")} and {_many(up, "application", "applications")} up.')
     swept = (f'<p class="note">{_many(stale, "server has", "servers have")} ended without saying so. '
              "<code>uv run qm instances prune --yes</code> clears the list.</p>" if stale else "")
+    machine = machine if read_yet and cloned_yet else _reading("this machine")
+    as_of = _reading("this machine")
+    if read_yet:
+        taken = datetime.fromisoformat(document["generated_at"].replace("Z", "+00:00"))
+        as_of = (f'<p>{tally}</p><p class="checked">as of <time datetime="{html.escape(document["generated_at"])}">'
+                 f'{taken.astimezone():%H:%M:%S}</time>'
+                 + (", <span data-running>reading again</span>" if document.get("late") else "") + "</p>")
+    if steps is not None:
+        as_of = f'<p>{_many(len(steps), "thing", "things") + " to do" if steps else "Nothing to do"}</p>' + as_of
+    waits = _reading("the applications here")
     return dock.page(
         # The first argument names the arrangement a browser keeps.
-        "dashboard", "Dashboard",
-        f'<p>{_many(len(steps), "thing", "things") + " to do" if steps else "Nothing to do"}</p><p>{tally}</p><p class="checked">as of <time datetime='
-        f'"{html.escape(document["generated_at"])}">{taken.astimezone():%H:%M:%S}</time></p>',
-        [dock.Panel("todo", "To do", _todo(steps, {r["id"]: r for r in rows},
-                                           {one["id"] for one in joined["systems"]})),
+        "dashboard", "Dashboard", as_of,
+        [dock.Panel("todo", "To do", _reading("what there is to do") if steps is None else
+                    _todo(steps, {r["id"]: r for r in rows}, {one["id"] for one in joined["systems"]})),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          *systems.panels(joined, running(document), {r["id"]: _clone(r) for r in rows}),
          scene.panel(),
@@ -584,13 +613,13 @@ def page(document: dict) -> str:
          dock.Panel("triage", "Triage", TRIAGE, still=True),
          dock.Panel("applications", "Applications",
                     _list([_entry(e, by_name.get(e["repo"]))
-                           for e in in_order(document["surfaces"])])),
+                           for e in in_order(document["surfaces"])]) if read_yet else waits),
          dock.Panel("machines", "Machines", _machines(document["machines"], machine)),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
-             "No other server has declared itself on this machine.") + swept),
+             "No other server has declared itself on this machine.") + swept if read_yet else waits),
          dock.Panel("terminal", "Run in a terminal",
-                    _list([_command(e) for e in document["commands"]]))],
+                    _list([_command(e) for e in document["commands"]]) if read_yet else waits)],
         LAYOUT, refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
         script=("/splash.js", "/triage.js", "/systems.js", "/space/space.js"),
         window=f"QM ({distro})" if distro else "QM",
@@ -601,19 +630,21 @@ def page(document: dict) -> str:
 # --- serving it
 
 
-class Reading:
+class Reading(kept.Kept):
     """The last reading, taken again once it is older than `FRESH`."""
 
     def __init__(self, take=read) -> None:
-        self.take, self.lock = take, threading.Lock()
-        self.at, self.document = 0.0, None
+        super().__init__(take, lambda: FRESH)
 
-    def now(self) -> dict:
-        with self.lock:
-            if self.document is None or time.monotonic() - self.at > FRESH:
-                self.document = self.take()
-                self.at = time.monotonic()
-            return self.document
+
+def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None) -> dict:
+    """What the page is drawn from now: whatever has been read, and for the rest
+    that it is being read. `/status.json` waits for all of it instead."""
+    rows = estate.now(wait=0)               # begun first, so the two are read side by side
+    document = reading.now(wait=PATIENCE) or UNREAD
+    return {**document, "repositories": rows, "setups": some.now() if some else [],
+            "late": (reading.age() or 0) > FRESH + PATIENCE,
+            "rereading": rows is not None and (estate.age() or 0) > OLD}
 
 
 def handler(reading: Reading, health: dict, estate: manage.Estate,
@@ -626,6 +657,7 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
 
     class Splash(BaseHTTPRequestHandler):
         timeout = 20        # a request that never finishes holds no thread
+        protocol_version = "HTTP/1.1"       # one connection brings many files
 
         def to_loopback(self) -> bool:
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
@@ -702,8 +734,9 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = {**reading.now(), "repositories": estate.now(),
-                                "setups": some.now() if some else []}
+                    document = (at_once(reading, estate, some) if path == "/" else
+                                {**reading.now(), "repositories": estate.now(),
+                                 "setups": some.now() if some else []})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -721,6 +754,8 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", dock.CSP)
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(body)
 
@@ -741,14 +776,15 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     Whoever asked runs it, closes it and removes the run-file. Raises `OSError`
     where the port cannot be bound."""
     health: dict = {}
-    server = Server((HOST, port), handler(
-        Reading(lambda: read(own_port=server.server_port)), health, manage.Estate(),
-        setups.Setups(), triage.Triage()))
+    reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
+    for one in (reading, estate):       # begun now, so the first page finds it under way
+        one.now(wait=0)
     return server, declared
 
 

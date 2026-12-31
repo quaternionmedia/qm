@@ -10,10 +10,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import yaml
-
-# libyaml's reader where PyYAML was built with it, and its own where it was not.
-LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _KEPT: dict[Path, tuple[tuple[int, int], object]] = {}
 
 
@@ -27,6 +23,8 @@ def load(path: Path):
         try:
             document = json.loads(text)     # some are JSON under a .yaml name
         except ValueError:
-            document = yaml.load(text, Loader=LOADER) or {}
+            import yaml     # only here: it is slow to import, and the shortcut reads none
+            # libyaml's reader where PyYAML was built with it, and its own where not.
+            document = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
         kept = _KEPT[path] = (stamp, document)
     return kept[1]

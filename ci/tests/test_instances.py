@@ -315,3 +315,17 @@ def test_a_process_that_exited_is_not_alive_before_its_parent_collects_it():
         assert not instances.alive(child.pid)
     finally:
         child.wait()
+
+
+def test_a_port_nobody_holds_says_so_and_is_not_waited_for():
+    """Mutation: drop `_ask_once`, and on Windows every closed port runs out the
+    whole wait: the answer is that it would block, not that it was refused."""
+    import errno
+    assert instances.dial(instances.free_port()) == errno.ECONNREFUSED
+
+
+def test_every_dial_is_the_one_that_does_not_wait(monkeypatch):
+    """Mutation: give the dashboard a socket of its own again."""
+    import dashboard
+    monkeypatch.setattr(instances, "dial", lambda port, host: 0 if port == 7 else 1)
+    assert dashboard.listening(7) and not dashboard.listening(8)

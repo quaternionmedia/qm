@@ -237,8 +237,11 @@ class Pressed:
     def __init__(self):
         self.asked = []
 
-    def now(self):
+    def now(self, wait=None):
         return [repository("alpha")]
+
+    def age(self):
+        return 0.0
 
     def press(self, name, act):
         self.asked.append((name, act))
@@ -329,6 +332,78 @@ def test_a_request_addressed_to_another_name_is_refused(served):
     Host comparison and it reads what is on this machine."""
     assert ask(served, "/status.json", host="elsewhere.example:80")[0] == 421
     assert ask(served, "/status.json", host="localhost:1")[0] == 200
+
+
+class Unread(Pressed):
+    """An estate whose first reading has not ended, until the test says so."""
+
+    def __init__(self):
+        super().__init__()
+        self.read = threading.Event()
+
+    def now(self, wait=None):
+        return super().now() if self.read.wait(10 if wait is None else wait) else None
+
+
+def test_the_page_is_drawn_before_the_machine_has_been_read(monkeypatch):
+    """It says what it is still reading, and states no figure it does not have.
+    Mutation: wait for the clones or the ports, and the first answer never comes;
+    draw no rows as none, and it says that nothing is to do."""
+    monkeypatch.setattr(splash, "PATIENCE", 0)
+    ports, estate = threading.Event(), Unread()
+    reading = splash.Reading(lambda: ports.wait(10) and splash.read(collected(), silent))
+    server = splash.Server(("127.0.0.1", 0), splash.handler(reading, {}, estate))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        status, text = ask(server.server_port, "/")
+        assert status == 200 and "Reading the clones here" in text and "Reading the applications here" in text
+        assert "data-running" in text and 'class="map"' in text
+        for figure in ("Nothing to do", "Nothing needs you", "Nothing is running", "No repository is cloned",
+                       "No other server", "0 clones", " to do<"):
+            assert figure not in text
+        ports.set()
+        reading.now()
+        text = ask(server.server_port, "/")[1]
+        assert "Reading the clones here" in text and "Reading the applications here" not in text
+        assert "Nothing to do" not in text
+        estate.read.set()
+        assert "data-running" not in ask(server.server_port, "/")[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_reading_from_long_ago_is_said_to_be_taken_again():
+    """Mutation: show what was read hours ago as it stands now."""
+    document = {**splash.read(collected(), silent), "repositories": [repository("alpha")]}
+    assert "data-running" not in splash.page(document)
+    assert "data-running>reading again" in splash.page({**document, "late": True})
+    text = splash.page({**document, "rereading": True})
+    assert "Reading the clones here again" in text and 'data-repository="alpha"' in text
+
+
+def test_a_server_begins_to_read_before_it_is_asked(tmp_path, monkeypatch):
+    """Mutation: leave the first reading to the first page."""
+    begun = [threading.Event(), threading.Event()]
+    monkeypatch.setenv("QM_RUN_DIR", str(tmp_path))
+    monkeypatch.setattr(splash, "read", lambda **_: begun[0].set() or {})
+    monkeypatch.setattr(manage.Estate, "refresh", lambda self: begun[1].set())
+    server, declared = splash.start(0)
+    server.server_close()
+    assert all(one.wait(10) for one in begun) and declared.parent == tmp_path
+
+
+def test_one_connection_brings_many_files_and_a_press_ends_it(served):
+    """Mutation: speak HTTP/1.0, or close after a press without saying so."""
+    connection = http.client.HTTPConnection("127.0.0.1", served, timeout=10)
+    connection.connect()
+    first = connection.sock
+    for path in ("/splash.css", "/splash.js", "/elsewhere"):
+        connection.request("GET", path)
+        connection.getresponse().read()
+        assert connection.sock is first
+    connection.request("POST", "/act", "{}", {"Origin": f"http://127.0.0.1:{served}"})
+    assert connection.getresponse().getheader("Connection") == "close"
 
 
 def test_one_reading_serves_the_requests_that_follow_it_closely(monkeypatch):
