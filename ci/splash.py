@@ -370,11 +370,13 @@ def _triage(key: str, name: str) -> str:
 TRIAGE = (
     '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. An agent on this '
     'computer reads what is there and says what it would do. It changes nothing.</p>'
-    '<div data-talk hidden><h3></h3><p class="note" data-where></p><ol class="talk" aria-live="polite"></ol>'
-    '<p class="job failed" data-why></p>'
-    '<form><label for="triage-say">Ask about it, or add what it should know</label>'
-    f'<textarea id="triage-say" rows="3" maxlength="{triage.LONGEST}" required></textarea>'
-    '<div class="acts"><button>Send</button></div></form></div></div>')
+    '<div data-talk hidden><h3 tabindex="-1"></h3><p class="note" data-where></p>'
+    '<ol class="talk"></ol><p class="heard" data-news role="status"></p><p class="job failed" data-why role="status"></p></div>'
+    '<form><label for="triage-say">Message</label>'
+    f'<textarea id="triage-say" rows="1" maxlength="{triage.LONGEST}" disabled'
+    ' aria-describedby="triage-keys"></textarea><button aria-disabled="true">Send</button>'
+    '<p class="note"><span id="triage-keys">Enter sends, Shift and Enter starts a line</span>'
+    '<span data-left></span></p></form></div>')
 
 
 def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
