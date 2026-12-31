@@ -60,8 +60,12 @@ PATIENCE = {"clone": 1800, "fetch": 180, "update": 120}
 
 # The whole of what git may be asked here, matched on how the command begins.
 UNPUSHED = ("log", "--oneline", "--max-count=15", "--branches", "--not", "--remotes")
+# Of one worktree: the commits no remote has, and when the last was made.
+ONLY_HERE = ("rev-list", "--count", "HEAD", "--not", "--remotes")
+LAST = ("log", "-1", "--format=%ct")
 COMMANDS = (
-    UNPUSHED,
+    UNPUSHED, ONLY_HERE, LAST,
+    ("worktree", "list", "--porcelain"),
     ("status", "--porcelain=v2", "--branch"),
     ("rev-list", "--count", "--branches", "--not", "--remotes"),
     ("remote", "get-url", "origin"),

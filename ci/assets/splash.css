@@ -36,6 +36,15 @@ h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
 #said { flex: none; margin: 0; padding: 6px 16px; background: var(--qm-sunken); border-top: 1px solid var(--qm-line); }
 #said:empty { padding: 0; border: 0; }
 
+/* ---- the work under way ---- */
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 20px; margin: 14px 0 6px; }
+.sum div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.under .line { flex-wrap: nowrap; justify-content: space-between; align-items: start; }
+.under .name { font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.under > li { padding: 8px 0; }
+.sum dt { color: var(--qm-muted); font-size: .8125rem; }
+.sum dd { margin: 0; font: 700 1.4rem/1.2 var(--qm-font-display); font-variant-numeric: tabular-nums; }
+
 /* ---- what needs a person ---- */
 .steps { margin: 0; padding: 0; list-style: none; }
 .steps > li { padding: 4px 0 16px; border-bottom: 1px solid var(--qm-line); }
@@ -80,6 +89,8 @@ section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
 .band[data-family="commons"] text { fill: var(--qm-family-commons); }
 .chip[data-family="commons"] rect { stroke: var(--qm-family-commons); }
 .chip circle { fill: var(--qm-ok); }
+.chip .work circle { fill: var(--qm-accent); }
+.map .work text { fill: var(--qm-ground); font-size: 11px; font-weight: 700; }
 .map .chip:hover rect, .map .chip[aria-current] rect { fill: var(--qm-sunken); stroke: var(--qm-accent); stroke-width: 2; }
 .chip:focus-visible { outline: none; }
 .map .chip:focus-visible rect { stroke: var(--qm-accent); stroke-width: 3; }

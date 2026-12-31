@@ -231,8 +231,9 @@ def _curve(a: dict, b: dict) -> str:
     return f"M{ax:.0f} {ay}C{ax:.0f} {half:.0f} {bx:.0f} {half:.0f} {bx:.0f} {by}"
 
 
-def draw(document: dict, state: dict[str, str]) -> str:
-    """The map as SVG. `state` is what each application here is doing now."""
+def draw(document: dict, state: dict[str, str], work: dict[str, int] | None = None) -> str:
+    """The map as SVG. `state` is what each application here is doing now, and
+    `work` how many changes to each system are under way."""
     e = html.escape
     drawn, chips, tall = place(document)
     at: dict[str, list[dict]] = {}
@@ -255,7 +256,9 @@ def draw(document: dict, state: dict[str, str]) -> str:
                    f'd="{_curve(a, b)}" marker-end="url(#tip)"></path>')
     for chip in chips:
         said = state.get(chip["id"], "")
-        name = f'{chip["text"]}, {chip["family"]}' + (f", {said}" if said else "")
+        many = (work or {}).get(chip["id"], 0)
+        name = f'{chip["text"]}, {chip["family"]}' + (f", {said}" if said else "") + (
+            f", {many} under way" if many else "")
         out.append(
             f'<a class="chip" href="#system-{e(_slug(chip["id"]))}" data-system="{e(chip["id"])}" '
             f'data-hold="map {e(chip["family"])} {e(chip["id"])}" data-family="{e(chip["family"])}"'
@@ -264,7 +267,10 @@ def draw(document: dict, state: dict[str, str]) -> str:
             + (f'<circle class="{e(_slug(said))}" cx="{chip["x"] + 10}" cy="{chip["y"] + 13}" '
                'r="4"></circle>' if said else "")
             + f'<text x="{chip["x"] + chip["width"] / 2 + (7 if said else 0):g}" '
-              f'y="{chip["y"] + 18}">{e(chip["text"])}</text></a>')
+              f'y="{chip["y"] + 18}">{e(chip["text"])}</text>'
+            + (f'<g class="work"><circle cx="{chip["x"] + chip["width"] - 2}" cy="{chip["y"] + 1}" r="8"></circle>'
+               f'<text x="{chip["x"] + chip["width"] - 2}" y="{chip["y"] + 5}">{min(many, 99)}</text></g>' if many else "")
+            + "</a>")
     return "".join(out) + "</svg>"
 
 
@@ -395,7 +401,8 @@ def _tools(document: dict) -> str:
                f'<dl class="stacked">{layers}</dl></details>' if free else ""))
 
 
-def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str]) -> list[Panel]:
+def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str],
+           work: dict[str, int] | None = None) -> list[Panel]:
     """The four panels. `runs` is repository -> its applications on this machine,
     and `here` is repository -> its clone's state and buttons, as HTML."""
     names = {o["id"]: o["name"] for o in document["outside"]}
@@ -408,9 +415,10 @@ def panels(document: dict, runs: dict[str, list[dict]], here: dict[str, str]) ->
                           + (f'<p><a href="{html.escape(o["url"])}">Its own page</a></p>'
                              if o["url"] else "")) for o in document["outside"]]
     return [
-        Panel("map", "Map", draw(document, state)
+        Panel("map", "Map", draw(document, state, work)
               + '<p class="note">Choose a system to open it. A curve points to what uses it. '
-                'A dashed one is planned. A dot is running here.</p>',
+                'A dashed one is planned. A dot is running here. '
+                'A number is how many changes are under way; Monitor lists them.</p>',
               still=True),
         Panel("inventory", "Inventory", _inventory(document, names), still=True),
         Panel("system", "System",
