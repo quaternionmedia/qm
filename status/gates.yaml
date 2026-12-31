@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-31T19:24:49Z'
+generated_at: '2026-12-31T19:26:17Z'
 generator:
   tool: ci/gate_status.py
   registry: ci/gate-registry.yaml
