@@ -371,7 +371,7 @@ TRIAGE = (
     '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. An agent on this '
     'computer reads what is there and says what it would do. It changes nothing.</p>'
     '<div data-talk hidden><h3 tabindex="-1"></h3><p class="note" data-where></p>'
-    '<ol class="talk" aria-live="polite"></ol><p class="job failed" data-why role="status"></p></div>'
+    '<ol class="talk"></ol><p class="heard" data-news role="status"></p><p class="job failed" data-why role="status"></p></div>'
     '<form><label for="triage-say">Message</label>'
     f'<textarea id="triage-say" rows="1" maxlength="{triage.LONGEST}" disabled'
     ' aria-describedby="triage-keys"></textarea><button aria-disabled="true">Send</button>'

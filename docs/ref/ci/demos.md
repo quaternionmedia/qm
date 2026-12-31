@@ -223,6 +223,11 @@ qmcp asks whether its local model may read the files; the panel shows that
 question and sends the answer pressed. The model reads, says what the thing is
 and what it suggests, and takes further questions. `ci/triage.py` holds the talk.
 
+The bar at the panel's foot takes a question at any time. Enter sends, and Shift
+with Enter starts a line. What is typed is kept until it is sent, for each thing
+apart and across a reload. A message sent while qmcp is still on the last one
+waits in the bar.
+
 **Check this answer**, under an answer, has qmcp put it to three readers, each on
 its own. qmcp asks first, as before. The panel then says how many agree, and
 gives each one's reason and the file it names.
@@ -238,8 +243,9 @@ What holds for a triage:
 - **It changes nothing.** Its tools only read, and what it suggests is done with
   the presses already on the page.
 - **It reads the clone the thing is about**, or this one where that is not here.
-- **It needs qmcp up**, and the model qmcp names or the one chosen for that
-  project. One is answered at a time, and the panel says when it is another's turn.
+- **It needs qmcp up**, and a model on this machine: the one chosen for that
+  project, or qmcp's own, or one chosen for another project standing in. The
+  question names it. One is answered at a time, and the panel says when it is another's turn.
 - **It can be wrong.** It is a small model that has read a few files.
 
 A panel shows what a person can act on and what they came to look up. What is in

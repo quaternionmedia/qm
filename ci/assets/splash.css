@@ -131,7 +131,7 @@ tbody th { font-weight: 600; }
   position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 8px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px;
   align-items: end; background: var(--qm-surface); border-top: 1px solid var(--qm-line);
 }
-[data-triage-pane] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.heard, [data-triage-pane] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-triage-pane] textarea {
   box-sizing: border-box; width: 100%; min-height: 38px; max-height: 9.5em; padding: 7px 10px; resize: none;
   font: inherit; color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;

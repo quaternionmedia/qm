@@ -26,7 +26,7 @@ class Harness:
 
     def __init__(self):
         self.asked, self.status, self.run, self.down = [], "recorded", {"running": False}, False
-        self.detail, self.old = {}, False
+        self.detail, self.old, self.taken = {}, False, False
 
     def __call__(self, path, body=None):
         self.asked.append((path, body))
@@ -36,6 +36,8 @@ class Harness:
             raise triage.Unreachable("the harness answered 422", 422)
         if path == "/v1/instructions":
             return {"id": f"i{sum(p == path for p, _ in self.asked)}"}
+        if self.taken and path.endswith("/act"):
+            raise triage.Unreachable("an act is running", 409)
         if path == "/v1/instructions/voice":
             return self.run
         return {"id": path.rsplit("/", 1)[-1], "status": self.status, "outcome_text": "It is empty.",
@@ -73,6 +75,9 @@ def test_nothing_is_answered_for_a_person(harness, talks):
     talks.press("k", "open", "", ITEM, None)
     shown = talks.read("k")
     assert shown["going"] and shown["turns"][0]["offers"] == ["approve", "hold"]
+    assert shown["turns"][0]["reader"] == ""
+    harness.detail = {"model": {"name": "small:4b", "chosen_for": "rad"}}
+    assert talks.read("k")["turns"][0]["reader"].startswith("small:4b, standing in")
     assert not sent(harness, "/v1/human/responses")
     assert not [path for path, _ in harness.asked if path.startswith("/v1/human")]   # reading one expires it
     assert talks.press("k", "hold", "", None, None)[0] == 200
@@ -182,7 +187,7 @@ def test_a_harness_too_old_to_check_says_to_update_it(harness, talks):
     talks.press("k", "open", "", ITEM, None)
     harness.status, harness.old = "done", True
     status, said = talks.press("k", "check", "", None, None)
-    assert status == 502 and "Update it" in said
+    assert status == 200 and "Update it" in said
 
 
 def test_every_thing_to_do_has_a_key_of_its_own_and_a_press():
@@ -253,3 +258,51 @@ def test_the_page_names_a_thing_and_supplies_nothing_else(tmp_path, monkeypatch,
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_two_presses_at_once_start_one_talk(harness, tmp_path):
+    """What is known can take the host a while. Mutation: look for the talk
+    before the first press has recorded it, and two questions wait."""
+    looking, go_on = threading.Event(), threading.Event()
+
+    def slow(_row):
+        looking.set()
+        assert go_on.wait(10)
+        return ""
+
+    talks = triage.Triage(harness, slow, tmp_path / "triage.json")
+    first = threading.Thread(target=talks.press, args=("k", "open", "", ITEM, None))
+    first.start()
+    assert looking.wait(10)
+    assert talks.press("k", "open", "", ITEM, None) == (200, "")
+    assert talks.read("k")["going"] and talks.read("k")["turns"] == []
+    go_on.set()
+    first.join()
+    assert len(sent(harness, "/v1/instructions")) == 1 and not talks.sending
+
+
+def test_a_message_that_was_recorded_is_not_said_to_be_unsent(harness, talks):
+    """Mutation: answer that it failed, and the page offers it to be sent twice."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.status, harness.taken = "done", True
+    assert talks.press("k", "say", "Who uses it?", None, None) == (200, "an act is running")
+    assert talks.read("k")["turns"][-1]["said"] == "Who uses it?"
+
+
+def test_an_answer_just_given_is_not_asked_for_again(harness, talks, monkeypatch):
+    """The harness takes a moment to notice. Mutation: offer both buttons, and
+    Do not is pressed on a run that goes ahead."""
+    harness.status = "asking"
+    talks.press("k", "open", "", ITEM, None)
+    talks.press("k", "approve", "", None, None)
+    shown = talks.read("k")
+    assert shown["going"] and shown["turns"][0]["offers"] == [] and shown["turns"][0]["busy"]
+    monkeypatch.setattr(triage, "HEARD", 0)
+    assert talks.read("k")["turns"][0]["offers"] == ["approve", "hold"]
+
+
+def test_checking_while_the_harness_is_down_says_so(harness, talks):
+    """Mutation: take the last turn of none."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.down = True
+    assert talks.press("k", "check", "", None, None) == (502, "The harness is not running.")

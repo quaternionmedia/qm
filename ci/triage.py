@@ -29,6 +29,7 @@ import json
 import re
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -46,6 +47,7 @@ ANSWERS = ("approve", "hold")
 SAID_BY = "a person, on the QM dashboard"
 KNOWN = 1500        # characters of what is known; the model's window is small
 LONGEST = 2000      # characters a person may send at once
+HEARD = 30          # seconds the harness is given to act on an answer
 
 WORDS = {"recorded": "It did not start.", "unresolved": "It did not start.",
          "asking": "waiting for your answer", "consented": "starting", "acting": "working",
@@ -122,6 +124,16 @@ def wording(item: dict, facts: str, here: bool) -> str:
         "and what you suggest. Name the files you read."]))
 
 
+def reader(row: dict) -> str:
+    """Which model would read, as the harness's own question names it."""
+    model = (row.get("detail") or {}).get("model") or {}
+    if not model.get("name"):
+        return ""
+    whose = model.get("chosen_for")
+    return model["name"] + ("" if whose in (None, row.get("project")) else
+                            f", standing in as it is the one chosen for {whose}")
+
+
 def why_not(output: list[str]) -> str:
     """What a run that ended before anybody was asked said of it, without the
     lines that say where it got to or what it spent."""
@@ -159,6 +171,8 @@ class Triage:
     def __init__(self, ask=ask, known=known, kept: Path | None = None) -> None:
         self.ask, self.known, self.kept = ask, known, kept or KEPT
         self.lock = threading.Lock()
+        self.sending: set[str] = set()          # the talks a turn is being added to
+        self.answered: dict[str, float] = {}    # the questions answered here, and when
 
     def _load(self) -> dict[str, dict]:
         try:
@@ -177,12 +191,18 @@ class Triage:
             self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
 
     def _send(self, key: str, item: dict, row: dict | None, text: str, said: str,
-              checks: bool = False) -> None:
+              checks: bool = False) -> str:
+        """Record a turn and start it. What stopped it from starting is returned:
+        the turn is in the talk by then, so it was sent, and can be asked again."""
         cwd = str((row or {}).get("path") or manage.HERE)
         made = self.ask("/v1/instructions", {
             "text": text, "source": "page", "project": (row or {}).get("name") or item["id"] or "qm"})
         self._add(key, item, cwd, made["id"], said, checks)
-        self._act(made["id"], cwd, checks)
+        try:
+            self._act(made["id"], cwd, checks)
+        except Unreachable as error:
+            return str(error)
+        return ""
 
     def _act(self, instruction: str, cwd: str, checks: bool) -> None:
         carrier = {"topology": CHECK} if checks else {"runtime": RUNTIME}
@@ -196,7 +216,24 @@ class Triage:
 
     def press(self, key: str, act: str, text: str, item: dict | None,
               row: dict | None) -> tuple[int, str]:
-        """An HTTP status and a sentence, empty where the talk says it."""
+        """An HTTP status and a sentence, empty where the talk says it.
+
+        One press at a time adds to a talk: a second would find the first not
+        there yet, and start another beside it."""
+        if act not in ("open", "say", "check"):
+            return self._press(key, act, text, item, row)
+        with self.lock:
+            if key in self.sending:
+                return (200, "") if act == "open" else (409, "it is still on the last one")
+            self.sending.add(key)
+        try:
+            return self._press(key, act, text, item, row)
+        finally:
+            with self.lock:
+                self.sending.discard(key)
+
+    def _press(self, key: str, act: str, text: str, item: dict | None,
+               row: dict | None) -> tuple[int, str]:
         try:
             talk = self._load().get(key)
             if act == "open":
@@ -205,7 +242,7 @@ class Triage:
                 if not item:
                     return 404, "that is no longer on the list"
                 here = bool(row and row.get("path"))
-                self._send(key, item, row, wording(item, self.known(row), here), "")
+                return 200, self._send(key, item, row, wording(item, self.known(row), here), "")
             elif not talk:
                 return 404, "nothing has been asked about that yet"
             elif act == "say":
@@ -214,15 +251,20 @@ class Triage:
                     return 400, f"a message has from 1 to {LONGEST} characters"
                 if self.read(key)["going"]:
                     return 409, "it is still on the last one"
-                self._send(key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
-                           f"About the to-do item {talk['title']}: {talk['id']}. {text}", text)
+                return 200, self._send(
+                    key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
+                    f"About the to-do item {talk['title']}: {talk['id']}. {text}", text)
             elif act == "check":
-                last = self.read(key)["turns"][-1]
+                shown = self.read(key)
+                if shown["why"] and len(shown["turns"]) < len(talk["turns"]):
+                    return 502, shown["why"]
+                last = shown["turns"][-1]
                 if "check" not in last["offers"]:
                     return 409, "there is no answer to check"
-                self._send(key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
-                           f"About {talk['id'] or talk['title']}: {last['answer'][:LONGEST]}",
-                           "Check this answer.", checks=True)
+                return 200, self._send(
+                    key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
+                    f"About {talk['id'] or talk['title']}: {last['answer'][:LONGEST]}",
+                    "Check this answer.", checks=True)
             elif act == "again":
                 self._act(talk["turns"][-1]["instruction"], talk["cwd"], talk["turns"][-1].get("checks", False))
             elif act in ANSWERS:
@@ -231,6 +273,7 @@ class Triage:
                     return 409, "nothing is waiting for that answer"
                 self.ask("/v1/human/responses", {"request_id": last["consent_request_id"],
                                                  "response": act, "responded_by": SAID_BY})
+                self.answered[last["consent_request_id"]] = time.monotonic()
             else:
                 return 404, "that is not something to press here"
         except Unreachable as error:
@@ -242,7 +285,7 @@ class Triage:
         that would expire it."""
         talk = self._load().get(key)
         if not talk:
-            return {"key": key, "title": "", "id": "", "turns": [], "going": False, "why": ""}
+            return {"key": key, "title": "", "id": "", "turns": [], "going": key in self.sending, "why": ""}
         found = {"key": key, "title": talk["title"], "id": talk["id"], "turns": [], "going": False,
                  "why": "", "where": Path(talk["cwd"]).name}
         try:
@@ -259,8 +302,13 @@ class Triage:
                     "said": turn["said"], "status": status, "words": WORDS.get(status, status),
                     "checks": turn.get("checks", False), "checkers": checkers,
                     "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers,
+                    "reader": reader(row) if status == "asking" else "",
                     "busy": status in ("consented", "acting"), "at": row.get("updated_at") or ""})
             last = found["turns"][-1]
+            if last["status"] == "asking" and (
+                    time.monotonic() - self.answered.get(row.get("consent_request_id"), -HEARD) < HEARD):
+                # Answered, and the harness has not said so on its row yet.
+                last.update(status="consented", words="your answer is sent", offers=[], busy=True)
             for earlier in found["turns"][:-1]:
                 earlier["offers"] = []
             found["going"] = last["status"] in GOING
