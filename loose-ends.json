@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-13T22:26:55Z",
+  "generated_at": "2026-12-31T06:54:29Z",
   "generator": {
     "tool": "ci/loose_ends.py",
     "joins": [
@@ -25,11 +25,11 @@
       },
       "docs": {
         "document": "status/documents.yaml",
-        "generated_at": "2026-12-13T22:26:53Z"
+        "generated_at": "2026-12-31T06:54:28Z"
       },
       "gates": {
         "document": "status/gates.yaml",
-        "generated_at": "2026-11-23T17:59:18Z"
+        "generated_at": "2026-12-31T06:54:24Z"
       }
     }
   },
@@ -44,14 +44,14 @@
     ]
   },
   "totals": {
-    "loose_ends": 253,
+    "loose_ends": 256,
     "by_kind": {
       "blind-spot": 21,
-      "document-proposed": 46,
+      "document-proposed": 49,
       "document-unreviewed": 102,
       "stalled-thread": 84
     },
-    "open": 253,
+    "open": 256,
     "claimed": 0,
     "sources_unreadable": 0
   },
@@ -164,7 +164,7 @@
       "kind": "blind-spot",
       "address": "quaternionmedia/qm/doc/gate-registries",
       "title": "registries cannot see",
-      "detail": "Whether any registry is complete. Each of these seven checks the entries that exist against their own rules; none can tell that an exemption, a policy, a ledger entry, a lane, a protocol, a curriculum unit or an address case was never written down, and a registry nobody added to is the state all seven report as clean. Nor can it see an address that is well-formed and wrong: the grammar has no idea whether the branch exists. It also cannot see whether a protocol was ever run -- that is reported by `uv run qm protocols` and deliberately never refused -- or whether a curriculum unit's prose is true of the document it cites. Nor is this gate required to merge: it is a candidate for A-main.json's required list and stays off it until it has reported green on a real pull request.",
+      "detail": "Whether any registry is complete. Each of these seven checks the entries that exist against their own rules; none can tell that an exemption, a policy, a ledger entry, a lane, a protocol, a curriculum unit or an address case was never written down, and a registry nobody added to is the state all seven report as clean. Nor can it see an address that is well-formed and wrong: the grammar has no idea whether the branch exists. It also cannot see whether a protocol was ever run -- that is reported by `uv run qm protocols` and deliberately never refused -- or whether a tool that a repository uses is missing from the credits, which `uv run qm credits` reports and never refuses, or whether a curriculum unit's prose is true of the document it cites. Nor is this gate required to merge: it is a candidate for A-main.json's required list and stays off it until it has reported green on a real pull request.",
       "key": "blind-spot:quaternionmedia/qm/doc/gate-registries",
       "address_parses": true
     },
@@ -282,6 +282,14 @@
     },
     {
       "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-persons-window-is-one-dock",
+      "title": "records/DRAFT-a-persons-window-is-one-dock.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-persons-window-is-one-dock",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
       "address": "quaternionmedia/qm/doc/records-DRAFT-a-principle-is-addressed-by-its-name",
       "title": "records/DRAFT-a-principle-is-addressed-by-its-name.md",
       "detail": "awaiting a human's ratification",
@@ -366,6 +374,14 @@
       "title": "records/DRAFT-a-stage-is-recorded-and-main-receives-releases.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-stage-is-recorded-and-main-receives-releases",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-a-standing-service-is-kept-by-the-operating-system",
+      "title": "records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-a-standing-service-is-kept-by-the-operating-system",
       "address_parses": true
     },
     {
@@ -566,6 +582,14 @@
       "title": "records/DRAFT-the-read-document-governs.md",
       "detail": "awaiting a human's ratification",
       "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-the-read-document-governs",
+      "address_parses": true
+    },
+    {
+      "kind": "document-proposed",
+      "address": "quaternionmedia/qm/doc/records-DRAFT-three-dimensions-in-a-browser-are-drawn-with-three",
+      "title": "records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md",
+      "detail": "awaiting a human's ratification",
+      "key": "document-proposed:quaternionmedia/qm/doc/records-DRAFT-three-dimensions-in-a-browser-are-drawn-with-three",
       "address_parses": true
     },
     {

@@ -50,6 +50,14 @@ def test_only_the_first_use_is_linked():
     assert linked(page).count("glossary.md#knot") == 1
 
 
+def test_a_block_another_generator_writes_is_left_alone():
+    """Its own check would report the link as drift. Mutation: drop the mask,
+    or let it run past its own end marker, and this fails."""
+    block = "<!-- links: begin, written by a command -->\n| knot | x |\n<!-- links: end -->\n"
+    out = linked(block + "\nA knot is a cycle.\n" + block)
+    assert out.count(block) == 2 and out.count("glossary.md#knot") == 1
+
+
 def test_a_longer_term_wins_over_a_shorter_one_inside_it():
     """`phase ladder` is not `phase`, and a dictionary ordered by length is
     what keeps them apart.

@@ -1,6 +1,6 @@
 # Handbook — Document States
 
-**Generated `2026-12-13T22:26:53Z`.** Quotable for 168h. **Do not edit by hand.**
+**Generated `2026-12-31T06:54:28Z`.** Quotable for 168h. **Do not edit by hand.**
 
 ## Where this corpus stands
 
@@ -9,7 +9,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 | | Claimed | Measured |
 |---|---|---|
 | Corpus version | `v0.1.0` is the target | **none.** No `v*` tag, so no release claim — records/DRAFT-version-tags-are-claims.md 4 |
-| Records ratified | every requirement below | **0 of 49**; 46 proposed |
+| Records ratified | every requirement below | **0 of 52**; 49 proposed |
 | Mandatory reading | under budget | 1238 of 1200 lines — **over** |
 | Documents whose state is unknown | none | 0 |
 
@@ -28,7 +28,7 @@ Working toward **alpha** (`v0.1.0`) — Developers and power users outside QM, o
 
 *This layer does not say whether the milestone is met. It puts the claim and the measurements side by side; the judgement is a human's, and one of the five requirements cannot be measured at all.* milestone, target_version and requires are what a human stated in ci/workspace.yaml. Nothing here is derived from the repository.
 
-Every governed document in this corpus: **334**, unfiltered.
+Every governed document in this corpus: **345**, unfiltered.
 
 | | |
 |---|---|
@@ -59,11 +59,11 @@ A state says whether a page binds you. It never says the content is right — St
 
 | State | Documents |
 |---|---|
-| [P] `proposed` | 46 |
+| [P] `proposed` | 49 |
 | [D] `draft` | 3 |
 | [-] `unreviewed` | 102 |
-| [G] `generated` | 57 |
-| [S] `standing` | 95 |
+| [G] `generated` | 59 |
+| [S] `standing` | 101 |
 | [T] `transient` | 29 |
 | [H] `dated` | 2 |
 
@@ -78,6 +78,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [P] | `proposed` | `records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-hub-is-fired-over-a-route.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-knot-is-a-cycle-of-obligation.md` | record | Proposed |
+| [P] | `proposed` | `records/DRAFT-a-persons-window-is-one-dock.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-principle-is-addressed-by-its-name.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-project-page-shows-what-was-picked-and-what-was-drawn.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-projects-history-lives-in-the-corpus.md` | record | Proposed |
@@ -89,6 +90,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [P] | `proposed` | `records/DRAFT-a-shared-allowance-is-drawn-on-politely.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-shared-tag-asserts-interoperability.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-a-stage-is-recorded-and-main-receives-releases.md` | record | Proposed |
+| [P] | `proposed` | `records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-acts-that-are-a-persons-by-constitution.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-attention-is-a-claim-activity-is-measured.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-build-the-seam-buy-the-engines.md` | record | Proposed |
@@ -114,6 +116,7 @@ A state says whether a page binds you. It never says the content is right — St
 | [P] | `proposed` | `records/DRAFT-shrink-the-black-box.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-the-ledger.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-the-read-document-governs.md` | record | Proposed |
+| [P] | `proposed` | `records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-version-tags-are-claims.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-what-is-not-the-organisation.md` | record | Proposed |
 | [P] | `proposed` | `records/DRAFT-work-is-delivered-into-a-repository.md` | record | Proposed |
@@ -243,12 +246,14 @@ A state says whether a page binds you. It never says the content is right — St
 | [G] | `generated` | `docs/projects/apothecary.md` | generated | — |
 | [G] | `generated` | `docs/projects/benchmark.md` | generated | — |
 | [G] | `generated` | `docs/projects/carlos.md` | generated | — |
+| [G] | `generated` | `docs/projects/cathy.md` | generated | — |
 | [G] | `generated` | `docs/projects/cesar.md` | generated | — |
 | [G] | `generated` | `docs/projects/codecartographer.md` | generated | — |
 | [G] | `generated` | `docs/projects/datum.md` | generated | — |
 | [G] | `generated` | `docs/projects/dossier.md` | generated | — |
 | [G] | `generated` | `docs/projects/factorio-sysops.md` | generated | — |
 | [G] | `generated` | `docs/projects/golfvs.md` | generated | — |
+| [G] | `generated` | `docs/projects/hearth.md` | generated | — |
 | [G] | `generated` | `docs/projects/holophonor.md` | generated | — |
 | [G] | `generated` | `docs/projects/index.md` | generated | — |
 | [G] | `generated` | `docs/projects/ira.md` | generated | — |
@@ -286,6 +291,8 @@ A state says whether a page binds you. It never says the content is right — St
 | [S] | `standing` | `docs/about/history.md` | reference | — |
 | [S] | `standing` | `docs/about/index.md` | reference | — |
 | [S] | `standing` | `docs/about/overview.md` | reference | — |
+| [S] | `standing` | `docs/catalogue/index.md` | reference | — |
+| [S] | `standing` | `docs/catalogue/systems-map.md` | reference | — |
 | [S] | `standing` | `docs/index.md` | reference | — |
 | [S] | `standing` | `docs/journeys/bring-your-set-up.md` | reference | — |
 | [S] | `standing` | `docs/journeys/clone-to-first-demo.md` | reference | — |
@@ -294,11 +301,13 @@ A state says whether a page binds you. It never says the content is right — St
 | [S] | `standing` | `docs/journeys/use-a-model-with-an-application.md` | reference | — |
 | [S] | `standing` | `docs/ref/addresses.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/demos.md` | reference | — |
+| [S] | `standing` | `docs/ref/ci/dock.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/docs-tooling.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/gates-and-checks.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/index.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/measuring-the-suite.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/registries.md` | reference | — |
+| [S] | `standing` | `docs/ref/ci/service.md` | reference | — |
 | [S] | `standing` | `docs/ref/ci/status-documents.md` | reference | — |
 | [S] | `standing` | `docs/ref/glossary.md` | reference | — |
 | [S] | `standing` | `docs/ref/handbook.md` | reference | — |
@@ -308,6 +317,8 @@ A state says whether a page binds you. It never says the content is right — St
 | [S] | `standing` | `docs/ref/protocols.md` | reference | — |
 | [S] | `standing` | `docs/ref/ratification.md` | reference | — |
 | [S] | `standing` | `docs/ref/repo-layout.md` | reference | — |
+| [S] | `standing` | `docs/ref/scenes.md` | reference | — |
+| [S] | `standing` | `docs/ref/windows.md` | reference | — |
 | [S] | `standing` | `docs/usage/add-a-perspective.md` | reference | — |
 | [S] | `standing` | `docs/usage/build-these-docs.md` | reference | — |
 | [S] | `standing` | `docs/usage/develop-a-family-member.md` | reference | — |

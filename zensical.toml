@@ -25,6 +25,10 @@ nav = [
         "families/irl.md",
     ] },
     { "Projects" = "projects/index.md" },
+    { "Catalogue" = [
+        "catalogue/index.md",
+        "catalogue/systems-map.md",
+    ] },
     { "Journeys" = [
         "journeys/index.md",
         "journeys/clone-to-first-demo.md",
@@ -60,6 +64,8 @@ nav = [
         "ref/ratification.md",
         "ref/handbook.md",
         "ref/glossary.md",
+        "ref/windows.md",
+        "ref/scenes.md",
         { "Tooling" = [
             "ref/ci/index.md",
             "ref/ci/gates-and-checks.md",
@@ -68,6 +74,8 @@ nav = [
             "ref/ci/measuring-the-suite.md",
             "ref/ci/docs-tooling.md",
             "ref/ci/demos.md",
+            "ref/ci/service.md",
+            "ref/ci/dock.md",
         ] },
     ] },
 ]

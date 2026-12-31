@@ -34,6 +34,7 @@ the file. `handbook/what-is-not-the-organisation.md` is the line this draws.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -41,8 +42,12 @@ import yaml
 
 CI_DIR = Path(__file__).resolve().parent
 ROSTER = CI_DIR / "workspace.yaml"
-COMPANION = CI_DIR / "workspace-private.yaml"
-LOCAL = CI_DIR / "workspace-local.yaml"
+# The clone a person works in, whose neighbours are the estate and which holds
+# what is never committed. A copy that runs elsewhere, as `ci/service.py`'s
+# does, is told which it is.
+CLONE = Path(os.environ.get("QM_CLONE") or CI_DIR.parent)
+COMPANION = CLONE / "ci" / "workspace-private.yaml"
+LOCAL = CLONE / "ci" / "workspace-local.yaml"
 
 
 def label(entry: dict) -> str:

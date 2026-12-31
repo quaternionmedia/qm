@@ -1,0 +1,308 @@
+"""`ci/triage.py` asks an agent about one thing, and never answers for a person."""
+
+from __future__ import annotations
+
+import http.client
+import json
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+CI_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(CI_DIR))
+
+import decisions  # noqa: E402
+import splash  # noqa: E402
+import todo  # noqa: E402
+import triage  # noqa: E402
+
+ITEM = {"id": "old-thing", "title": "repositories to archive", "how": "Archive it.", "said": "empty"}
+
+
+class Harness:
+    """What qmcp answers, as far as a talk asks it."""
+
+    def __init__(self):
+        self.asked, self.status, self.run, self.down = [], "recorded", {"running": False}, False
+        self.detail, self.old, self.taken = {}, False, False
+
+    def __call__(self, path, body=None):
+        self.asked.append((path, body))
+        if self.down:
+            raise triage.Unreachable("The harness is not running.")
+        if self.old and (body or {}).get("topology"):
+            raise triage.Unreachable("the harness answered 422", 422)
+        if path == "/v1/instructions":
+            return {"id": f"i{sum(p == path for p, _ in self.asked)}"}
+        if self.taken and path.endswith("/act"):
+            raise triage.Unreachable("an act is running", 409)
+        if path == "/v1/instructions/voice":
+            return self.run
+        return {"id": path.rsplit("/", 1)[-1], "status": self.status, "outcome_text": "It is empty.",
+                "detail": self.detail, "consent_request_id": "instruction-i1"}
+
+
+@pytest.fixture
+def harness():
+    return Harness()
+
+
+@pytest.fixture
+def talks(harness, tmp_path):
+    return triage.Triage(harness, lambda row: "One commit.", tmp_path / "triage.json")
+
+
+def sent(harness, path):
+    return [body for asked, body in harness.asked if asked == path]
+
+
+def test_a_press_asks_once_with_what_is_known_and_a_reader_that_cannot_write(harness, talks):
+    """Mutation: name another runtime, or ask again at each press."""
+    assert talks.press("k", "open", "", ITEM, None) == (200, "")
+    assert talks.press("k", "open", "", ITEM, None) == (200, "")
+    made, = sent(harness, "/v1/instructions")
+    for said in ("old-thing", "Archive it.", "One commit.", "Change nothing", "not on this computer"):
+        assert said in made["text"]
+    assert sent(harness, "/v1/instructions/i1/act") == [
+        {"runtime": "local", "budget": 1, "cwd": str(triage.manage.HERE)}]
+
+
+def test_nothing_is_answered_for_a_person(harness, talks):
+    """The harness asks before the agent reads. Mutation: approve on opening."""
+    harness.status = "asking"
+    talks.press("k", "open", "", ITEM, None)
+    shown = talks.read("k")
+    assert shown["going"] and shown["turns"][0]["offers"] == ["approve", "hold"]
+    assert shown["turns"][0]["reader"] == ""
+    harness.detail = {"model": {"name": "small:4b", "chosen_for": "rad"}}
+    assert talks.read("k")["turns"][0]["reader"].startswith("small:4b, standing in")
+    assert not sent(harness, "/v1/human/responses")
+    assert not [path for path, _ in harness.asked if path.startswith("/v1/human")]   # reading one expires it
+    assert talks.press("k", "hold", "", None, None)[0] == 200
+    assert sent(harness, "/v1/human/responses")[0]["response"] == "hold"
+
+
+def test_an_answer_is_sent_only_while_it_is_waited_for(harness, talks):
+    """Mutation: send it whatever the status."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.status = "done"
+    assert talks.press("k", "approve", "", None, None)[0] == 409
+    assert not sent(harness, "/v1/human/responses")
+
+
+def test_a_message_goes_on_with_the_same_talk_in_the_same_place(harness, talks):
+    """Mutation: send it to another project, and the agent has lost the talk."""
+    talks.press("k", "open", "", ITEM, {"id": "old-thing", "name": "old-thing", "path": "X"})
+    harness.status = "acting"
+    assert talks.press("k", "say", "Who uses it?", None, None)[0] == 409
+    harness.status = "done"
+    assert talks.press("k", "say", " ", None, None)[0] == 400
+    assert talks.press("k", "say", "Who uses it?", None, None)[0] == 200
+    first, second = sent(harness, "/v1/instructions")
+    assert first["project"] == second["project"] == "old-thing" and "Who uses it?" in second["text"]
+    assert sent(harness, "/v1/instructions/i2/act")[0]["cwd"] == "X"
+    turns = talks.read("k")["turns"]
+    assert [t["said"] for t in turns] == ["", "Who uses it?"] and turns[1]["answer"] == "It is empty."
+
+
+def test_a_harness_that_is_down_or_busy_is_said_so(harness, talks):
+    """Mutation: say nothing, and a person waits on a talk that never began."""
+    harness.down = True
+    assert talks.press("k", "open", "", ITEM, None) == (502, "The harness is not running.")
+    harness.down, harness.asked = False, []
+    talks.press("k", "open", "", ITEM, None)
+    harness.run = {"running": True, "request_id": "another"}
+    shown = talks.read("k")
+    assert "busy" in shown["why"] and shown["turns"][0]["offers"] == ["again"] and not shown["going"]
+    harness.run = {"running": True, "request_id": "i1"}
+    assert talks.read("k")["going"]
+    harness.status = "failed"                        # asked again, and its row not yet written
+    assert talks.read("k")["going"] and talks.read("k")["turns"][0]["offers"] == []
+    harness.status = "recorded"
+    harness.run = {"running": False, "request_id": "i1", "output": [
+        "  [asking] x", "  i1  recorded  stages: instruction > clone", "      clone: X  carrying 0",
+        "      nothing was asked: no model here", "  0 of 1 authorised call(s) made", "  summary: Held."]}
+    shown = talks.read("k")
+    assert shown["why"] == "nothing was asked: no model here" and shown["turns"][0]["words"] == "It did not start."
+
+
+def test_what_the_agent_reads_is_said_while_it_works(harness, talks):
+    talks.press("k", "open", "", ITEM, None)
+    harness.status = "acting"
+    assert "some minutes" in talks.read("k")["turns"][0]["words"]
+    harness.run = {"running": True, "output": ["  [started] a model", "  [output] list_files(.)", "  [output] read_file(README.md)"]}
+    assert talks.read("k")["turns"][0]["words"] == "working; so far 2 looked at, last README.md"
+    harness.run["output"] = ["  [output] cross-checker: read_file(a.md)"]
+    assert talks.read("k")["turns"][0]["words"] == "working; so far 1 looked at, last a.md"
+    harness.run["output"] += ["  [finished] cross-checker: 0", "  [started] cross-checker: a model"]
+    assert talks.read("k")["turns"][0]["words"] == "working; 1 of the readers finished"
+
+
+def answers(*verdicts):
+    return {"outcome": {"answers": [{"name": f"checker {n}", "verdict": v, "reason": f"README.md: {v}", "text": ""}
+                                    for n, v in enumerate(verdicts, 1)]}}
+
+
+def test_an_answer_is_checked_by_several_readers_and_a_person_is_asked_first(harness, talks):
+    """Mutation: offer it before there is an answer, or act with the one reader."""
+    talks.press("k", "open", "", ITEM, None)
+    assert talks.press("k", "check", "", None, None)[0] == 409
+    harness.status = "done"
+    assert talks.read("k")["turns"][0]["offers"] == ["check"]
+    assert talks.press("k", "check", "", None, None) == (200, "")
+    first, claim = sent(harness, "/v1/instructions")
+    assert "It is empty." in claim["text"] and claim["project"] == first["project"]
+    assert sent(harness, "/v1/instructions/i2/act") == [
+        {"topology": "topology-crosscheck", "budget": 1, "cwd": str(triage.manage.HERE)}]
+    harness.status = "asking"
+    asked = talks.read("k")["turns"][1]
+    assert asked["checks"] and asked["offers"] == ["approve", "hold"]
+    assert not sent(harness, "/v1/human/responses")
+
+
+@pytest.mark.parametrize("status, given, said", [
+    ("done", ("yes", "yes", "yes"), "3 checkers agree with the answer."),
+    ("done", ("yes", "no", "yes"), "The checkers disagree: 2 for the answer, 1 against."),
+    ("failed", ("no", "none", "none"), "One checker disagrees with the answer. 2 could not be counted."),
+    ("failed", ("none", "none", "none"), "No checker gave a verdict that counts, so the answer is not checked."),
+])
+def test_a_check_says_where_each_stands_even_when_one_did_not_finish(harness, talks, status, given, said):
+    """Mutation: count a checker that gave no verdict as one that agrees or
+    disagrees, or drop the answers of a check that failed."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.status = "done"
+    talks.press("k", "check", "", None, None)
+    harness.status, harness.detail = status, answers(*given)
+    first, check = talks.read("k")["turns"]
+    assert check["answer"] == said and [c["stands"] for c in check["checkers"]] == [triage.STANDS[g] for g in given]
+    assert first["checkers"] == [] and "check" not in check["offers"]
+    assert ("again" in check["offers"]) == (status == "failed")
+    talks.press("k", "again", "", None, None)
+    assert sent(harness, "/v1/instructions/i2/act")[-1]["topology"] == triage.CHECK
+
+
+def test_a_harness_too_old_to_check_says_to_update_it(harness, talks):
+    talks.press("k", "open", "", ITEM, None)
+    harness.status, harness.old = "done", True
+    status, said = talks.press("k", "check", "", None, None)
+    assert status == 200 and "Update it" in said
+
+
+def test_every_thing_to_do_has_a_key_of_its_own_and_a_press():
+    """Mutation: key a step by its title, and the talk is lost when its count moves."""
+    row = {"id": "a", "name": "a", "state": "cloned", "dirty": 1, "only_here": 0, "behind": 0, "origin": True,
+           "fetched": None, "acts": ["fetch", "open"], "job": None}
+    rows = [row, {**row, "id": "b", "name": "b"}]
+    proposed = [{"title": "to archive", "how": "Do it.", "items": [{"id": "x", "said": "<b>"}]}]
+    steps = todo.steps(rows, 1, [3141], [], proposed=proposed)
+    things = todo.things(steps)
+    assert {"waiting", "unsaved/a", "unsaved/b", "unfetched", "port-3141", "decide-to archive/x"} == set(things)
+    assert things["unsaved/a"]["title"] == "repositories have work only this computer holds"
+    text = splash._todo(steps, {r["id"]: r for r in rows}, set())
+    assert all(f'data-triage="{key}"' in text for key in things)
+    assert 'data-act="settle" data-repository="decide/x"' in text and "&lt;b&gt;" in text
+
+
+def test_a_decision_leaves_the_list_when_it_is_made(tmp_path):
+    """Mutation: keep one the host says is archived."""
+    kept = tmp_path / "d.json"
+    assert decisions.still_open([], kept) == [] and decisions.settle("a", kept)[0] == 404
+    kept.write_text(json.dumps([{"title": "t", "how": "h", "items": [{"id": "a"}, {"id": "b"}]}]), encoding="utf-8")
+    left = decisions.still_open([{"id": "private-1", "name": "a", "archived": True}], kept)
+    assert [i["id"] for i in left[0]["items"]] == ["b"]
+    assert decisions.settle("a", kept)[0] == 200 and decisions.settle("b", kept)[0] == 200
+    assert decisions.still_open([], kept) == []
+    kept.write_text("not json", encoding="utf-8")
+    assert decisions.still_open([], kept) == []
+
+
+def test_the_page_names_a_thing_and_supplies_nothing_else(tmp_path, monkeypatch, harness):
+    """What is asked comes from this machine's list. Mutation: take the item
+    from the request, or drop the Origin comparison."""
+    monkeypatch.setattr(decisions, "KEPT", tmp_path / "d.json")
+    decisions.KEPT.write_text(json.dumps([{"title": "t", "how": "h", "items": [{"id": "a"}]}]), encoding="utf-8")
+    pressed = []
+
+    class Talks:
+        def press(self, *asked):
+            pressed.append(asked)
+            return 200, ""
+
+        def read(self, key):
+            return {"key": key}
+
+    class Estate:
+        def now(self):
+            return []
+
+    document = {"waiting": 0, "others": []}
+    server = splash.Server(("127.0.0.1", 0), splash.handler(
+        type("R", (), {"now": lambda self: document})(), {}, Estate(), None, Talks()))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_port
+
+    def post(path, body, origin=None):
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        connection.request("POST", path, json.dumps(body), {"Origin": origin or f"http://127.0.0.1:{port}"})
+        return connection.getresponse().status
+
+    try:
+        assert post("/triage", {"key": "decide-t/a", "act": "open", "item": {"id": "mine"}}) == 200
+        assert pressed[0][3]["id"] == "a"
+        assert post("/triage", {"key": "decide-t/a", "act": "open"}, "http://elsewhere.example") == 403
+        assert post("/triage", {"key": 1, "act": "open"}) == post("/triage", []) == 400
+        assert post("/act", {"repository": "decide/a", "act": "settle"}) == 200
+        assert decisions.still_open([]) == [] and len(pressed) == 1
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_two_presses_at_once_start_one_talk(harness, tmp_path):
+    """What is known can take the host a while. Mutation: look for the talk
+    before the first press has recorded it, and two questions wait."""
+    looking, go_on = threading.Event(), threading.Event()
+
+    def slow(_row):
+        looking.set()
+        assert go_on.wait(10)
+        return ""
+
+    talks = triage.Triage(harness, slow, tmp_path / "triage.json")
+    first = threading.Thread(target=talks.press, args=("k", "open", "", ITEM, None))
+    first.start()
+    assert looking.wait(10)
+    assert talks.press("k", "open", "", ITEM, None) == (200, "")
+    assert talks.read("k")["going"] and talks.read("k")["turns"] == []
+    go_on.set()
+    first.join()
+    assert len(sent(harness, "/v1/instructions")) == 1 and not talks.sending
+
+
+def test_a_message_that_was_recorded_is_not_said_to_be_unsent(harness, talks):
+    """Mutation: answer that it failed, and the page offers it to be sent twice."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.status, harness.taken = "done", True
+    assert talks.press("k", "say", "Who uses it?", None, None) == (200, "an act is running")
+    assert talks.read("k")["turns"][-1]["said"] == "Who uses it?"
+
+
+def test_an_answer_just_given_is_not_asked_for_again(harness, talks, monkeypatch):
+    """The harness takes a moment to notice. Mutation: offer both buttons, and
+    Do not is pressed on a run that goes ahead."""
+    harness.status = "asking"
+    talks.press("k", "open", "", ITEM, None)
+    talks.press("k", "approve", "", None, None)
+    shown = talks.read("k")
+    assert shown["going"] and shown["turns"][0]["offers"] == [] and shown["turns"][0]["busy"]
+    monkeypatch.setattr(triage, "HEARD", 0)
+    assert talks.read("k")["turns"][0]["offers"] == ["approve", "hold"]
+
+
+def test_checking_while_the_harness_is_down_says_so(harness, talks):
+    """Mutation: take the last turn of none."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.down = True
+    assert talks.press("k", "check", "", None, None) == (502, "The harness is not running.")

@@ -76,6 +76,16 @@ The voice-interaction seam: speech-to-text and text-to-speech in one small vendo
 
 <div class="card qm-f-core" markdown>
 
+[hearth](../projects/hearth.md){ .qm-card-link }
+
+<span class="qm-meta">v0.0.1</span>
+
+The contract a qm family's members keep, family/1, and what holds them to it: its vector set and check, the member library, and the coordinator template
+
+</div>
+
+<div class="card qm-f-core" markdown>
+
 ![The radial menu's demo, the estate drawn as a graph under its controls.](https://github.com/quaternionmedia/rad/raw/HEAD/docs/media/overview.png){ .qm-thumb loading=lazy }
 
 [rad](../projects/rad.md){ .qm-card-link }
@@ -110,7 +120,7 @@ A python module to make, gather, analyze, and visualize language data.
 
 </div>
 
-Start in any of [`codecartographer`](../projects/codecartographer.md), [`dossier`](../projects/dossier.md), [`looksatwords`](../projects/looksatwords.md), [`qm`](../projects/qm.md), [`qmcp`](../projects/qmcp.md), [`rad`](../projects/rad.md): each one's records and its `AGENTS.md` say how work arrives there.
+Start in any of [`codecartographer`](../projects/codecartographer.md), [`dossier`](../projects/dossier.md), [`hearth`](../projects/hearth.md), [`looksatwords`](../projects/looksatwords.md), [`qm`](../projects/qm.md), [`qmcp`](../projects/qmcp.md), [`rad`](../projects/rad.md): each one's records and its `AGENTS.md` say how work arrives there.
 
 <section class="qm-section" markdown>
 

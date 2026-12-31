@@ -1,5 +1,5 @@
 schema: 1
-generated_at: '2026-12-13T22:26:53Z'
+generated_at: '2026-12-31T06:54:28Z'
 generator:
   tool: ci/doc_status.py
   signals:
@@ -106,9 +106,9 @@ readiness:
     in ci/workspace.yaml. Nothing here is derived from the repository.
   measured:
     records:
-      total: 49
+      total: 52
       ratified: 0
-      proposed: 46
+      proposed: 49
     documents_in_unknown_state: 0
     reading_within_budget: false
     reading_total_lines: 1238
@@ -123,13 +123,13 @@ readiness:
     the claim and the measurements side by side; the judgement is a human's, and one
     of the five requirements cannot be measured at all.
 totals:
-  documents: 334
+  documents: 345
   by_state:
     dated: 2
     draft: 3
-    generated: 57
-    proposed: 46
-    standing: 95
+    generated: 59
+    proposed: 49
+    standing: 101
     transient: 29
     unreviewed: 102
   disagreements: 0
@@ -190,6 +190,24 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/about/overview.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/catalogue/index.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/catalogue/systems-map.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null
@@ -455,6 +473,15 @@ documents:
   state: generated
   refresh: uv run qm cookbook docs/families --site --write
   present: true
+- path: docs/projects/cathy.md
+  class: generated
+  class_reason: a tool writes it
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: generated
+  refresh: uv run qm cookbook docs/families --site --write
+  present: true
 - path: docs/projects/cesar.md
   class: generated
   class_reason: a tool writes it
@@ -501,6 +528,15 @@ documents:
   refresh: uv run qm cookbook docs/families --site --write
   present: true
 - path: docs/projects/golfvs.md
+  class: generated
+  class_reason: a tool writes it
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: generated
+  refresh: uv run qm cookbook docs/families --site --write
+  present: true
+- path: docs/projects/hearth.md
   class: generated
   class_reason: a tool writes it
   declared_status: null
@@ -734,6 +770,15 @@ documents:
   state: standing
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
+- path: docs/ref/ci/dock.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
 - path: docs/ref/ci/docs-tooling.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
@@ -771,6 +816,15 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/ref/ci/registries.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/ref/ci/service.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null
@@ -852,6 +906,24 @@ documents:
   note: the corpus defines no lifecycle for this class, so this is the absence of
     a state rather than a state
 - path: docs/ref/repo-layout.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/ref/scenes.md
+  class: reference
+  class_reason: 'the reference: contracts, interfaces, procedures'
+  declared_status: null
+  state_from_status_row: null
+  state_from_filename: null
+  state: standing
+  note: the corpus defines no lifecycle for this class, so this is the absence of
+    a state rather than a state
+- path: docs/ref/windows.md
   class: reference
   class_reason: 'the reference: contracts, interfaces, procedures'
   declared_status: null
@@ -2529,6 +2601,13 @@ documents:
   state_from_status_row: draft
   state_from_filename: draft
   state: draft
+- path: records/DRAFT-a-persons-window-is-one-dock.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Proposed
+  state_from_status_row: proposed
+  state_from_filename: draft
+  state: proposed
 - path: records/DRAFT-a-principle-is-addressed-by-its-name.md
   class: record
   class_reason: an org decision record
@@ -2600,6 +2679,13 @@ documents:
   state_from_filename: draft
   state: proposed
 - path: records/DRAFT-a-stage-is-recorded-and-main-receives-releases.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Proposed
+  state_from_status_row: proposed
+  state_from_filename: draft
+  state: proposed
+- path: records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md
   class: record
   class_reason: an org decision record
   declared_status: Proposed
@@ -2789,6 +2875,13 @@ documents:
   state_from_filename: draft
   state: proposed
 - path: records/DRAFT-the-read-document-governs.md
+  class: record
+  class_reason: an org decision record
+  declared_status: Proposed
+  state_from_status_row: proposed
+  state_from_filename: draft
+  state: proposed
+- path: records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md
   class: record
   class_reason: an org decision record
   declared_status: Proposed
