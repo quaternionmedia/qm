@@ -111,6 +111,9 @@ tbody th { font-weight: 600; }
 .talk .mine, .talk .theirs { padding: 8px 12px; border-radius: 6px; background: var(--qm-sunken); }
 .talk .mine { justify-self: end; border-right: 3px solid var(--qm-accent); }
 .talk .theirs { border-left: 3px solid var(--qm-line); }
+.talk .checker { font-size: .875rem; margin-left: 12px; }
+.talk [data-stands="agrees"] { border-left-color: var(--qm-ok); }
+.talk [data-stands="disagrees"] { border-left-color: var(--qm-warn); }
 .talk .state { padding: 0; background: none; white-space: normal; font-weight: 400; font-size: .875rem; }
 [data-triage-pane] label { font-size: .875rem; color: var(--qm-muted); }
 [data-triage-pane] textarea {

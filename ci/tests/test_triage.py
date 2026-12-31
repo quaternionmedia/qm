@@ -26,17 +26,20 @@ class Harness:
 
     def __init__(self):
         self.asked, self.status, self.run, self.down = [], "recorded", {"running": False}, False
+        self.detail, self.old = {}, False
 
     def __call__(self, path, body=None):
         self.asked.append((path, body))
         if self.down:
             raise triage.Unreachable("The harness is not running.")
+        if self.old and (body or {}).get("topology"):
+            raise triage.Unreachable("the harness answered 422", 422)
         if path == "/v1/instructions":
             return {"id": f"i{sum(p == path for p, _ in self.asked)}"}
         if path == "/v1/instructions/voice":
             return self.run
         return {"id": path.rsplit("/", 1)[-1], "status": self.status, "outcome_text": "It is empty.",
-                "consent_request_id": "instruction-i1"}
+                "detail": self.detail, "consent_request_id": "instruction-i1"}
 
 
 @pytest.fixture
@@ -123,6 +126,60 @@ def test_what_the_agent_reads_is_said_while_it_works(harness, talks):
     assert "some minutes" in talks.read("k")["turns"][0]["words"]
     harness.run = {"running": True, "output": ["  [started] a model", "  [output] list_files(.)", "  [output] read_file(README.md)"]}
     assert talks.read("k")["turns"][0]["words"] == "working; so far 2 looked at, last README.md"
+    harness.run["output"] = ["  [output] cross-checker: read_file(a.md)"]
+    assert talks.read("k")["turns"][0]["words"] == "working; so far 1 looked at, last a.md"
+    harness.run["output"] += ["  [finished] cross-checker: 0", "  [started] cross-checker: a model"]
+    assert talks.read("k")["turns"][0]["words"] == "working; 1 of the readers finished"
+
+
+def answers(*verdicts):
+    return {"outcome": {"answers": [{"name": f"checker {n}", "verdict": v, "reason": f"README.md: {v}", "text": ""}
+                                    for n, v in enumerate(verdicts, 1)]}}
+
+
+def test_an_answer_is_checked_by_several_readers_and_a_person_is_asked_first(harness, talks):
+    """Mutation: offer it before there is an answer, or act with the one reader."""
+    talks.press("k", "open", "", ITEM, None)
+    assert talks.press("k", "check", "", None, None)[0] == 409
+    harness.status = "done"
+    assert talks.read("k")["turns"][0]["offers"] == ["check"]
+    assert talks.press("k", "check", "", None, None) == (200, "")
+    first, claim = sent(harness, "/v1/instructions")
+    assert "It is empty." in claim["text"] and claim["project"] == first["project"]
+    assert sent(harness, "/v1/instructions/i2/act") == [
+        {"topology": "topology-crosscheck", "budget": 1, "cwd": str(triage.manage.HERE)}]
+    harness.status = "asking"
+    asked = talks.read("k")["turns"][1]
+    assert asked["checks"] and asked["offers"] == ["approve", "hold"]
+    assert not sent(harness, "/v1/human/responses")
+
+
+@pytest.mark.parametrize("status, given, said", [
+    ("done", ("yes", "yes", "yes"), "3 checkers agree with the answer."),
+    ("done", ("yes", "no", "yes"), "The checkers disagree: 2 for the answer, 1 against."),
+    ("failed", ("no", "none", "none"), "One checker disagrees with the answer. 2 could not be counted."),
+    ("failed", ("none", "none", "none"), "No checker gave a verdict that counts, so the answer is not checked."),
+])
+def test_a_check_says_where_each_stands_even_when_one_did_not_finish(harness, talks, status, given, said):
+    """Mutation: count a checker that gave no verdict as one that agrees or
+    disagrees, or drop the answers of a check that failed."""
+    talks.press("k", "open", "", ITEM, None)
+    harness.status = "done"
+    talks.press("k", "check", "", None, None)
+    harness.status, harness.detail = status, answers(*given)
+    first, check = talks.read("k")["turns"]
+    assert check["answer"] == said and [c["stands"] for c in check["checkers"]] == [triage.STANDS[g] for g in given]
+    assert first["checkers"] == [] and "check" not in check["offers"]
+    assert ("again" in check["offers"]) == (status == "failed")
+    talks.press("k", "again", "", None, None)
+    assert sent(harness, "/v1/instructions/i2/act")[-1]["topology"] == triage.CHECK
+
+
+def test_a_harness_too_old_to_check_says_to_update_it(harness, talks):
+    talks.press("k", "open", "", ITEM, None)
+    harness.status, harness.old = "done", True
+    status, said = talks.press("k", "check", "", None, None)
+    assert status == 502 and "Update it" in said
 
 
 def test_every_thing_to_do_has_a_key_of_its_own_and_a_press():

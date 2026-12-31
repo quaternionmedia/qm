@@ -3,10 +3,11 @@
 // word drawn is set as text, never as markup: a model wrote some of them.
 const main = document.querySelector('main[data-dock]')
 const part = name => document.querySelector(`[data-triage-pane] ${name}`)
-const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again' }
+const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again', check: 'Check this answer' }
 let key = null
 let timer = null
 let drawn = ''
+let reached = ''
 
 try { key = sessionStorage.getItem('qm:triage') } catch { /* not kept */ }
 
@@ -25,15 +26,23 @@ function draw(talk) {
   part('ol').replaceChildren(...talk.turns.flatMap((turn, at) => {
     const rows = [line('mine', turn.said || `On the list of ${talk.title}.`)]
     if (turn.answer) rows.push(line('theirs', turn.answer))
+    for (const one of turn.checkers) {
+      const row = line('theirs checker', `: ${one.reason}`)
+      row.dataset.stands = one.stands
+      row.prepend(Object.assign(document.createElement('b'), { textContent: `${one.name} ${one.stands}` }))
+      rows.push(row)
+    }
     const state = line(turn.answer ? 'state' : 'state wait', turn.status === 'asking'
-      ? 'The harness asks: may the model on this computer read the files there? It cannot change them.'
-      : turn.answer && turn.status === 'done' ? '' : turn.words)
+      ? turn.checks
+        ? 'The harness asks: may three readers check that answer against the files there? They cannot change them.'
+        : 'The harness asks: may the model on this computer read the files there? It cannot change them.'
+      : turn.answer && (turn.status === 'done' || turn.checkers.length) ? '' : turn.words)
     if (state.textContent) rows.push(state)
     if (turn.offers.length) {
       const acts = Object.assign(document.createElement('li'), { className: 'acts' })
       acts.append(...turn.offers.map(act => {
         const button = Object.assign(document.createElement('button'),
-          { type: 'button', textContent: LABELS[act] })
+          { type: 'button', textContent: act === 'approve' && turn.checks ? 'Let them read' : LABELS[act] })
         button.dataset.say = act
         button.dataset.hold = `talk ${at} ${act}`
         return button
@@ -42,6 +51,10 @@ function draw(talk) {
     }
     return rows
   }))
+  // A new question or a new answer is brought into view; a word of progress is not.
+  const at = `${talk.key} ${talk.turns.length} ${talk.turns.at(-1)?.status}`
+  if (at !== reached) [...document.querySelectorAll('[data-triage-pane] ol .mine')].at(-1)?.scrollIntoView({ block: 'start' })
+  reached = at
 }
 
 async function read() {

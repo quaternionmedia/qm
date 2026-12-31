@@ -13,6 +13,12 @@ the presses that act are the ones already on the page.
 **What it may get wrong.** Anything. A small model reads a few files and says
 what it made of them, so its answer names what it read.
 
+**Checking an answer.** A press on Check this answer sends the answer back as a
+claim, to qmcp's cross-check: several readers, each on its own and each looking
+for something else. It is a question of its own to the person. The page shows
+where each stands, and one that gave no usable verdict is on neither side. They
+are the same small model, so their agreeing is a sign and not a proof.
+
 `triage.json`, beside what the dashboard keeps, says which instructions belong
 to which thing. The talk itself is qmcp's record.
 """
@@ -35,6 +41,7 @@ import manage  # noqa: E402
 HARNESS = f"http://{instances.HOST}:{dashboard.BY_NAME['harness'].port}"
 KEPT = dashboard.STATE.parent / "triage.json"
 RUNTIME = "local"
+CHECK = "topology-crosscheck"
 ANSWERS = ("approve", "hold")
 SAID_BY = "a person, on the QM dashboard"
 KNOWN = 1500        # characters of what is known; the model's window is small
@@ -49,6 +56,10 @@ GOING = ("asking", "consented", "acting")
 
 class Unreachable(RuntimeError):
     """The harness did not answer, or refused; the words are for a person."""
+
+    def __init__(self, said: str, code: int = 0) -> None:
+        super().__init__(said)
+        self.code = code
 
 
 def ask(path: str, body: dict | None = None) -> dict:
@@ -65,7 +76,7 @@ def ask(path: str, body: dict | None = None) -> dict:
         except (ValueError, AttributeError):
             said = None
         raise Unreachable(said if isinstance(said, str) else
-                          f"the harness answered {error.code}") from error
+                          f"the harness answered {error.code}", error.code) from error
     except (OSError, ValueError) as error:
         raise Unreachable("The harness is not running. Start qmcp under Applications, "
                           "then try again.") from error
@@ -111,6 +122,29 @@ def wording(item: dict, facts: str, here: bool) -> str:
         "and what you suggest. Name the files you read."]))
 
 
+STANDS = {"yes": "agrees", "no": "disagrees", "none": "not counted"}
+
+
+def verdicts(row: dict) -> tuple[str, list[dict]]:
+    """What a check found: a sentence, and where each checker stands and why.
+
+    A check whose row says failed may still hold answers, since one checker that
+    could not finish is enough to fail it."""
+    checkers = [{"name": a["name"], "stands": STANDS.get(a["verdict"], STANDS["none"]), "reason": a["reason"]}
+                for a in ((row.get("detail") or {}).get("outcome") or {}).get("answers") or []]
+    if not checkers:
+        return "", []
+    count = {stand: sum(c["stands"] == stand for c in checkers) for stand in STANDS.values()}
+    counted = count["agrees"] + count["disagrees"]
+    left_out = f" {count['not counted']} could not be counted." if count["not counted"] else ""
+    if not counted:
+        return "No checker gave a verdict that counts, so the answer is not checked.", checkers
+    if count["agrees"] and count["disagrees"]:
+        return f"The checkers disagree: {count['agrees']} for the answer, {count['disagrees']} against.{left_out}", checkers
+    many, verb = ("One checker", "agrees") if counted == 1 else (f"{counted} checkers", "agree")
+    return f"{many} {verb if count['agrees'] else 'dis' + verb} with the answer.{left_out}", checkers
+
+
 class Triage:
     """The talks, by the key of the thing each is about."""
 
@@ -124,24 +158,33 @@ class Triage:
         except (OSError, ValueError):
             return {}
 
-    def _add(self, key: str, item: dict, cwd: str, instruction: str, said: str) -> None:
+    def _add(self, key: str, item: dict, cwd: str, instruction: str, said: str,
+             checks: bool) -> None:
         with self.lock:
             talks = self._load()
             talk = talks.setdefault(key, {"turns": []})
             talk.update(id=item["id"], title=item["title"], cwd=cwd)
-            talk["turns"].append({"instruction": instruction, "said": said})
+            talk["turns"].append({"instruction": instruction, "said": said, "checks": checks})
             self.kept.parent.mkdir(parents=True, exist_ok=True)
             self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
 
-    def _send(self, key: str, item: dict, row: dict | None, text: str, said: str) -> None:
+    def _send(self, key: str, item: dict, row: dict | None, text: str, said: str,
+              checks: bool = False) -> None:
         cwd = str((row or {}).get("path") or manage.HERE)
         made = self.ask("/v1/instructions", {
             "text": text, "source": "page", "project": (row or {}).get("name") or item["id"] or "qm"})
-        self._add(key, item, cwd, made["id"], said)
-        self._act(made["id"], cwd)
+        self._add(key, item, cwd, made["id"], said, checks)
+        self._act(made["id"], cwd, checks)
 
-    def _act(self, instruction: str, cwd: str) -> None:
-        self.ask(f"/v1/instructions/{instruction}/act", {"runtime": RUNTIME, "budget": 1, "cwd": cwd})
+    def _act(self, instruction: str, cwd: str, checks: bool) -> None:
+        carrier = {"topology": CHECK} if checks else {"runtime": RUNTIME}
+        try:
+            self.ask(f"/v1/instructions/{instruction}/act", {**carrier, "budget": 1, "cwd": cwd})
+        except Unreachable as error:
+            if checks and error.code == 422:
+                raise Unreachable("This qmcp is too old to check an answer. Update it under Repositories, "
+                                  "stop and start it under Applications, then press Ask again.") from error
+            raise
 
     def press(self, key: str, act: str, text: str, item: dict | None,
               row: dict | None) -> tuple[int, str]:
@@ -165,8 +208,15 @@ class Triage:
                     return 409, "it is still on the last one"
                 self._send(key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
                            f"About the to-do item {talk['title']}: {talk['id']}. {text}", text)
+            elif act == "check":
+                last = self.read(key)["turns"][-1]
+                if "check" not in last["offers"]:
+                    return 409, "there is no answer to check"
+                self._send(key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
+                           f"About {talk['id'] or talk['title']}: {last['answer'][:LONGEST]}",
+                           "Check this answer.", checks=True)
             elif act == "again":
-                self._act(talk["turns"][-1]["instruction"], talk["cwd"])
+                self._act(talk["turns"][-1]["instruction"], talk["cwd"], talk["turns"][-1].get("checks", False))
             elif act in ANSWERS:
                 last = self.ask(f"/v1/instructions/{talk['turns'][-1]['instruction']}")
                 if last["status"] != "asking" or not last.get("consent_request_id"):
@@ -192,21 +242,29 @@ class Triage:
                 row = self.ask(f"/v1/instructions/{turn['instruction']}")
                 status = row["status"]
                 offers = (list(ANSWERS) if status == "asking" else
+                          ["check"] if status == "done" and row.get("outcome_text") and not turn.get("checks") else
                           ["again"] if status in ("recorded", "unresolved", "unanswered", "failed",
                                                   "refused") else [])
+                ended = status in ("done", "failed")
+                summary, checkers = verdicts(row) if ended and turn.get("checks") else ("", [])
                 found["turns"].append({
                     "said": turn["said"], "status": status, "words": WORDS.get(status, status),
-                    "answer": (row.get("outcome_text") or "") if status in ("done", "failed") else "", "offers": offers})
+                    "checks": turn.get("checks", False), "checkers": checkers,
+                    "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers})
             last = found["turns"][-1]
             for earlier in found["turns"][:-1]:
                 earlier["offers"] = []
             found["going"] = last["status"] in GOING
             if last["status"] == "acting":
                 # What it did last, as its run prints it: `[output] read_file(README.md)`.
-                done = re.findall(r"^\s*\[output\] (\w+)\((.*)\)$",
-                                  "\n".join(self.ask("/v1/instructions/voice").get("output") or []), re.M)
-                last["words"] = (f"working; so far {len(done)} looked at, last {done[-1][1]}" if done else
-                                 "working; a small model can take some minutes")
+                printed = "\n".join(self.ask("/v1/instructions/voice").get("output") or [])
+                done = re.findall(r"^\s*\[output\] (?:cross-checker: )?(\w+)\((.*)\)$", printed, re.M)
+                ended = len(re.findall(r"^\s*\[finished\] cross-checker:", printed, re.M))
+                last["words"] = "working; " + (
+                    f"{ended} of the readers finished" if ended else
+                    f"so far {len(done)} looked at, last {done[-1][1]}" if done else
+                    "three readers, one after another, can take many minutes" if last["checks"] else
+                    "a small model can take some minutes")
             if last["status"] not in (*GOING, "done"):
                 run, new = self.ask("/v1/instructions/voice"), last["status"] in ("recorded", "unresolved")
                 mine = run.get("request_id") == talk["turns"][-1]["instruction"]
