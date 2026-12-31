@@ -205,12 +205,19 @@ what is there and in what order.
 | It lists | Its way out |
 |---|---|
 | A request in the harness that waits for an answer | the command that answers it |
+| A pull request on GitHub that asks for your review | a link to it |
 | A clone git cannot read, or one with work no other machine holds | its folder |
 | A clone that is out of date, with nothing in the way | **Update**, or **Update all** |
 | A clone nothing has been fetched to for a week | **Fetch every clone** |
 | A port an application needs, held by something unknown | the command that names the holder |
 | An entry the roster and the host disagree about | the file and the field to correct |
+| A repository with draft pull requests | a link to them |
 | A decision that was [proposed](../../ref/glossary.md#proposed){ .glossary-term } and is still open | the act it names, then **Done** |
+
+The pull requests are the host's own list, for whoever `gh` is signed in as, read
+again every few minutes behind the page by `ci/pulls.py`. A row leaves by itself
+once its pull request is reviewed, closed, merged or marked ready. Where GitHub
+cannot be read, the panel says so and gives the time of the last reading.
 
 The decisions are `~/.qm/qm-decisions.json`, beside the dashboard's own record.
 The list is this machine's alone, because it may name private repositories.

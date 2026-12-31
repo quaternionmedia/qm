@@ -44,6 +44,7 @@ h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
 .brief li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 3px 0; }
 .brief .name { font-size: 1rem; }
 .brief .acts { margin: 0 0 0 auto; }
+.brief .links { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .brief .job { flex-basis: 100%; }
 pre { margin: 4px 0 0; font: .8125rem/1.5 var(--qm-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .how { padding-left: 20px; }

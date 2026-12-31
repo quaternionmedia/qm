@@ -78,3 +78,16 @@ def test_a_long_list_is_folded_and_what_it_holds_is_escaped():
     text = splash._todo(steps(*rows), {r["id"]: r for r in rows}, set())
     assert "2 more</summary>" in text and "&lt;0&gt;" in text and "<0>" not in text
     assert text.count('data-act="open"') == len(rows)
+
+
+def test_a_review_somebody_waits_for_comes_before_a_draft_and_each_has_its_link():
+    """Mutation: put both at the foot, or draw what the host said as markup."""
+    one = {"id": "<r>", "said": "by a", "links": [{"said": "3 <Plan>", "url": 'https://x/3?a="b"'}]}
+    found = todo.steps([row("late", behind=4, acts=["update"])], 0, [], [], NOW,
+                       proposed=[{"title": "to archive", "how": "h", "items": [{"id": "z", "said": ""}]}],
+                       pulls={"reviews": [one], "drafts": [one, {**one, "id": "s"}]})
+    assert [s["key"] for s in found] == ["reviews", "behind", "drafts", "decide-to archive"]
+    assert found[0]["title"].startswith("1 repository has") and found[2]["title"].startswith("2 repositories have")
+    text = splash._todo(found, {}, set())
+    assert '<a href="https://x/3?a=&quot;b&quot;">3 &lt;Plan&gt;</a>' in text and "<Plan>" not in text
+    assert todo.things(found)["reviews/<r>"]["said"] == "3 <Plan>; by a"
