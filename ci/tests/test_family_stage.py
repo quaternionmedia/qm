@@ -471,7 +471,7 @@ def test_only_the_runtime_names_a_member_s_page():
     """
     surfaces = [family_stage_run.LEO_TITLE, family_stage_run.LEO_FOLLOWING,
                 family_stage_run.JOE_FETCH, family_stage_run.JOE_META,
-                family_stage_run.JOE_RESULTS_TOGGLE]
+                family_stage_run.JOE_LIBRARY_TOGGLE]
     for source in ("family_demo.py", "family_demo_probes.py", "family_stage.py"):
         text = (CI_DIR / source).read_text(encoding="utf-8")
         for surface in surfaces:
