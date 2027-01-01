@@ -20,7 +20,8 @@ that opens what it counts.
 **What it asks of a person.** `ci/todo.py` puts what needs somebody first, each
 with the press or the command that settles it. Upkeep of the roster is folded
 beneath it, and is not counted in the header. `ci/overview.py` sorts every open
-pull request in the organisation by what happens to it next.
+pull request in the organisation by what happens to it next, and
+`ci/progress.py` draws what has landed over a span a person picks.
 
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
@@ -77,6 +78,7 @@ import instances  # noqa: E402
 import kept  # noqa: E402
 import manage  # noqa: E402
 import overview  # noqa: E402
+import progress  # noqa: E402
 import pulls  # noqa: E402
 import scene  # noqa: E402
 import setups  # noqa: E402
@@ -259,7 +261,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 def layout(first: bool) -> dict:
     """Home is in front on a first run, and To do after it."""
     front = (welcome.PANEL, "todo") if first else ("todo", welcome.PANEL)
-    return dock.row(dock.stack(*front, "overview", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
+    return dock.row(dock.stack(*front, "overview", "progress", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
                     dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                                 dock.stack("applications", "machines", "others", "terminal")))
 
@@ -698,6 +700,8 @@ def page(document: dict) -> str:
          dock.Panel("overview", "Pull requests", overview.panel(
              document.get("overview"), {s["id"]: s["family"][0] for s in joined["systems"] if s["family"]},
              [f["name"] for f in joined["families"]]), still=True),
+         dock.Panel("progress", "Progress", progress.panel(
+             document.get("progress"), progress.Places.from_systems(joined)), still=True),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          dock.Panel("monitor", "Monitor", underway.panel(work)),
          *systems.panels(joined, running(document), {
@@ -717,7 +721,7 @@ def page(document: dict) -> str:
          dock.Panel("terminal", "Run in a terminal",
                     _list([_command(e) for e in document["commands"]]) if read_yet else waits)],
         layout(first), refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
-        script=("/splash.js", "/triage.js", "/systems.js", "/space/space.js"),
+        script=("/splash.js", "/progress.js", "/triage.js", "/systems.js", "/space/space.js"),
         window=f"QM ({distro})" if distro else "QM",
         lost="This page has stopped hearing from its server, so what it shows may be old. "
              "Start it again with <code>uv run qm dashboard --start splash</code>")
@@ -735,7 +739,7 @@ class Reading(kept.Kept):
 
 def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
-            every: overview.Overview | None = None) -> dict:
+            every: overview.Overview | None = None, past: progress.Progress | None = None) -> dict:
     """What the page is drawn from now: whatever has been read, and for the rest
     that it is being read. `/status.json` waits for all of it instead."""
     rows = estate.now(wait=0)               # begun first, so the two are read side by side
@@ -743,6 +747,7 @@ def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
     return {**document, "repositories": rows, "setups": some.now() if some else [],
             "pulls": host.now() if host else None, "work": work.now() if work else None,
             "overview": every.now() if every else None, "welcome": welcome.read(),
+            "progress": past.view() if past else None,
             "late": (reading.age() or 0) > FRESH + PATIENCE,
             "rereading": rows is not None and (estate.age() or 0) > OLD}
 
@@ -750,9 +755,11 @@ def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
 def handler(reading: Reading, health: dict, estate: manage.Estate,
             some: setups.Setups | None = None, talks: triage.Triage | None = None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
-            every: overview.Overview | None = None) -> type[BaseHTTPRequestHandler]:
+            every: overview.Overview | None = None,
+            past: progress.Progress | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
+             "/progress.js": ("text/javascript; charset=utf-8", (OWN / "progress.js").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
              "/triage.js": ("text/javascript; charset=utf-8", (OWN / "triage.js").read_bytes()),
              "/systems.js": ("text/javascript; charset=utf-8", (OWN / "systems.js").read_bytes())}
@@ -831,6 +838,8 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
             if path == "/triage.json" and talks:
                 return self.answer(200, "application/json", json.dumps(
                     talks.read((parse_qs(query).get("of") or [""])[0])))
+            if path == progress.ROUTE and past:
+                return self.answer(200, "text/html", past.drawn(parse_qs(query)))
             if path == "/scenes.json":
                 return self.answer(200, "application/json", json.dumps({"scenes": scene.listed()}))
             if path == "/scene.json":
@@ -840,12 +849,13 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = (at_once(reading, estate, some, host, work, every) if path == "/" else
+                    document = (at_once(reading, estate, some, host, work, every, past) if path == "/" else
                                 {**reading.now(), "repositories": estate.now(),
                                  "setups": some.now() if some else [],
                                  "pulls": host.now(None) if host else None,
                                  "work": work.now(None) if work else None,
                                  "overview": every.now(None) if every else None,
+                                 "progress": past.view(wait=None) if past else None,
                                  "welcome": welcome.read()})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
@@ -888,13 +898,14 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     health: dict = {}
     reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
     host, work, every = pulls.Pulls(), underway.Work(estate.now), overview.Overview()
-    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host, work, every))
+    past = progress.Progress(places=lambda: progress.Places.from_systems(systems.read()))
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host, work, every, past))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    for one in (reading, estate, host, work, every): # begun now, so the first page finds it under way
+    for one in (reading, estate, host, work, every, past.asked):     # begun now, so the first page finds it under way
         one.now(wait=0)
     return server, declared
 
