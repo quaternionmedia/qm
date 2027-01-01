@@ -31,6 +31,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
 import dock  # noqa: E402
+import modelservice  # noqa: E402
 import systems  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,7 +48,6 @@ EACH = "Each is a repository of its own, built in the open."
 
 FIRST_FAMILY = "performing"
 OPEN_ISSUES = "is:issue is:open"
-MODEL_PORT = 11434      # where qmcp's `localmodel.ENDPOINT` expects a model service
 
 
 # --- what is kept
@@ -143,12 +143,14 @@ def to_see(document: dict, rows: dict[str, dict]) -> dict | None:
 
 def needs(document: dict, rows: dict[str, dict]) -> list[dict]:
     """What Triage's agent needs that is not here yet, in the order to get it:
-    qmcp running, then a model service on this computer. Empty once both are."""
+    qmcp running, then the model service holding the model an act runs on
+    (`ci/modelservice.py`). Empty once both are."""
     harness = next((e for e in document["surfaces"] if e["name"] == "harness"), None)
     if not harness:
         return []
-    up, model = harness["state"] == "up", bool(document.get("model"))
-    if up and model:
+    service = document.get("model")
+    up, model = harness["state"] == "up", modelservice.met(service)
+    if up and model or not service:
         return []
     row = rows.get(harness["repo"])
     return [
@@ -159,13 +161,9 @@ def needs(document: dict, rows: dict[str, dict]) -> list[dict]:
                  + ("" if row and row["acts"] else f' {harness.get("note") or ""}'.rstrip()),
          "command": None if up or (row and row["acts"]) else harness.get("start"),
          "where": harness.get("where")},
-        {"what": "A model on this computer", "met": model, "row": None,
-         "state": "a service answers" if model else "no service answers",
-         "said": (f"Something answers on {MODEL_PORT}, where a model service does. "
-                  "This says whether it holds the model:") if model else
-                 (f"Nothing answers on {MODEL_PORT}, where a model service does. "
-                  "This prints the commands that install one, and runs none:"),
-         "command": f"uv run qmcp localmodel {'check' if model else 'plan'}", "where": "qmcp"},
+        {"what": "A model on this computer", "met": service["state"] == modelservice.READY, "row": None,
+         "state": modelservice.WORDS[service["state"]], "said": service["said"],
+         "command": None, "where": None, "service": service, "job": document.get("model_job")},
     ]
 
 
@@ -264,7 +262,7 @@ def _steps(document: dict, rows: dict[str, dict], joined: dict, controls, run) -
             f"<li><h4>Find a pull request that is yours, or take a first one</h4>{three}</li></ol>")
 
 
-def _needs(some: list[dict], controls, run) -> str:
+def _needs(some: list[dict], controls, run, button) -> str:
     """Triage's set-up path, while something on it is missing. `splash.js`
     shows the same in the Triage panel."""
     if not some:
@@ -277,7 +275,9 @@ def _needs(some: list[dict], controls, run) -> str:
                 f'<span class="state {"up" if one["met"] else ""}">{e(one["state"])}</span></p>'
                 f'<p>{e(one["said"])}</p>'
                 + (controls(one["row"], ("clone", "install", "start"), "needs") if one["row"] else "")
-                + (run(one["command"], one["where"]) if one["command"] else "") + "</li>"
+                + (run(one["command"], one["where"]) if one["command"] else "")
+                + (modelservice.acts(one["service"], one["job"], button, run, "needs")
+                   if one.get("service") else "") + "</li>"
                 for one in some) + "</ol></div>")
 
 
@@ -306,7 +306,7 @@ def panel(document: dict, joined: dict, controls, run, button, reading) -> dock.
     some = doors(joined, rows or [])
     now = (_running(running(document), run) if read_yet else
            '<h3 id="home-running" tabindex="-1">Running on this machine</h3>' + reading("this machine"))
-    wants = _needs(needs(document, by_name), controls, run) if read_yet else ""
+    wants = _needs(needs(document, by_name), controls, run, button) if read_yet else ""
     if first(kept):
         body = (f'<div data-first-run><p class="eyebrow">Welcome to Quaternion Media</p>'
                 f'<h3 class="hero">{html.escape(HEADLINE)}</h3>'

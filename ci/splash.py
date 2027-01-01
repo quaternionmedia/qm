@@ -20,7 +20,8 @@ that opens what it counts.
 **What it asks of a person.** `ci/todo.py` puts what needs somebody first, each
 with the press or the command that settles it. Upkeep of the roster is folded
 beneath it, and is not counted in the header. `ci/overview.py` sorts every open
-pull request in the organisation by what happens to it next.
+pull request in the organisation by what happens to it next. `ci/readback.py`
+reads back the notes kept with Note and what sessions left for a person.
 
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
@@ -41,7 +42,8 @@ reserved ports `ci/instances.py` collects; the performing family's ports, from
 declares and, of a family hub that is up, `GET /family/`, which
 says what became of each cue. It dials the port a model service is given,
 and asks it nothing. Of a harness that is up it
-reads the list of requests that wait for a person, and never one of them. Of a
+reads the list of requests that wait for a person, and never one of them, and
+whether the model service holds the model an act runs on (`ci/modelservice.py`). Of a
 machine that dials in it reads the health path. It requests nothing else.
 
 **What it does only when pressed.** Clone, fetch, move a branch forward, open a
@@ -81,8 +83,10 @@ import documents  # noqa: E402
 import instances  # noqa: E402
 import kept  # noqa: E402
 import manage  # noqa: E402
+import modelservice  # noqa: E402
 import overview  # noqa: E402
 import pulls  # noqa: E402
+import readback  # noqa: E402
 import scene  # noqa: E402
 import setups  # noqa: E402
 import systems  # noqa: E402
@@ -231,7 +235,8 @@ def waiting(surfaces: list[dict], fetch) -> int:
 
 
 def read(collected: dict | None = None, fetch=instances.fetch,
-         own_port: int = SURFACE.port, listening=instances.listening) -> dict:
+         own_port: int = SURFACE.port, listening=instances.listening,
+         program=None) -> dict:
     """What is on this machine now, as the page and `--json` both give it."""
     named = performing()
     if collected is None:
@@ -266,7 +271,8 @@ def read(collected: dict | None = None, fetch=instances.fetch,
         "scope": "this machine, at generated_at; never committed",
         "up": counted.count(UP), "unidentified": counted.count(HELD),
         "waiting": waiting(surfaces, fetch), "machines": machines(),
-        "model": bool(listening(welcome.MODEL_PORT)),
+        "model": modelservice.read(state.get("harness") == UP,
+                                   modelservice.ask if fetch is instances.fetch else fetch, listening, program),
         "surfaces": surfaces, "others": others, "commands": commands,
         "shows": shows(answering),
         "stale": sum(1 for r in collected["instances"] if r["state"] == "stale"),
@@ -280,7 +286,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 def layout(first: bool) -> dict:
     """Home is in front on a first run, and To do after it."""
     front = (welcome.PANEL, "todo") if first else ("todo", welcome.PANEL)
-    return dock.row(dock.stack(*front, "overview", "show", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
+    return dock.row(dock.stack(*front, "overview", "decided", "show", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
                     dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                                 dock.stack("applications", "machines", "others", "terminal")))
 
@@ -668,6 +674,17 @@ def _entry(entry: dict, row: dict | None = None) -> str:
             + (_controls(row, ("install", "start", "stop"), "application") if row else "") + "</li>")
 
 
+def _applications(document: dict, by_name: dict[str, dict]) -> list[str]:
+    """Every application's line, what runs first, and the model service after
+    qmcp, which asks it."""
+    found = []
+    for entry in in_order(document["surfaces"]):
+        found.append(_entry(entry, by_name.get(entry["repo"])))
+        if entry["name"] == "harness" and document.get("model"):
+            found.append(modelservice.row(document["model"], document.get("model_job"), _button, _run))
+    return found
+
+
 def _command(entry: dict) -> str:
     waiting = entry["waiting"]
     state = (f'<span class="state">needs {html.escape(" and ".join(waiting))}</span>'
@@ -764,6 +781,8 @@ def page(document: dict) -> str:
          dock.Panel("overview", "Pull requests", overview.panel(
              document.get("overview"), {s["id"]: s["family"][0] for s in joined["systems"] if s["family"]},
              [f["name"] for f in joined["families"]]), still=True),
+         dock.Panel("decided", "Decided", readback.panel(
+             document.get("decided"), set(todo.things(steps)) if steps else None)),
          dock.Panel("show", "Show", _shows(document.get("shows") or [], document.get("setups") or [])
                     if read_yet else waits),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
@@ -775,9 +794,7 @@ def page(document: dict) -> str:
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
          dock.Panel("triage", "Triage", TRIAGE, still=True),
-         dock.Panel("applications", "Applications",
-                    _list([_entry(e, by_name.get(e["repo"]))
-                           for e in in_order(document["surfaces"])]) if read_yet else waits),
+         dock.Panel("applications", "Applications", _list(_applications(document, by_name)) if read_yet else waits),
          dock.Panel("machines", "Machines", _machines(document["machines"], machine)),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
@@ -803,14 +820,19 @@ class Reading(kept.Kept):
 
 def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
-            every: overview.Overview | None = None) -> dict:
+            every: overview.Overview | None = None, back: readback.Readback | None = None,
+            service: modelservice.Service | None = None) -> dict:
     """What the page is drawn from now: whatever has been read, and for the rest
     that it is being read. `/status.json` waits for all of it instead."""
     rows = estate.now(wait=0)               # begun first, so the two are read side by side
     document = reading.now(wait=PATIENCE) or UNREAD
+    if service and document.get("model"):
+        document = {**document, "model": service.latest(document["model"])}
     return {**document, "repositories": rows, "setups": some.now() if some else [],
             "pulls": host.now() if host else None, "work": work.now() if work else None,
             "overview": every.now() if every else None, "welcome": welcome.read(),
+            "decided": back.now() if back else None,
+            "model_job": service.now() if service else None,
             "late": (reading.age() or 0) > FRESH + PATIENCE,
             "rereading": rows is not None and (estate.age() or 0) > OLD}
 
@@ -818,7 +840,9 @@ def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
 def handler(reading: Reading, health: dict, estate: manage.Estate,
             some: setups.Setups | None = None, talks: triage.Triage | None = None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
-            every: overview.Overview | None = None) -> type[BaseHTTPRequestHandler]:
+            every: overview.Overview | None = None,
+            back: readback.Readback | None = None,
+            service: modelservice.Service | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
              "/splash.js": ("text/javascript; charset=utf-8", (OWN / "splash.js").read_bytes()),
@@ -858,6 +882,12 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(400, "text/plain", "a press names a repository and an act\n")
             if repository == welcome.KEY:
                 status, said = welcome.press(act)
+                return self.answer(status, "application/json", json.dumps({"said": said, "ended": True}))
+            if service and repository == modelservice.KEY:
+                status, said = service.press(act)
+                return self.answer(status, "application/json", json.dumps({"said": said}))
+            if back and repository.startswith(readback.SETTLE) and act == "settle":
+                status, said = back.settle(repository[len(readback.SETTLE):])
                 return self.answer(status, "application/json", json.dumps({"said": said, "ended": True}))
             if repository.startswith(DECIDE) and act == "settle":
                 status, said = decisions.settle(repository[len(DECIDE):])
@@ -908,13 +938,15 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = (at_once(reading, estate, some, host, work, every) if path == "/" else
+                    document = (at_once(reading, estate, some, host, work, every, back, service) if path == "/" else
                                 {**reading.now(), "repositories": estate.now(),
                                  "setups": some.now() if some else [],
                                  "pulls": host.now(None) if host else None,
                                  "work": work.now(None) if work else None,
                                  "overview": every.now(None) if every else None,
-                                 "welcome": welcome.read()})
+                                 "decided": back.now(None) if back else None,
+                                 "welcome": welcome.read(),
+                                 "model_job": service.now() if service else None})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -956,13 +988,16 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     health: dict = {}
     reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
     host, work, every = pulls.Pulls(), underway.Work(estate.now), overview.Overview()
-    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host, work, every))
+    talks = triage.Triage()
+    back = readback.Readback(talks)
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), talks, host, work, every, back,
+                                         modelservice.Service()))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    for one in (reading, estate, host, work, every): # begun now, so the first page finds it under way
+    for one in (reading, estate, host, work, every, back): # begun now, so the first page finds it under way
         one.now(wait=0)
     return server, declared
 
