@@ -393,7 +393,8 @@ def _show(show: dict, setup: dict | None = None) -> str:
     return (f'<li><div class="line"><span class="name">{e(show["name"])}</span>'
             f'<span class="lead"></span>{state}</div>'
             f'<p>The {e(show["family"])} family\'s show.</p>{how}'
-            f'<ul class="links">{pages}</ul></li>')
+            # Links sit side by side; names that open nowhere yet are a line each.
+            f'<ul class="{"links" if up else "names"}">{pages}</ul></li>')
 
 
 def _shows(some: list[dict], setups_now: list[dict]) -> str:

@@ -59,6 +59,18 @@ a { color: var(--qm-accent); text-underline-offset: 3px; }
 #panels-menu small { color: var(--qm-muted); }
 #panels-menu [role="separator"] { height: 1px; margin: 5px 0; background: var(--qm-line); }
 
+/* A narrow window: the title, and under it one line of what the page says,
+   which is moved sideways where it is longer than the window. */
+@media (max-width: 767px) {
+  .bar { flex-wrap: wrap; gap: 2px 12px; padding: 6px 0 6px 16px; }
+  .bar h1 { flex: 1 1 100%; font-size: 1.3rem; }
+  #status {
+    flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding-right: 32px;
+    scrollbar-width: none; mask-image: linear-gradient(to right, var(--qm-ink) calc(100% - 32px), transparent);
+  }
+  #status p { flex: none; }
+}
+
 /* ---- the panels as a page: a narrow window, or no script ---- */
 main { padding: 0 16px 48px; }
 main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
