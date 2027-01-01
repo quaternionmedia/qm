@@ -520,7 +520,7 @@ def panel(found: dict | None, families: dict[str, str] | None = None, order: lis
     named = [name for name in [*order, *sorted(by)] if name in by and name != NO_FAMILY]
     named = [*dict.fromkeys(named), *([NO_FAMILY] if NO_FAMILY in by else [])]
     return (top + f'<ol class="steps">{"".join(_of_group(g, found["open"]) for g in found["groups"])}</ol>'
-            + "<h3>By family</h3><p>Where the open pull requests are, and the last thing each repository changed.</p>"
+            + "<h3>By family</h3><p>Where the open pull requests are, and each repository's last change.</p>"
             + f'<ul class="toc families">{"".join(_of_family(name, by[name], found["open"]) for name in named)}</ul>')
 
 

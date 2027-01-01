@@ -185,3 +185,33 @@ section[data-panel="overview"] .pulls li { display: block; padding: 2px 0; }
 @container (max-width: 460px) {
   section[data-panel="overview"] .brief li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- the header's names, and Home ---- */
+#status button, button.go {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+#status button:hover, button.go:hover { color: var(--qm-accent); text-decoration-style: solid; }
+button.go { color: var(--qm-accent); font-weight: 600; }
+.eyebrow { color: var(--qm-muted); font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; }
+.hero { margin-top: 4px; font-size: 2.2rem; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+.doors li { padding: 10px 12px; border: 1px solid var(--qm-line); border-radius: 3px; background: var(--qm-sunken); }
+.doors button.go { font: 700 1.15rem/1.2 var(--qm-font-display); color: var(--qm-ink); }
+.first { margin: 0; padding: 0; list-style: none; counter-reset: first; }
+.first > li { counter-increment: first; padding: 2px 0 14px 34px; position: relative; border-bottom: 1px solid var(--qm-line); }
+.first > li:last-child { border-bottom: 0; }
+.first > li::before {
+  content: counter(first); position: absolute; left: 0; top: 14px;
+  font: 700 1.4rem/1.2 var(--qm-font-display); color: var(--qm-muted);
+}
+[data-panel="home"] h3[tabindex], [data-panel="home"] h4[tabindex], [data-panel="families"] [tabindex] { scroll-margin-top: 12px; }
+[data-triage-pane] [data-empty][hidden] + [data-needs] { display: none; }
+[data-triage-needs] .state { margin-left: 6px; }
+.doors li { border-left-width: 4px; }
+.doors li[data-family="performing"] { border-left-color: var(--qm-family-performing); }
+.doors li[data-family="irl"] { border-left-color: var(--qm-family-irl); }
+.doors li[data-family="infra"] { border-left-color: var(--qm-family-infra); }
+.doors li[data-family="core"] { border-left-color: var(--qm-family-core); }
+.doors li[data-family="games"] { border-left-color: var(--qm-family-games); }
+.doors li[data-family="commons"] { border-left-color: var(--qm-family-commons); }
