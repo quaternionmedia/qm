@@ -51,6 +51,9 @@ drawn from the one palette, and it behaves the same in every application.**
      application is about copies.
    - The arrangement is kept in that browser. One that names a panel the
      application lacks is dropped for the built-in one, and never breaks the page.
+     One kept before the application gained a panel shows that panel: it opens
+     once, beside the panels it starts with, and the rest of the arrangement
+     stays as the person left it.
    - The keyboard reaches all of it: arrows move along a stack's tabs, Enter or
      Space brings one forward, Delete closes it, and Escape closes the menu.
      Tabs, panels and controls carry the roles that say what they are.

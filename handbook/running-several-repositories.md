@@ -87,7 +87,12 @@ repository anywhere.
    declares the port it bound.
 3. **Keep its own state.** qmcp's queue is a database path, and by default a
    path relative to the working directory, so two qmcp in one checkout share a
-   queue. Each instance gets its own `QMCP_DATABASE_URL`.
+   queue. Each instance gets its own `QMCP_DATABASE_URL`. A server finds its
+   data from where it is started, so a harness that is to read a clone's data
+   is started from that clone, and one started anywhere else reads an empty
+   copy and answers as if nothing were there. A trial writes to state it
+   made: `QM_DASHBOARD_STATE` moves the dashboard's, and what it keeps beside
+   that file, out of a person's.
 4. **Say who it is.** `--session` on the wrapper, `QMCP_SESSION` for qmcp. The
    name is what a person reads in the monitor to find the session to ask.
 5. **Stop what it started, by its pid.** `qm dashboard --stop <surface>`, or
