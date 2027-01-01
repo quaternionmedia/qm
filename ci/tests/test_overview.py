@@ -119,8 +119,8 @@ def groups(found: dict) -> dict[str, dict]:
     return {g["key"]: g for g in found["groups"]}
 
 
-# The line over the by-family table is left as it stands.
-KEPT = "Where the open pull requests are, and the last thing each repository changed."
+# The line over the by-family table.
+KEPT = "Where the open pull requests are, and each repository's last change."
 
 
 def shown(text: str) -> str:
@@ -129,7 +129,7 @@ def shown(text: str) -> str:
     gave it, without the time of the reading, and without a command."""
     for tag in ("a", "time", "code"):
         text = re.sub(rf"<{tag}\b[^>]*>.*?</{tag}>", " ", text, flags=re.S)
-    return html.unescape(re.sub(r"<[^>]+>", " ", text)).replace(KEPT, " ")
+    return html.unescape(re.sub(r"<[^>]+>", " ", text))
 
 
 def test_a_few_hundred_pull_requests_are_each_counted_once_and_come_to_a_few_lines():
@@ -266,7 +266,7 @@ def test_the_panel_states_no_count():
         "Drafts gone quiet", "Drafts under way", "Opened by somebody else"]
     assert "<summary>The rest</summary>" in text and "<summary>Its repositories</summary>" in text
     assert "It lists fewer than it counts" in said
-    assert KEPT in text
+    assert KEPT in said
 
 
 def test_size_is_said_in_words_where_a_stack_holds_most_of_a_repository():

@@ -454,8 +454,7 @@ def _line(group: str, line: dict) -> str:
                if len(line["pulls"]) > 1 else "") + "</div></li>")
 
 
-def _of_group(group: dict, of: int) -> str:
-    """One group. `of`, the number open, is not drawn: the panel shows no count."""
+def _of_group(group: dict) -> str:
     lines = [_line(group["key"], line) for line in group["lines"]]
     body = f'<ul class="brief">{"".join(lines[:SHOWN])}</ul>'
     if lines[SHOWN:]:
@@ -470,8 +469,7 @@ def _parts(parts: dict) -> str:
     return said[:1].upper() + said[1:]
 
 
-def _of_family(name: str, some: list[dict], of: int) -> str:
-    """One family. `of`, the number open, is not drawn: the panel shows no count."""
+def _of_family(name: str, some: list[dict]) -> str:
     e = html.escape
     rows = "".join(
         f'<li><span class="name"><a href="{e(r["url"])}">{e(r["id"])}</a></span>'
@@ -519,9 +517,9 @@ def panel(found: dict | None, families: dict[str, str] | None = None, order: lis
         by.setdefault(families.get(row["id"], NO_FAMILY), []).append(row)
     named = [name for name in [*order, *sorted(by)] if name in by and name != NO_FAMILY]
     named = [*dict.fromkeys(named), *([NO_FAMILY] if NO_FAMILY in by else [])]
-    return (top + f'<ol class="steps">{"".join(_of_group(g, found["open"]) for g in found["groups"])}</ol>'
+    return (top + f'<ol class="steps">{"".join(_of_group(g) for g in found["groups"])}</ol>'
             + "<h3>By family</h3><p>Where the open pull requests are, and each repository's last change.</p>"
-            + f'<ul class="toc families">{"".join(_of_family(name, by[name], found["open"]) for name in named)}</ul>')
+            + f'<ul class="toc families">{"".join(_of_family(name, by[name]) for name in named)}</ul>')
 
 
 class Overview:
