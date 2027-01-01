@@ -174,10 +174,6 @@ tbody th { font-weight: 600; }
 
 /* ---- every open pull request, drawn by `ci/overview.py` ---- */
 section[data-panel="overview"] { container-type: inline-size; }
-.share { display: block; width: 100%; max-width: 68ch; height: 4px; margin: 6px 0 4px; }
-.share rect { fill: var(--qm-accent); }
-.share .all { fill: var(--qm-sunken); }
-.count { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A name, and beside it everything said of it. */
 section[data-panel="overview"] .brief li { display: grid; grid-template-columns: 15ch minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 5px 0; }
 section[data-panel="overview"] .brief .name { overflow-wrap: anywhere; }
