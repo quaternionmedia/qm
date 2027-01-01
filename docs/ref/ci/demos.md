@@ -296,6 +296,29 @@ on them. It says when that was. It merges and closes nothing, and it reads less
 than `uv run qm merge` does: a required review or a [gate](../../ref/glossary.md#gate){ .glossary-term } that never ran is that
 command's to find.
 
+**Progress**, the tab beside Pull requests, draws what has landed over a span a
+person picks: the days of a week, the weeks of a quarter, the months of a year,
+or every year the organisation has had. Each bar sets what was opened beside
+what was merged, a colour to each family, with what was closed unmerged on top,
+so its shape says where the work went and whether more is opened than settled.
+Whose pull requests are drawn is a choice too: the organisation's, a family's,
+a repository's, or those of the account that is signed in. Earlier and Later
+move the span.
+
+Beneath the bars the same span is said in words: what landed, by family and
+named by each pull request's title; what was opened before the span and merged
+or closed in it; what has been open since before the span and not changed
+since; and the retrospectives the corpus holds that are dated in it, from
+`perspectives/` and `docs/projects/`. No count is shown. A bot's dependency
+updates are in none of it.
+
+`ci/progress.py` reads every pull request the organisation has had, once in the
+life of the page's server, by a search cut into spans of dates that the host
+will list whole, and then asks only for what has changed. It keeps the answer
+in that process and writes nothing. `progress.view` answers for any span and
+any of those scopes, for another panel to draw its own way. It does not see a
+commit that reached a default branch with no pull request.
+
 The decisions are `~/.qm/qm-decisions.json`, beside the dashboard's own record.
 The list is this machine's alone, because it may name private repositories.
 `ci/decisions.py` gives its form, and takes one off the list once it is done or

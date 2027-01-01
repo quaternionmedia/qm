@@ -228,3 +228,32 @@ section[data-panel="decided"] .day { margin: 10px 0 0; color: var(--qm-muted); f
 .kept .acts { margin: 0 0 0 auto; }
 .left li { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--qm-line); overflow-wrap: anywhere; }
 section[data-panel="decided"] code { overflow-wrap: anywhere; white-space: normal; }
+
+/* ---- what has landed over a span, drawn by `ci/progress.py` ---- */
+section[data-panel="progress"] { container-type: inline-size; }
+.bars { display: block; width: 100%; max-width: 760px; height: 150px; margin-top: 12px; }
+.bars .hit { fill: transparent; }
+.bars .bar:hover .hit { fill: var(--qm-sunken); }
+.bars .floor { stroke: var(--qm-line); }
+.came { fill: var(--qm-muted); background: var(--qm-muted); }
+.landed { fill: var(--qm-ink); background: var(--qm-ink); }
+.shut { fill: var(--qm-surface); stroke: var(--qm-muted); background: var(--qm-surface); outline: 1px solid var(--qm-muted); outline-offset: -1px; }
+.landed[data-family="performing"] { fill: var(--qm-family-performing); background: var(--qm-family-performing); }
+.landed[data-family="show-control"] { fill: var(--qm-family-show-control); background: var(--qm-family-show-control); }
+.landed[data-family="instruments"] { fill: var(--qm-family-instruments); background: var(--qm-family-instruments); }
+.landed[data-family="performer-display"] { fill: var(--qm-family-performer-display); background: var(--qm-family-performer-display); }
+.landed[data-family="irl"] { fill: var(--qm-family-irl); background: var(--qm-family-irl); }
+.landed[data-family="infra"] { fill: var(--qm-family-infra); background: var(--qm-family-infra); }
+.landed[data-family="core"] { fill: var(--qm-family-core); background: var(--qm-family-core); }
+.landed[data-family="games"] { fill: var(--qm-family-games); background: var(--qm-family-games); }
+.landed[data-family="commons"] { fill: var(--qm-family-commons); background: var(--qm-family-commons); }
+.ticks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 760px; color: var(--qm-muted); font-size: .75rem; }
+.ticks span { text-align: center; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; font-size: .8125rem; color: var(--qm-muted); }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.filters .acts { margin-top: 0; }
+.filters button[aria-pressed="true"] { border-color: var(--qm-accent); font-weight: 600; }
+.filters button[aria-disabled] { cursor: default; }
+section[data-panel="progress"] .pulls .name { font-size: .9rem; margin-right: 4px; }
+section[data-panel="progress"] .families .line { align-items: center; }
+section[data-panel="progress"] h4 { margin-top: 8px; }
