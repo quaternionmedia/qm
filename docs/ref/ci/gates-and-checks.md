@@ -307,15 +307,15 @@ Enabling it is each contributor's decision.
 `uv run qm docs check` (`ci/generate_docs.py --check`) runs every generator's
 check mode against the tree and nothing else, and the `docs-check` workflow
 runs the same step on every pull request into `main` and on every push to it,
-with no path filter, because the index documents describe every page in the
-repository. It refuses a committed generated document that no longer matches
-what its generator writes: the governance and gate documents, the gate view,
-the site palette, the family cookbook and the family site pages, the rollout,
-and the three index documents, `status/documents.yaml`,
-`handbook/document-states.md` and `loose-ends.json`. A page that changes state
-without its index is red on the pull request that changed it, and two pull
-requests each green at their own tip that together leave `main` stale make
-`main` red after the merge, and not the next contributor's pull request.
+with no path filter. It refuses a committed generated document that no longer
+matches what its generator writes: the governance and gate documents, the gate
+view, the site palette, the family cookbook and the family site pages, and the
+rollout. Two pull requests each green at their own tip that together leave
+`main` stale make `main` red after the merge, and not the next contributor's
+pull request.
+
+The workflow then builds the document states and the loose ends, which are not
+committed, and prints both on the run's summary page.
 
 It cannot see a document with no check mode, `status/harness.yaml` and
 `families.json`, whose freshness is the staleness budget each carries in its

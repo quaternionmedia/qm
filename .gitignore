@@ -43,9 +43,16 @@ site
 # packaging at all.
 .venv/
 
+# Built when asked for: `uv run qm docs states` and `uv run qm docs loose-ends`.
+# Every fact in them is already in this tree, so a committed copy can only
+# repeat it or disagree with it. handbook/generated-documents.md is the rule.
+/status/documents.yaml
+/handbook/document-states.md
+/loose-ends.json
+
 # The org inventory, split by what may leave the machine.
 #
-# `inventory-public.json` is committable: public repository names, counts, and
+# `status/inventory.yaml` is committable: public repository names, counts, and
 # references standing in for the private ones. The two below are not, and the
 # split is the control -- a public file that never receives private names cannot
 # leak them however broken the generator is.
@@ -60,7 +67,7 @@ inventory-local.json
 
 # The private half of the repository roster. ci/workspace.yaml carries every
 # tracked repository, but a private one appears there as a `ref` alone -- naming
-# it in a public repository would defeat the redaction inventory-public.json
+# it in a public repository would defeat the redaction status/inventory.yaml
 # already applies to the same repository. Two names sat in the committed roster
 # from 2b50bd6 while the inventory redacted them as private-32 and private-33;
 # the corpus contradicted itself and nothing read both files at once.

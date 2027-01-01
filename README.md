@@ -69,7 +69,7 @@ shortest useful thing to read after this.
 | Know how far this corpus has got in governing itself | [handbook/governance-rollout.md](handbook/governance-rollout.md) |
 | See where every project stands | [status/governance.yaml](status/governance.yaml); [handbook/generated-documents.md](handbook/generated-documents.md) explains how to read it |
 | Know which checks actually govern, and what each one misses | [handbook/gates.md](handbook/gates.md) — says plainly whether anything blocks a merge |
-| Know what state a document is in before trusting it | [handbook/document-states.md](handbook/document-states.md), or `uv run qm docs states --state proposed` |
+| Know what state a document is in before trusting it | `uv run qm docs states`, or one state with `--state proposed`. Without a checkout, the summary page of the newest *Generated documents* run |
 | Look up a word this corpus uses in its own way | [The glossary](docs/ref/glossary.md) |
 
 The same four points again, in the corpus's own words, with the reasoning the
@@ -157,6 +157,12 @@ qm/
 | — | [A shared allowance is drawn on politely](records/DRAFT-a-shared-allowance-is-drawn-on-politely.md) | Proposed | 2026-10-28 |
 | — | [A project's docs are timeless, and its dated history lives in the corpus](records/DRAFT-a-projects-history-lives-in-the-corpus.md) | Proposed | 2026-10-31 |
 | — | [A family's dev state is shared by one standing host, to invited devices only](records/DRAFT-a-familys-dev-state-is-shared-to-invited-devices.md) | Proposed | 2026-11-24 |
+| — | [A family's hub is fired over a route, by a caller on its own machine](records/DRAFT-a-hub-is-fired-over-a-route.md) | Proposed | 2026-12-07 |
+| — | [A service is declared in its own repository](records/DRAFT-a-service-is-declared-in-its-own-repository.md) | Proposed | 2026-12-07 |
+| — | [A service reports itself in one shape](records/DRAFT-a-service-reports-itself-in-one-shape.md) | Proposed | 2026-12-07 |
+| — | [A person's window is one dock](records/DRAFT-a-persons-window-is-one-dock.md) | Proposed | 2026-12-28 |
+| — | [A standing service is kept by the operating system](records/DRAFT-a-standing-service-is-kept-by-the-operating-system.md) | Proposed | 2026-12-30 |
+| — | [Three dimensions in a browser are drawn with three.js](records/DRAFT-three-dimensions-in-a-browser-are-drawn-with-three.md) | Proposed | 2026-12-29 |
 
 No record is ratified, because ratification requires a second active code owner. GitHub does not count a PR author's own approval, so an approval its own author can supply would not be a real gate. See [handbook/governance-rollout.md](handbook/governance-rollout.md) for what is enforced today and what waits.
 

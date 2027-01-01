@@ -25,6 +25,11 @@ figures rest on.
    invocation, so the harness records it.
 5. **The model is local.** It runs on the machine the workshop's server runs
    on, and a question about the workshop leaves that machine for nowhere.
+6. **The model's license is open.** The open-license record binds a model as
+   it binds code
+   ([§1](../records/DRAFT-open-license-exclusion-and-upstream-remediation.md)).
+   Of the models measured below, `llama3.1:8b` is excluded by it; `qwen2.5:7b`
+   and `qwen3:8b` are Apache-2.0.
 
 ## What exists
 
@@ -102,6 +107,10 @@ and are in the tools as merged:
   of machine is a part and a machine in a workshop is a structure inside a
   site.
 
+**`llama3.1:8b` is not a candidate.** Its license is Meta's own and restricts
+who may use it and for what, so decision 6 excludes it. Its row stays because
+the run happened.
+
 **Recommendation.** `qwen2.5:7b`: equal on the set and the lightest on the
 card, which leaves the most room for a speech engine beside it. This is a
 recommendation from one run, not a finding.
@@ -139,7 +148,7 @@ recommendation from one run, not a finding.
 
 - **Where a typed question is typed:** a command in a terminal, a panel in
   `apothecary`'s own page, or a panel in the web front end.
-- **Which model**, once the command can re-run the set more than once per
+- **Which model** of those decision 6 admits, once the command can re-run the set more than once per
   model.
 - **Whether the acting tools belong to this plan's model at all**, or to the
   harness's instruction and consent path with the model only proposing.

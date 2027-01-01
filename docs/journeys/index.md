@@ -37,6 +37,16 @@ Run a local model, start an application with it, and use it from the browser.
 
 </div>
 
+<div class="card" markdown>
+
+**several machines**
+
+Make one machine listen on a private network, and have the others dial in and hand over their harness for as long as they stay.
+
+[Machines that come and go →](machines-that-come-and-go.md){ .qm-card-link }
+
+</div>
+
 </div>
 
 ## The front ends

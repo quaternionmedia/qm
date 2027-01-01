@@ -1,0 +1,245 @@
+{
+  "area": "newcomer",
+  "objective_fit": "A newcomer who follows journeys.md reaches a downloaded video of their own footage in a few minutes, led at every step by the line under the rail. On a 1366x768 screen the panels that carry the proof of each step (the uploaded files, the save state) are cut off, and a wrong cut cannot be taken back.",
+  "metrics": {
+    "journeys_attempted": 6,
+    "journeys_completed": 5,
+    "steps_scripted": 96,
+    "console_errors": 73,
+    "failed_requests": 0,
+    "steps_scripted_note": "approximate count of page actions across s01.js to s19.js"
+  },
+  "verdict": "The line under the rail is the product for this user and it works: it named the right next press at every stage, and the page alone led to each step except Move and zoom-out. The 1366x768 layout undoes it: the Media panel shows no files after an upload, and a failed save leaves no mark on the Edit screen once its toast is gone. The timeline has no undo and no way to remove a clip, with autosave making each slip permanent within a second. Dragging the title 'to the front' as the docs say puts it second. The only help link on the page is a 404 in this stack. 'A first video' was not completed as written: the demo project is another user's here and its title cannot be drawn on this machine (known limit), so the render and download were walked on a footage-only project instead, where they worked.",
+  "findings": [
+    {
+      "id": "not-saved-below-the-fold",
+      "title": "At 1366x768 a failed save's Not saved and Retry sit below the visible part of the Timeline tools panel",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Saving",
+      "severity": "high",
+      "evidence": "Open own project on Edit, take the browser offline, change the title's Duration. The indicator beside the timeline goes Saved -> Saving… -> and then leaves the screen: its text is measured at y=777 and Retry at y=796 in a 768-high viewport, inside a panel whose visible area ends at y=742 (overflow hidden; the inner .toolspanel is 307 high in a 232 box and scrolls by wheel with no scrollbar drawn). What remains is a toast, 'Could not save the timeline: no answer from the server', gone within 12 s. Screenshot shots/s16-2-offline.png (no indicator anywhere), shots/s17-offline-12000.png. Even at rest 'Saved' sits at y=731-749 against a footer starting at y=746. Scripts s16.js, s17.js. Other cause considered: Playwright's offline mode rather than a real server fault; the page's own failed PUT /project/<id>/timeline (net::ERR_INTERNET_DISCONNECTED) and its own tooltip 'Could not save: no answer from the server. Kept in this tab; it tries again.' show the page took the failed-save path.",
+      "impact": "The docs promise Not saved, its reason and a Retry beside the timeline. On a common laptop screen the user sees a toast for a few seconds and then nothing, keeps editing, and may close the tab, which is where the unsaved edit lives.",
+      "recommendation": "Keep the save indicator on one fixed line that cannot wrap out of the panel (the Timeline panel's header or the line under the rail), and keep the failed-save message on screen until the save succeeds.",
+      "files": [],
+      "risk": "Moving the indicator changes what autosave.spec.js and the docs' screenshots look for.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "media-list-hidden-after-upload",
+      "title": "At 1366x768 the Media panel shows none of its files: an upload changes only a count",
+      "kind": "fix-bug",
+      "category": "layout",
+      "journey": "Your own footage",
+      "severity": "high",
+      "evidence": "New project, then add three files through 'Add files from this device'. The panel is about 185 px high; heading, filter, hint and drop zone fill it, so after the upload the only change on screen is 'MEDIA (4)' becoming 'MEDIA (7)'. No file row, no arrival message, no scrollbar. Screenshots shots/s04-created.png (before) and shots/s04-uploaded.png (after). The rows exist and are reached by wheel-scrolling the panel (shots/s05-media-scrolled.png); typing in Filter media narrows the list but still shows no row (shots/s12-media-filtered.png). Scripts s04.js, s05.js, s12.js. Other cause considered: the upload failing; three POST /media calls returned without error and the rows are in the panel's text.",
+      "impact": "The docs say each file is listed as it arrives. This user sees nothing arrive, concludes the upload failed, and uploads again or gives up before the first clip is on the timeline. The Projects panel has the same shape: one and a half projects visible of many.",
+      "recommendation": "On a short screen collapse the drop zone to a one-line button once the library has files, or give the list a minimum of two visible rows, and scroll the just-added file into view.",
+      "files": [
+        "website/src/panels/Media.js"
+      ],
+      "risk": "A smaller drop zone is a smaller drop target; dropping on the whole panel should stay.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "no-undo-on-the-timeline",
+      "title": "A split or a trim on the timeline cannot be undone, and a clip cannot be taken off the timeline",
+      "kind": "fix-bug",
+      "category": "data-safety",
+      "journey": "Arrange and title",
+      "severity": "high",
+      "evidence": "On Edit: S at the playhead splits a clip (4 clips -> 5); Ctrl+Z leaves 5. Trim drag of the last clip's end by 30 px shortens it; Ctrl+Z leaves it short. Cut tool click splits another clip; Ctrl+Z, and Ctrl+Z after clicking the timeline, leave it split. No element on the page carries 'undo' in its title, label or text. Selecting a clip and pressing Delete, and right-clicking it, do nothing (shots/s19-rightclick-clip.png). Each change autosaves within a second, so a reload does not bring the old timeline back either. Scripts s18.js, s19.js. Other cause considered: keyboard focus elsewhere; repeated with the pointer and a click on the timeline first. A search of website/src finds Ctrl+Z handled only in panels/Transcript.js and Delete only for words, tabs and media files.",
+      "impact": "A consumer-editor user's first reflex after a wrong cut is Ctrl+Z. Here a stray S or a wrong file chosen under Media changes the saved project for good; the project used in this walk still carries two unwanted splits and a title that cannot be removed.",
+      "recommendation": "Give the timeline the undo the Transcript already has (Ctrl+Z and a visible Undo beside the tools), and a way to remove the selected clip (Delete, and a button in the tools panel).",
+      "files": [
+        "website/src/panels/Transcript.js",
+        "website/src/layout/workspace.js"
+      ],
+      "risk": "Undo has to stay consistent with autosave and with the caption re-timing a cut triggers.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "move-drop-lands-second",
+      "title": "Dragging the title to the front with Move leaves it second while the dragged clip is drawn at the front",
+      "kind": "fix-bug",
+      "category": "feedback",
+      "journey": "Arrange and title",
+      "severity": "medium",
+      "evidence": "Move tool chosen, title dragged from the end until its left edge is at or before the timeline's start (pointer 28-50 px inside the clip). While held, the clip is drawn over the first clip and a faint placeholder stays in the second slot (shots/s08-move-dragging.png, shots/s09-drag-title-to-front-same-grab.png); on release it lands second. It lands first only when the pointer itself reaches the timeline's first pixels (grab the clip by its left edge and drag to x=484). Scripts s08.js (fast drag) and s09.js (20 steps of 30 ms, 400 ms hold before release). Other cause considered: the scripted drag being too fast for the reorder to run; the slow drag with a hold gave the same result.",
+      "impact": "The docs' one instruction for this step is 'drag the title to the front'. Doing exactly that puts it second; the user has to discover that the pointer, not the clip, decides the slot.",
+      "recommendation": "Decide the slot from the dragged clip's leading edge or centre, and shift the other clips aside during the drag so the landing place is shown.",
+      "files": [],
+      "risk": "Changes where every Move drop lands; timeline-tools.spec.js pins the current rule.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "docs-links-404",
+      "title": "How? and User documentation open a 404 on this server",
+      "kind": "fix-bug",
+      "category": "documentation",
+      "journey": "The editor in one look",
+      "severity": "medium",
+      "evidence": "On the line under the rail, How? opens http://127.0.0.1:1732/docs/journeys/#arrange-and-title in a new tab: the body is {\"detail\":\"Not Found\"}. The footer's User documentation goes to /docs/ : HTTP 404. GET of /docs/, /docs/journeys/, /docs/guide/ all 404. Screenshot shots/s18-how.png. Script s18.js. Other cause considered: this stack simply has no built docs site (the docs are served by a separate command); that explains the 404 and does not change what the user meets, so this is a deployment gap the page does not detect.",
+      "impact": "journeys.md tells the newcomer that How? opens the journey for the step in hand. It is the only help on the page and it is a dead end here.",
+      "recommendation": "Have the api serve the built docs wherever the editor is served, or hide How? and the footer link when /docs/ does not answer.",
+      "files": [],
+      "risk": "None for hiding; serving docs adds a build step to the stack.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "guide-says-four-stages",
+      "title": "guide.md names four stages; the rail has five, and Sculpt is not in the guide at all",
+      "kind": "document",
+      "category": "documentation",
+      "journey": "The editor in one look",
+      "severity": "low",
+      "evidence": "docs/guide.md section 2: 'the four stages a video goes through, Source, Edit, Render and Deliver', and its picture's caption says 'the four stages on the rail'. The rail shows 1 Source, 2 Sculpt, 3 Edit, 4 Render, 5 Deliver (shots/s01-open.png). journeys.md says five. Also unexplained in either page and met in the first minute: the pencil and camera buttons on every project row ('Edit the template for this project' opens 'Form and logic' showing the project's id, 'LOGIC {-}' and 'FIELDS null'; shots/s14-form-and-logic.png), the arrow-up button under the zoom magnifiers (its tooltip says 'Render this timeline at 320x180'), the three speed buttons beside play, and the Drafts and Recipes tabs. Scripts s01.js, s03.js, s14.js.",
+      "impact": "The second page the newcomer reads contradicts the first and the screen on its opening step; the unexplained row buttons sit beside the one thing they are told to press.",
+      "recommendation": "Correct guide.md to five stages with one line on Sculpt; in 'The editor in one look' say what the two buttons on a project row are, or hide them on a project with no form.",
+      "files": [
+        "docs/guide.md",
+        "docs/journeys.md"
+      ],
+      "risk": "None.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "added-line-is-above-the-list",
+      "title": "The 'added — clip N on the timeline' line is above the Media list, not under it, and scrolled out of sight",
+      "kind": "document",
+      "category": "documentation",
+      "journey": "Your own footage",
+      "severity": "low",
+      "evidence": "journeys.md step 3: 'A line under the list says where it landed.' The line 'newcomer-colour.mp4 added — clip 3 on the timeline' is rendered between the drop zone and the first file, so at 1366x768 a user who scrolled down to reach the file has it above the visible area (shots/s05-three-added.png). The line under the rail does change ('3 clips. Add more, or arrange them.') and the clip appears on the timeline. Also on Source with no project open the line under the rail says 'choose a project, or generate a demo one' while no Generate a demo project control exists once the account has projects (shots/s02-source.png). Scripts s05.js, s02.js.",
+      "impact": "The confirmation the docs point to is not where they say and is usually not visible; the stage line names an action the page does not offer.",
+      "recommendation": "Put the line under the list or pin it to the panel's bottom edge, and fix the sentence in journeys.md; drop 'or generate a demo one' when the list is not empty.",
+      "files": [
+        "docs/journeys.md",
+        "website/src/panels/Media.js"
+      ],
+      "risk": "None.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "new-title-lands-off-screen",
+      "title": "A template added to a 9-second timeline lands almost wholly off the timeline's right edge",
+      "kind": "simplify",
+      "category": "discoverability",
+      "journey": "Arrange and title",
+      "severity": "medium",
+      "evidence": "Three 3-second clips fill the timeline panel (clips at x=482..932 of a panel ending at 980). Choosing Title puts a 5-second clip at x=932..1182: about 35 px of it, reading 'Yo', is on screen (shots/s06-title-added.png). There is no horizontal scrollbar and the view does not follow the new clip; the user has to find the zoom-out magnifier. After zooming out the three files read 'newcome', 'newcome', 'newcome' (shots/s07-zoomed-out.png). Scripts s06.js, s07.js. Other cause considered: this viewport only; it is the persona's viewport and the default zoom.",
+      "impact": "The next instruction is to drag that clip to the front. The user is asked to drag something they can barely see.",
+      "recommendation": "After an add, zoom or scroll so the whole timeline, or at least the new clip, is in view.",
+      "files": [],
+      "risk": "Automatic zoom changes can disorient during fine trimming; limit it to adds.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "failed-render-reason-truncated",
+      "title": "A failed render's row ends at 'because of the following error:' and its Download says 'Not finished yet'",
+      "kind": "fix-bug",
+      "category": "error-handling",
+      "journey": "A first video",
+      "severity": "medium",
+      "evidence": "Own project with a Title, rendered at 640x360: the row and the toast read 'EdlException: clip 1 ('title'): template 'title' could not be built: OSError: MoviePy Error: creation of None failed because of the following error:' and stop there (shots/s11-deliver-final.png). The failure itself is this machine's known limit and is not the finding; the cut-off reason, the raw exception class names, and the disabled Download and Deliver buttons titled 'Not finished yet' on a render that will never finish are. Another account-mate's failed row prints the server's absolute path to a file (shots/s12-after-download.png). The toast covers the next row's buttons while it shows. Script s11.js.",
+      "impact": "The line under the rail says 'The last render failed; its row says why.' The row does not say why, so the user cannot tell a broken title from a broken server.",
+      "recommendation": "Carry the whole message (the first line after the colon is the cause), say it in the user's terms ('clip 1, the title, could not be drawn'), drop server paths, and title the disabled buttons 'This render failed'.",
+      "files": [],
+      "risk": "None.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "no-rename-no-delete-project",
+      "title": "A project cannot be renamed or removed from the page",
+      "kind": "simplify",
+      "category": "discoverability",
+      "journey": "Coming back",
+      "severity": "medium",
+      "evidence": "A project was created under a wrong name ('r footage only'; the walk's own script typed before the field took focus, which is not a finding). Nothing on its row, on right-click, on double-click or under the pencil's 'Form and logic' renames or removes it (shots/s13-pencil.png, shots/s14-form-and-logic.png). The docs name neither action. Scripts s13.js, s14.js. Other cause considered: a control hidden by the short panel; the panel's full text was read, not only the visible part.",
+      "impact": "Every mistyped or practice project stays in the list for good, and the list is what 'Coming back' relies on.",
+      "recommendation": "Rename in place on the row, and a delete that asks first.",
+      "files": [],
+      "risk": "Delete has to consider drafts cut from the project and renders that name it.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "coming-back-starts-from-nothing",
+      "title": "The bare address forgets the last project, and the newest project is last in the list",
+      "kind": "simplify",
+      "category": "discoverability",
+      "journey": "Coming back",
+      "severity": "low",
+      "evidence": "Reload on the project's address lands on the same project and stage with the timeline and the last render size (640x360) intact. Opening http://127.0.0.1:1732/ in a new tab of the same browser shows 'Start here: choose a project on Source' with an empty timeline (shots/s15-b-reopened.png); the user's two projects are rows 17 and 24 of 24 top-level rows, below the fold of a panel showing one and a half rows, and the newest is the last. Filter projects finds it in one step (shots/s15-b-filtered.png), though the heading still reads 'PROJECT (92)' while one row shows. Browser Back and Forward move between no project and the project correctly. Script s15.js. Other cause considered: the shared development account inflates the list; the ordering and the missing 'last project' do not depend on that.",
+      "impact": "A returning user who did not bookmark the address has to remember the name and filter for it.",
+      "recommendation": "Order projects by last change, newest first, or offer 'Continue <last project>' on the Start here line.",
+      "files": [],
+      "risk": "Reordering moves rows the browser suite may address by position.",
+      "confidence": "seen once"
+    },
+    {
+      "id": "transport-controls-are-not-buttons",
+      "title": "Play, rewind, speed and zoom are bare icons: not buttons, not focusable, named only by tooltip",
+      "kind": "harden",
+      "category": "accessibility",
+      "journey": "A first video",
+      "severity": "medium",
+      "evidence": "Each transport control is <i class=\"material-icons\" title=\"play\"> inside div.tools.toolbar with no role, tabindex or aria-label; a listing of every button, link, input and role=button on the page omits them, while the seven timeline tools beside them are real buttons with aria-label and aria-pressed. Space does toggle play. Script s03.js (element chain printed), s10.js.",
+      "impact": "A keyboard or screen-reader user cannot reach play, seek or zoom except by the undocumented Space; the docs say 'Press play under the viewer'.",
+      "recommendation": "Make them <button> elements with aria-labels, as the timeline tools are.",
+      "files": [
+        "website/src/Preview.js"
+      ],
+      "risk": "Specs select them as i[title=...].",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "time-readout-drops-a-zero",
+      "title": "The time readout shows 0:9.36 between nine and ten seconds",
+      "kind": "fix-bug",
+      "category": "consistency",
+      "journey": "Arrange and title",
+      "severity": "low",
+      "evidence": "Seeking by a press on a clip: 0:08.36, then 0:9.06, 0:9.36, 0:9.56; playing through: 0:08.50, 0:9.02, 0:9.52, 0:10.02. Exactly nine seconds reads 0:09.00. Screenshot shots/s07-zoomed-out.png. Scripts s09.js, s10.js.",
+      "impact": "Reads as nine minutes-and-something or as a glitch; a small loss of trust in the number used for trimming.",
+      "recommendation": "Pad the seconds to two digits before the decimal point in one formatter.",
+      "files": [],
+      "risk": "None.",
+      "confidence": "reproduced twice"
+    },
+    {
+      "id": "silent-clip-audio-422",
+      "title": "Every silent clip on the timeline costs a 422 and a console error, and the Audio lane stays blank without a word",
+      "kind": "harden",
+      "category": "feedback",
+      "journey": "Your own footage",
+      "severity": "low",
+      "evidence": "Each load of a project holding the three demo clips makes three GET /media/videos/<file>/audio?features=peaks,silences answered 422 {\"detail\":\"newcomer-bars.mp4 has no sound track\",\"code\":\"media_silent\"}; 72 such responses over the walk. The AUDIO lane is empty and says nothing. Script s10.js prints the bodies.",
+      "impact": "Nothing for the user beyond an unexplained empty lane; noise for whoever reads the console.",
+      "recommendation": "Answer 200 with an empty result for a silent file, and label the lane 'no sound' as the text lane says 'NO TRANSCRIPT'.",
+      "files": [],
+      "risk": "A client that relies on the 422 code.",
+      "confidence": "reproduced twice"
+    }
+  ],
+  "keep": [
+    "The line under the rail: one sentence and one button for the next stage, changing with the project's state (Start here, N clips, Rendering, Done, The last render failed).",
+    "Source outlined with a dashed line when no project is open.",
+    "New project: the name field takes focus, Enter creates, the project opens empty and its row moves to the top while open.",
+    "Choosing a file or a template appends it and moves the playhead to it; the stage line counts the clips.",
+    "Autosave: Saving… then Saved within about a second of every change, with a tooltip saying what it means.",
+    "The restore offer after leaving inside the save window: it says when, how many clips, that the saved timeline is showing, and Restore them saves at once.",
+    "Automatic retry after a failed save (9 s after the connection returned in one run, not yet at 12 s in another) and Retry both saved the edit.",
+    "The address carries project and stage; reload, Back and Forward land where expected, and the last render size is kept per project.",
+    "Render to Deliver hand-over: Queue render moves to Deliver, the row follows to rendered, Download saved a file named for the project and size.",
+    "Render size line saying where the size came from (the viewer's frame, as typed, last rendered at).",
+    "Space plays and pauses; a press on a clip or a lane with Time seeks there.",
+    "Panels menu: a panel closed by its x came back from it.",
+    "Empty-state sentences in the viewer, Template settings and Render panels that say what to do instead of showing nothing."
+  ],
+  "notes_for_the_caller": {
+    "console_errors_counted": "73 = 72 media_silent 422s + 1 docs 404. Left out as this machine's known limit: 399 template-preview 422s. Left out as self-induced: 8 requests failed while the walk held the browser offline. No uncaught page errors.",
+    "left_behind": "Projects 'newcomer first cut' (6b1ab787abcc188748dd6d1f, carries two splits and a trim that cannot be undone) and 'r footage only' (6b1ab8f7abcc188748dd6d83, created by this walk under a truncated name that cannot be renamed); library files newcomer-bars.mp4, newcomer-testcard.mp4, newcomer-colour.mp4 uploaded through the Media panel; two renders, one failed, one rendered.",
+    "not_done": "No render was queued on Timeline demo (not this walk's project). Nothing was deleted.",
+    "evidence": "events.jsonl, shots/, downloads/r-footage-only-640x360.mp4, scripts s01.js to s19.js with lib.js"
+  }
+}

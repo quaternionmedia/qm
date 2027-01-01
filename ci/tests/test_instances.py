@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,17 @@ def test_a_reserved_port_held_without_a_run_file_is_undeclared(tmp_path):
     machine = Machine(live={7}, held={3141, 1414}, answers={3141: (200, {"pid": 7})})
     document = collect(tmp_path, machine, reserved={3141: "the harness", 1414: "the prose"})
     assert document["undeclared"] == [{"port": 1414, "reserved_for": "the prose"}]
+
+
+def test_run_files_are_judged_at_once(tmp_path):
+    """A restart leaves one for every server it ended, and each port may take
+    a moment to refuse. Mutation: judge them one after another."""
+    for pid in range(1, 5):
+        instances.declare("qm", pid, 9000 + pid, [], directory=tmp_path)
+    together = threading.Barrier(4, timeout=5)      # broken unless all four are asked at once
+    world = instances.World(alive=lambda pid: bool(together.wait() + 1), listening=lambda port: False,
+                            fetch=lambda url: (0, None))
+    assert len(instances.collect([tmp_path], world, {})["instances"]) == 4
 
 
 def test_only_the_declared_health_path_is_ever_requested(tmp_path):
@@ -276,6 +288,7 @@ def test_a_stack_its_owner_starts_is_one_this_corpus_says_how_to_start():
     `unjudged`."""
     known = instances.servers()
     assert "owns alfred" in known["alfred"] and "./al family up" in known["alfred"]
+    assert "./al host up where Docker does not answer" in known["alfred"]
     assert known["joe"] == "uv run qm dashboard --start speech"
 
 
@@ -302,3 +315,17 @@ def test_a_process_that_exited_is_not_alive_before_its_parent_collects_it():
         assert not instances.alive(child.pid)
     finally:
         child.wait()
+
+
+def test_a_port_nobody_holds_says_so_and_is_not_waited_for():
+    """Mutation: drop `_ask_once`, and on Windows every closed port runs out the
+    whole wait: the answer is that it would block, not that it was refused."""
+    import errno
+    assert instances.dial(instances.free_port()) == errno.ECONNREFUSED
+
+
+def test_every_dial_is_the_one_that_does_not_wait(monkeypatch):
+    """Mutation: give the dashboard a socket of its own again."""
+    import dashboard
+    monkeypatch.setattr(instances, "dial", lambda port, host: 0 if port == 7 else 1)
+    assert dashboard.listening(7) and not dashboard.listening(8)

@@ -89,8 +89,9 @@ reports positions, and a position is not a judgement.
 
 ## The document state document
 
-`ci/doc_status.py` writes `status/documents.yaml`: the state of every governed
-page, in one closed vocabulary. The corpus has four state vocabularies that do
+`ci/doc_status.py` builds the state of every governed page, in one closed
+vocabulary, when it is asked: `uv run qm docs states` prints it as a page, and
+`python ci/doc_status.py` as JSON. No copy is committed. The corpus has four state vocabularies that do
 not overlap (a record's Status and filename, a [perspective](../../ref/glossary.md#perspective){ .glossary-term }'s index row, a
 generated page's age, and none at all for a [handbook](../../ref/glossary.md#handbook){ .glossary-term } page), and the document
 gives every page one state with what it means about whether the page binds its
@@ -121,10 +122,12 @@ state `standing` rather than inventing one the corpus has not defined.
 `ci/loose_ends.py` joins what several generated documents say is unfinished
 into one list: stalled threads and stacked pull requests from
 `status/harness.yaml`, records awaiting ratification and perspectives nobody
-has reviewed from `status/documents.yaml`, and each [gate](../../ref/glossary.md#gate){ .glossary-term }'s declared blind spot
-from `status/gates.yaml`. It is a join, not a measurement: it collects nothing
-fresh and reaches no network, and its evidence is only as fresh as its stalest
-input.
+has reviewed from the document states, and each [gate](../../ref/glossary.md#gate){ .glossary-term }'s declared blind spot
+from `status/gates.yaml`. `uv run qm docs loose-ends` prints it, and
+`--format json` gives the document a consumer reads. It is built when asked and
+not committed. It is a join, not a measurement: it reaches no network, it builds
+the document states from the tree, and its other evidence is only as fresh as
+the two status files.
 
 - **Claim and evidence are separate.** Evidence is generated and rewritten on
   every run. A claim (what a person decided about an item) is read from

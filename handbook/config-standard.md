@@ -36,9 +36,8 @@ otherwise.
 
 ## What does not move
 
-**Views stay where their readers are.** `handbook/gates.md` and
-`handbook/document-states.md` are rendered pages, and a reader looking for the
-handbook should find them in the handbook.
+**Views stay where their readers are.** `handbook/gates.md` is a rendered page,
+and a reader looking for the handbook should find it in the handbook.
 
 **Machine-scoped files stay out of both.** `inventory-private.json` and
 `inventory-local.json` are gitignored and belong to one machine. They are not

@@ -11,15 +11,40 @@ opening a repository and wondering whether these numbers can be believed.
 
 ## Read this first, if you are an agent
 
-Two documents are committed at the corpus root. **Read them instead of
-re-deriving what they hold**, and check the age before you quote anything.
-
-**One command regenerates all of them**, and it is the one to run before a pull
-request so drift arrives as an uncommitted diff rather than as staleness nobody
-sees:
+**Ask a function first; commit an output only when nothing else will do.** A
+document whose every fact is already in this tree is built when it is asked for:
 
 ```sh
-uv run qm docs generate            # all six
+uv run qm docs states              # what state every page is in
+uv run qm docs loose-ends          # what is started and not finished
+```
+
+Neither has a committed copy. A copy could only repeat the tree or disagree
+with it, every branch that changes a page would rewrite it, and any two such
+branches would conflict on a file nobody wrote. The *Generated documents* run on
+each commit prints both on its summary page, for a reader with no checkout.
+
+**An output is committed for one of three reasons, and says which:**
+
+1. **It holds what a host said at a moment**, which this tree cannot rebuild:
+   the documents under `status/` below.
+2. **Something reads the file at a fixed path** and cannot call the function:
+   `families.json`, the site's pages, a page GitHub shows.
+3. **Its diff is the thing a person reviews**, as with a snapshot a record
+   requires.
+
+A new generated document starts uncommitted. One that is committed for the
+second reason stops being committed when its reader can call the function.
+
+**The status documents hold what a host said.** Read them instead of asking the
+host again, and check the age before you quote anything.
+
+**One command regenerates every committed one**, and it is the one to run
+before a pull request so drift arrives as an uncommitted diff rather than as
+staleness nobody sees:
+
+```sh
+uv run qm docs generate            # every committed one
 uv run qm docs generate --offline  # skip the three that read other repositories
 uv run qm docs check               # CI-safe: has anything drifted?
 ```
@@ -41,17 +66,16 @@ anything. One definition, two entry points; see `pyproject.toml`'s header.
 | `status/gates.yaml` | every automated check, what it refuses, **what it cannot see**, and whether anything blocks a merge | 168h | `uv run qm docs generate` |
 | `status/rollout.yaml` | a phased push-through, family by family: for every member of every phase, what a person **claimed** beside what the host **shows**, and the states where they disagree | 168h | `uv run qm rollout --write status/rollout.yaml --source host` |
 | `status/inventory.yaml` | every repository the org has, against the roster and this disk, with each one's **activity on three axes** — attention claimed, recency measured, risk machine-scoped and in the gitignored companion | 168h | `uv run qm inventory --write` |
-| `loose-ends.json` | what the org started and has not finished, **joined from three of the documents above** — stalled threads, records waiting on a person, and each gate's declared blind spot | 24h | `uv run qm docs generate` |
 
 `status/harness.yaml` and `status/governance.yaml` each carry their own refresh
 command, staleness budget and `do_not` list in a `reading:` block **inside the
 file**, so you do not need this page to read either correctly. `/cowork` prints
 both with their current age.
 
-`loose-ends.json` is the only one here that **measures nothing**. It is a join
-over documents this corpus already generates, so it reaches no network, runs in
-a fraction of a second, and can hold no fact its sources do not. It also carries
-the one thing the others do not: a **claim** layer, read from
+The loose ends **measure nothing**. They are a join over the harness and gate
+documents and the document states, so building them reaches no network and they
+can hold no fact their sources do not. They also carry the one thing the others
+do not: a **claim** layer, read from
 `registers/loose-end-claims.yaml` and never written back — because a person's
 decision written into a regenerated document survives until the next `qm docs
 generate`, which is no time at all.
@@ -111,8 +135,9 @@ you are about to act on.
 
 Three artifacts, and the separation is the whole design:
 
-1. **A document.** Generated, committed, `schema`-versioned. It talks to git,
-   the host, and the filesystem. It is the only thing that does.
+1. **A document.** Generated and `schema`-versioned, and committed only for a
+   reason given above. Its generator talks to git, the host and the filesystem,
+   and is the only thing that does.
 2. **A human view.** HTML, rendered from the document and nothing else.
 3. **An agent view.** Markdown, rendered from the same document and nothing
    else.

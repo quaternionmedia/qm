@@ -47,7 +47,7 @@ repository as well as each server:
     missing      nothing declares it running, and this corpus says how it starts
     unjudged     nothing declares it running, and nothing in this corpus says how
 
-A repository this corpus names no way to start, `qm` itself among them, is
+A repository this corpus names no way to start, `rad` among them, is
 `unjudged` rather than `missing`, so registering a family does not fail
 `--check` on the members that serve nothing. A server running outside the
 registration is reported, and is not a problem.
@@ -75,7 +75,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import documents  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILY_DEMO = ROOT / "ci" / "family-demo.yaml"
@@ -142,10 +143,34 @@ def alive(pid: int) -> bool:
     return state not in ("Z", "X")
 
 
-def listening(port: int, host: str = HOST) -> bool:
+def dial(port: int, host: str = HOST, wait: float = 0.4) -> int:
+    """What a connection to the port came to: 0 where it was accepted.
+
+    Windows asks a port that refuses again and again before it says so, which
+    makes every closed port take the whole of `wait`. It is told to ask once."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.settimeout(0.4)
-        return probe.connect_ex((host, port)) == 0
+        if sys.platform == "win32":
+            _ask_once(probe)
+        probe.settimeout(wait)
+        return probe.connect_ex((host, port))
+
+
+def _ask_once(probe: socket.socket) -> None:
+    """Set SIO_TCP_INITIAL_RTO to the usual round trip and no second SYN. Where
+    the system will not, the dial only takes longer."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Initial(ctypes.Structure):
+        _fields_ = [("rtt", ctypes.c_ushort), ("again", ctypes.c_ubyte)]
+    said, wrote = Initial(0xFFFF, 0xFE), wintypes.DWORD()
+    ctypes.windll.ws2_32.WSAIoctl(
+        ctypes.c_size_t(probe.fileno()), wintypes.DWORD(0x98000011), ctypes.byref(said),
+        ctypes.sizeof(said), None, 0, ctypes.byref(wrote), None, None)
+
+
+def listening(port: int, host: str = HOST) -> bool:
+    return dial(port, host) == 0
 
 
 def fetch(url: str) -> tuple[int, object]:
@@ -230,10 +255,12 @@ def reserved_ports() -> dict[int, str]:
         import dashboard
         for surface in dashboard.SURFACES:
             ports[surface.port] = f"the dashboard's {surface.name} ({surface.repo})"
+            for port, what in surface.own_ports.items():
+                ports[port] = f"{surface.repo}: {what}"
     except Exception:                                # noqa: BLE001
         pass
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))["ports"]
+        block = documents.load(FAMILY_DEMO)["ports"]
         for port in range(int(block["first"]), int(block["last"]) + 1):
             ports.setdefault(port, "the family demo's range")
     except Exception:                                # noqa: BLE001
@@ -266,7 +293,7 @@ def servers() -> dict[str, str]:
     repository absent here may well serve; nothing in this corpus says how."""
     known: dict[str, str] = {}
     try:
-        block = yaml.safe_load(FAMILY_DEMO.read_text(encoding="utf-8"))
+        block = documents.load(FAMILY_DEMO)
         for member in block.get("members") or []:
             if member.get("serves"):
                 known[member["name"]] = "uv run qm family-demo"
@@ -281,7 +308,10 @@ def servers() -> dict[str, str]:
             elif surface.owner_starts:
                 known[surface.repo] = (f"ask the session that owns {surface.repo}; "
                                        f"if none has, cd {surface.repo} && "
-                                       f"{' '.join(surface.command)}")
+                                       f"{' '.join(surface.command)}"
+                                       + (f", or {' '.join(surface.without_docker)} "
+                                          f"where Docker does not answer"
+                                          if surface.without_docker else ""))
     except Exception:                                # noqa: BLE001
         pass
     return known
@@ -426,7 +456,10 @@ def collect(directories: list[Path] | None = None, world: World | None = None,
     world = world or World()
     directories = run_dirs() if directories is None else directories
     reserved = reserved_ports() if reserved is None else reserved
-    rows = [judge(declared, world) for declared in read_run_files(directories)]
+    # At once: a port nobody holds can take a moment to say so, and a restart
+    # leaves a run-file for every server it ended.
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        rows = list(pool.map(lambda declared: judge(declared, world), read_run_files(directories)))
     machine = None
     if registered:
         members, gone = expected(registered, families() if known_families is None
@@ -522,7 +555,8 @@ def free_port(host: str = HOST) -> int:
 
 def _git(*args: str) -> str | None:
     try:
-        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10)
+        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=10,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                                # noqa: BLE001
         return None
     if done.returncode != 0:

@@ -1,0 +1,105 @@
+/* The standard window's look, over Golden Layout's structure.
+ *
+ * Every colour is a token from `ci/palette.py`: near-black panels, hairline
+ * rules, and the one amber for what is current. Nothing here names a colour,
+ * so a palette change is a change to every window. */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column;
+  background: var(--qm-ground); color: var(--qm-ink);
+  font: 15px/1.5 var(--qm-font-body);
+}
+a { color: var(--qm-accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--qm-accent); outline-offset: 2px; border-radius: 2px; }
+
+/* ---- the bar ---- */
+.bar {
+  display: flex; align-items: center; gap: 8px 20px; flex: none;
+  min-height: 46px; padding: 6px 12px 6px 16px;
+  background: var(--qm-sunken); border-bottom: 1px solid var(--qm-line);
+}
+.bar h1 { margin: 0; font: 800 1.6rem/1 var(--qm-font-display); }
+#status { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; }
+#status p { margin: 0; }
+#lost {
+  flex: none; margin: 0; padding: 8px 16px;
+  background: var(--qm-warn-bg); color: var(--qm-warn);
+}
+.panels { position: relative; }
+#panels-button {
+  min-height: 32px; padding: 3px 14px; font: inherit; font-size: .875rem; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-surface);
+  border: 1px solid var(--qm-line); border-radius: 3px;
+}
+#panels-button:hover, #panels-button[aria-expanded="true"] { border-color: var(--qm-accent); }
+#panels-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 100; min-width: 15rem;
+  margin: 0; padding: 5px 0; list-style: none;
+  background: var(--qm-surface); border: 1px solid var(--qm-line); border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .4);
+}
+#panels-menu button {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  width: 100%; padding: 6px 14px; border: 0; background: none; color: inherit;
+  font: inherit; font-size: .875rem; text-align: left; cursor: pointer;
+}
+#panels-menu button:hover, #panels-menu button:focus-visible { background: var(--qm-sunken); }
+#panels-menu button:focus-visible { outline-offset: -2px; }
+#panels-menu small { color: var(--qm-muted); }
+#panels-menu [role="separator"] { height: 1px; margin: 5px 0; background: var(--qm-line); }
+
+/* ---- the panels as a page: a narrow window, or no script ---- */
+main { padding: 0 16px 48px; }
+main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
+
+/* ---- the panels in the dock ---- */
+.dock { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.dock section[data-panel] { height: 100%; overflow: auto; padding: 4px 18px 18px; }
+.dock section[data-panel] > h2 { display: none; }
+
+/* Every panel closed: say where they went. */
+.dock[data-open="0"]::after {
+  content: 'Every panel is closed. Panels, at the top right, opens one.';
+  position: absolute; inset: 0; display: grid; place-content: center;
+  color: var(--qm-muted); pointer-events: none;
+}
+
+.lm_goldenlayout { background: var(--qm-ground); }
+.lm_content { background: var(--qm-surface); }
+.lm_splitter { background: var(--qm-ground); transition: background .15s ease; }
+.lm_splitter:hover, .lm_splitter.lm_dragging { background: var(--qm-accent); }
+
+.lm_header { background: var(--qm-sunken); border-bottom: 1px solid var(--qm-line); }
+/* The strip stops short of the controls, and a tab in it keeps its width, so
+   a tab's close mark never runs under them. */
+.lm_header .lm_tabs { max-width: calc(100% - 60px); }
+.lm_header .lm_tab, .lm_dragProxy .lm_tab {
+  height: 26px; margin: 3px 2px 0 0; padding: 0 28px 0 12px; flex-shrink: 0;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0;
+  color: var(--qm-muted); font: .8125rem/25px var(--qm-font-body); white-space: nowrap;
+}
+.lm_header .lm_tab:hover { color: var(--qm-ink); }
+.lm_header .lm_tab.lm_active {
+  color: var(--qm-ink); background: var(--qm-surface); border-color: var(--qm-line);
+  box-shadow: inset 0 2px 0 var(--qm-accent);
+}
+.lm_header .lm_tab:focus-visible { outline-offset: -3px; }
+.lm_header .lm_tab .lm_close_tab { top: 6px; right: 8px; opacity: .55; }
+.lm_header .lm_tab .lm_close_tab:hover { opacity: 1; }
+.lm_header .lm_tab .lm_close_tab::before { content: '\2715'; font-size: 11px; line-height: 14px; display: block; }
+
+.lm_header .lm_controls { top: 6px; right: 8px; gap: 4px; }
+.lm_controls > * { color: var(--qm-muted); font-size: 14px; line-height: 18px; }
+.lm_controls .lm_close { display: none; }
+.lm_controls > *:hover { color: var(--qm-ink); }
+.lm_controls .lm_maximise::before { content: '\25a1'; }
+.lm_maximised .lm_controls .lm_maximise::before { content: '\2750'; }
+.lm_header .lm_controls .lm_tabdropdown::before { color: inherit; }
+.lm_header .lm_tabdropdown_list { top: 30px; background: var(--qm-sunken); border: 1px solid var(--qm-line); }
+
+.lm_dragProxy .lm_content { background: var(--qm-surface); box-shadow: 2px 2px 8px rgb(0 0 0 / .5); }
+.lm_dropTargetIndicator { outline: 1px dashed var(--qm-accent); }
+.lm_dropTargetIndicator .lm_inner { background: var(--qm-accent); opacity: .15; }
