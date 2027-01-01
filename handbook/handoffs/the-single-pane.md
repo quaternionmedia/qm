@@ -45,9 +45,12 @@ engine's routes, in this order:
    `POST /v1/threads/reindex`). Done is each as a press in the Threads panel
    with what the harness answered, and the list read again after.
 4. **The speech engine's four** (a spoken answer to a held question, the
-   voices, and an instruction spoken or read back). Done is either each in
-   the window, or this page naming them as the speech engine's page's alone
-   with the reason; which is not settled.
+   voices, and an instruction spoken or read back) are joe's: its Voice
+   window owns them, and the window shows that window itself, as a Voice
+   panel holding joe's `/joe/voice/` in a frame (codecartographer#200, on
+   joe#66 and joe#72). The window builds no voice controls of its own, so
+   there is one of each to keep. Typing an answer or an instruction stays
+   the window's own, in its Harness panel.
 
 **Not settled, and a person's:** whether the first of those writes merges
 before a record states what the window may write. #193 is built and the
@@ -116,7 +119,6 @@ has a shape.
 
 - Every merge in the codecartographer stack, and dossier#66.
 - The order of the record and the first write, §2.
-- Whether the speech engine's routes are the window's, §2.
 
 ## 6. Not verified
 
