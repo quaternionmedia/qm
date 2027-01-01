@@ -168,7 +168,7 @@ def test_a_line_of_the_header_names_three_and_offers_the_rest_as_a_press():
     assert '<button type="button" data-show="todo">and more</button>' in status
 
 
-SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/assets/splash.js", "ci/assets/triage.js",
+SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/readback.py", "ci/assets/splash.js", "ci/assets/triage.js",
 
             "ci/assets/systems.js", "ci/assets/space/space.js", "ci/assets/dock/dock.js")
 
