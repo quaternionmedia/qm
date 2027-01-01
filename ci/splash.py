@@ -286,15 +286,34 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 
 # How the panels start: what there is on the left, and what is on this machine
 # on the right. `ci/dock.py` draws it, and a browser keeps its own changes.
-def layout(first: bool) -> dict:
-    """Home is in front on a first run, and To do after it."""
-    front = (welcome.PANEL, "todo") if first else ("todo", welcome.PANEL)
-    return dock.row(dock.stack(*front, "overview", "progress", "decided", "show", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
-                    dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
-                                dock.stack("applications", "machines", "others", "terminal")))
+# What a person came to do, and the panels that serve it, in the order the
+# Panels menu and the narrow page give them.
+GROUPS = (
+    ("Start here", (welcome.PANEL,)),
+    ("What needs you", ("todo", "overview", "decided", "triage")),
+    ("What is running", ("show", "families", "applications", "monitor", "others", "machines", "terminal")),
+    ("What changed", ("progress",)),
+    ("The estate", ("map", "inventory", "system", "tools", "space", "repositories", "elsewhere")),
+)
+GROUP = {panel: group for group, some in GROUPS for panel in some}
 
 
-LAYOUT = layout(False)
+def layout() -> dict:
+    """A stack to each group, and Home in front of what needs a person, whose
+    stack it shares. The estate is in the wider column, which its map needs."""
+    by = dict(GROUPS)
+    return dock.row(dock.column(dock.stack(*by["Start here"], *by["What needs you"], size="52%"),
+                                dock.stack(*by["The estate"]), size="56%"),
+                    dock.column(dock.stack(*by["What is running"], size="56%"), dock.stack(*by["What changed"])))
+
+
+def grouped(panels: list[dock.Panel]) -> list[dock.Panel]:
+    """The panels in the order of their groups, each naming its own."""
+    order = list(GROUP)
+    return [p._replace(group=GROUP[p.id]) for p in sorted(panels, key=lambda p: order.index(p.id))]
+
+
+LAYOUT = layout()
 OWN = Path(__file__).resolve().parent / "assets"
 SETUP = "setup/"     # what a press on one of the family's setups begins with
 DECIDE = "decide/"   # and one on a decision that has been made
@@ -771,17 +790,14 @@ def page(document: dict) -> str:
                                                *([_count(MORE, "todo")] if mine[NAMED:] else [])])
                           if mine else "Nothing to do") + "</p>" + as_of)
     waits = _reading("the applications here")
-    first = welcome.first(document.get("welcome"))
     home = welcome.panel(document, joined, _controls, _run, _button, _reading)
-    # A narrow window is the panels one after another, so Home leads only on a first run.
     return dock.page(
         # The first argument names the arrangement a browser keeps.
         "dashboard", "Dashboard", as_of,
-        [*([home] if first else []),
+        grouped([home,
          dock.Panel("todo", "To do", _reading("what there is to do") if steps is None else
                     _todo(steps, {r["id"]: r for r in rows}, {one["id"] for one in joined["systems"]})
                     + (_host(document["pulls"]) if document.get("pulls") else "")),
-         *([] if first else [home]),
          dock.Panel("overview", "Pull requests", overview.panel(
              document.get("overview"), {s["id"]: s["family"][0] for s in joined["systems"] if s["family"]},
              [f["name"] for f in joined["families"]]), still=True),
@@ -806,8 +822,8 @@ def page(document: dict) -> str:
              [_entry(e) for e in document["others"]],
              "No other server has declared itself on this machine.") + swept if read_yet else waits),
          dock.Panel("terminal", "Run in a terminal",
-                    _list([_command(e) for e in document["commands"]]) if read_yet else waits)],
-        layout(first), refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
+                    _list([_command(e) for e in document["commands"]]) if read_yet else waits)]),
+        LAYOUT, refresh=REFRESH, styles=("/splash.css", "/space/space.css"),
         script=("/splash.js", "/progress.js", "/triage.js", "/systems.js", "/space/space.js"),
         window=f"QM ({distro})" if distro else "QM",
         lost="This page has stopped hearing from its server, so what it shows may be old. "

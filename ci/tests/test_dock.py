@@ -128,3 +128,15 @@ def test_a_divider_can_move_and_the_last_tab_can_close():
     assert "defaultMinItemWidth: '24px'" in script and "defaultMinItemHeight: '12px'" in script
     assert "close: 'Close all'" in script
     assert ".lm_controls .lm_close" in sheet
+
+
+def test_a_grouped_page_names_each_panels_group_and_marks_where_each_begins():
+    """Mutation: mark every panel of a group, and the narrow page heads each
+    panel with its group's name and not each group once."""
+    text = dock.page("p", "T", "", [
+        dock.Panel("a", "A", "", group="One"), dock.Panel("b", "B", "", group="One"),
+        dock.Panel("c", "C", "", group="Two"), dock.Panel("d", "D", "")], dock.stack("a", "b", "c", "d"))
+    assert text.count("data-group-first") == 2
+    assert '<section data-panel="a" data-title="A" data-group="One" data-group-first>' in text
+    assert '<section data-panel="b" data-title="B" data-group="One">' in text
+    assert '<section data-panel="d" data-title="D">' in text

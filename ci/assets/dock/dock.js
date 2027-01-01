@@ -12,6 +12,9 @@ const wide = matchMedia('(min-width: 768px)')
 const panels = new Map([...main.querySelectorAll('section[data-panel]')]
   .map(section => [section.dataset.panel, section]))
 const titleOf = id => panels.get(id).dataset.title
+const groupOf = id => panels.get(id).dataset.group || ''
+// The groups in the order the page declares them; none where no panel names one.
+const groups = [...new Set([...panels.keys()].map(groupOf).filter(Boolean))]
 const key = `qm:dock:${main.dataset.dock}`
 const seenKey = `${key}:seen`
 const news = document.getElementById('fresh')
@@ -46,7 +49,7 @@ const dressed = root => ({
   settings: { reorderEnabled: true },
   // Golden Layout adds up the least size of every tab in a stack, not the widest,
   // so these are small: six tabs at 220px would leave a divider nowhere to go.
-  dimensions: { headerHeight: 30, borderWidth: 5, borderGrabWidth: 13, defaultMinItemWidth: '24px', defaultMinItemHeight: '12px' },
+  dimensions: { headerHeight: groups.length ? 46 : 30, borderWidth: 5, borderGrabWidth: 13, defaultMinItemWidth: '24px', defaultMinItemHeight: '12px' },
   // Without `close` Golden Layout also keeps a stack's last tab from closing or
   // moving, so it is on, and `dock.css` hides the button it adds.
   header: { popout: false, close: 'Close all', maximise: 'Maximise', minimise: 'Restore' },
@@ -128,6 +131,7 @@ news?.addEventListener('click', event => {
 function open() {
   host = document.createElement('div')
   host.className = 'dock'
+  if (groups.length) host.dataset.grouped = ''
   main.after(host)
   main.hidden = true
   gl = new GoldenLayout(host)
@@ -220,6 +224,13 @@ function decorate() {
       body.setAttribute('role', 'tabpanel')
       body.setAttribute('aria-labelledby', tab.id)
     }
+    // Over each stack, what its tabs are for, where they share one purpose or two.
+    for (const header of host.querySelectorAll('.lm_header')) {
+      const here = new Set([...header.querySelectorAll('.lm_tab[data-tab]')].map(tab => groupOf(tab.dataset.tab)))
+      const named = groups.filter(group => here.has(group))
+      if (named.length && named.length <= 2 && !here.has('')) header.dataset.group = named.join(' \u00b7 ')
+      else delete header.dataset.group
+    }
     for (const control of host.querySelectorAll('.lm_controls > :not(.lm_close)')) {
       control.setAttribute('role', 'button')
       control.setAttribute('aria-label', control.title || 'More tabs')
@@ -275,10 +286,22 @@ function openMenu(last) {
   const rule = document.createElement('li')
   rule.setAttribute('role', 'separator')
   const other = scheme() === 'dark' ? 'light' : 'dark'
+  const heading = group => {
+    const row = Object.assign(document.createElement('li'), { className: 'heading', textContent: group })
+    row.setAttribute('role', 'presentation')
+    return row
+  }
+  const listed = id => entry(titleOf(id),
+    !gl.findFirstComponentItemById(id) ? 'closed' : fresh.includes(id) ? 'new' : '',
+    () => { show(id); setTimeout(() => document.getElementById(`tab-${id}`)?.focus()) })
+  const ids = [...panels.keys()]
   menu.replaceChildren(
-    ...[...panels.keys()].map(id => entry(titleOf(id),
-      !gl.findFirstComponentItemById(id) ? 'closed' : fresh.includes(id) ? 'new' : '',
-      () => { show(id); setTimeout(() => document.getElementById(`tab-${id}`)?.focus()) })),
+    ...(groups.length
+      ? ['', ...groups].flatMap(group => {
+        const mine = ids.filter(id => groupOf(id) === group)
+        return mine.length ? [...(group ? [heading(group)] : []), ...mine.map(listed)] : []
+      })
+      : ids.map(listed)),
     rule,
     entry('Reset layout', '', () => {
       store.drop(key); load(expand(builtIn)); fresh = []; announce(); button.focus()

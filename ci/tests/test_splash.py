@@ -487,3 +487,28 @@ def test_the_show_panel_offers_start_and_no_press_that_fires_a_cue():
                        [{**setup, "acts": ["stop", "check"]}])
     assert "<button" not in up and 'href="http://127.0.0.1:18700/programmer"' in up
     assert "data-act" not in up and "<form" not in up
+
+
+def test_every_panel_is_in_one_group_and_each_group_has_a_stack():
+    """Mutation: leave a panel out of `GROUPS`, and the page cannot be drawn;
+    mix two groups in a stack of the arrangement, and a stack is headed by neither."""
+    text = splash.page({**splash.read(collected(), silent), "repositories": []})
+    drawn = text.split("<main")[1]
+    assert drawn.count("<section ") == drawn.count(' data-group="') == len(splash.GROUP)
+    assert drawn.count("data-group-first") == len(splash.GROUPS)
+    stacks = []
+    def walk(node):
+        stacks.append(node["stack"]) if "stack" in node else [walk(child) for child in node.get("row") or node["column"]]
+    walk(splash.layout())
+    for stack in stacks:
+        assert len({splash.GROUP[panel] for panel in stack} - {"Start here"}) == 1, stack
+
+
+def test_what_was_decided_is_with_what_needs_a_person_and_home_is_in_front_of_both():
+    """Mutation: group Decided with Progress, or put To do first in the stack
+    Home shares, and Reset layout lands a person somewhere else."""
+    assert splash.GROUP["decided"] == splash.GROUP["todo"] == "What needs you"
+    assert splash.LAYOUT["row"][0]["column"][0]["stack"] == [
+        "home", *dict(splash.GROUPS)["What needs you"]]
+    text = splash.page({**splash.read(collected(), silent), "repositories": []})
+    assert '<section data-panel="decided" data-title="Decided" data-group="What needs you">' in text

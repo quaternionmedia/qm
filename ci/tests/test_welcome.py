@@ -60,7 +60,7 @@ def test_a_first_run_opens_on_home_and_says_what_this_is():
     text = splash.page(document(pulls=SIGNED_OUT))
     home = panel(text, "home")
     assert "data-first-run" in home and welcome.HEADLINE in home and welcome.MAKES in home
-    assert json.loads(text.split('data-layout="')[1].split('"')[0].replace("&quot;", '"'))["row"][0]["stack"][:2] == [
+    assert json.loads(text.split('data-layout="')[1].split('"')[0].replace("&quot;", '"'))["row"][0]["column"][0]["stack"][:2] == [
         "home", "todo"]
     assert "Your first hour" in home and 'data-act="toured"' in home
 
@@ -78,7 +78,8 @@ def test_looking_round_is_kept_and_home_then_says_what_is_yours(tmp_path):
     assert "<dt>wait for your review</dt><dd>2</dd>" in home and "<dt>open, that you opened</dt><dd>2</dd>" in home
     assert "<dt>with work only this computer holds</dt><dd>1</dd>" in home and "<dt>cloned here</dt><dd>2</dd>" in home
     assert "&lt;new&gt;" in home and "<new>" not in home
-    assert '"stack": ["todo", "home"' in text.replace("&quot;", '"')
+    assert '"stack": ["home", "todo"' in text.replace("&quot;", '"')   # in front after the first run too
+    assert text.index('data-panel="home"') < text.index('data-panel="todo"')
     assert welcome.press(welcome.TOUR)[0] == 200 and welcome.first(welcome.read())
 
 

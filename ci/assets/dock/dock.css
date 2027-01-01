@@ -58,6 +58,12 @@ a { color: var(--qm-accent); text-underline-offset: 3px; }
 #panels-menu button:focus-visible { outline-offset: -2px; }
 #panels-menu small { color: var(--qm-muted); }
 #panels-menu [role="separator"] { height: 1px; margin: 5px 0; background: var(--qm-line); }
+#panels-menu { max-height: calc(100vh - 60px); overflow-y: auto; }
+#panels-menu .heading, .lm_header[data-group]::before, main > section[data-group-first]::before {
+  color: var(--qm-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+#panels-menu .heading { padding: 8px 14px 2px; }
+#panels-menu .heading:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--qm-line); }
 
 /* A narrow window: the title, and under it one line of what the page says,
    which is moved sideways where it is longer than the window. */
@@ -74,6 +80,12 @@ a { color: var(--qm-accent); text-underline-offset: 3px; }
 /* ---- the panels as a page: a narrow window, or no script ---- */
 main { padding: 0 16px 48px; }
 main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
+/* On the page, each group is headed where its first panel begins. */
+main > section[data-group-first]::before {
+  content: attr(data-group); display: block; margin: 40px 0 -20px; padding-top: 10px;
+  border-top: 1px solid var(--qm-line);
+}
+main > section[data-group-first]:first-child::before { margin-top: 0; border-top: 0; }
 
 /* ---- the panels in the dock ---- */
 .dock { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
@@ -93,6 +105,10 @@ main h2 { margin: 32px 0 0; font: 700 1.4rem/1.1 var(--qm-font-display); }
 .lm_splitter:hover, .lm_splitter.lm_dragging { background: var(--qm-accent); }
 
 .lm_header { background: var(--qm-sunken); border-bottom: 1px solid var(--qm-line); }
+/* A dock whose panels are grouped keeps a line over each stack for its group's name. */
+.dock[data-grouped] .lm_header .lm_tabs { top: 16px; }
+.dock[data-grouped] .lm_header .lm_controls { top: 22px; }
+.lm_header[data-group]::before { content: attr(data-group); position: absolute; top: 3px; left: 12px; white-space: nowrap; }
 /* The strip stops short of the controls, and a tab in it keeps its width, so
    a tab's close mark never runs under them. */
 .lm_header .lm_tabs { max-width: calc(100% - 60px); }

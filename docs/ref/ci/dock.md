@@ -28,6 +28,10 @@ page = dock.page(
   and nothing inside a body.
 - **The arrangement** is `row`, `column` and `stack`; a stack's first panel is in
   front. A panel the arrangement leaves out starts closed, in the menu.
+- **`group`** on a panel names what its panels are for. Where panels carry one,
+  a stack is headed by the group of its panels, the Panels menu lists them
+  under it, and the narrow page heads each group once. The panels of a group
+  are given together, since the heading goes on the first of each.
 - **`refresh=10`** reads the page again every ten seconds and replaces what is in
   each panel, keeping the arrangement, the scroll and the focus. It waits for one
   reading to end before it asks for the next. `lost` is what
