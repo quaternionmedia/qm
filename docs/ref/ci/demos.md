@@ -124,6 +124,16 @@ viewer is listed for the same reason, started as its demo, which touches no
 real board. So are `alfred`, a video editor in the browser, and `joe`, the
 speech engine it hears its captions with.
 
+Beneath the surfaces the report lists each family's show: whether its hub
+answers, every page of it, and the one command that starts it. The performing
+family's is Loopback, which hearth runs. Its pages are GO, the script, the
+hub's audit, joe's stand, which a player reads from, and each member's own
+page; a page that does not answer while the hub does is marked. A show keeps
+its repository's ports, so it is no surface and this command starts and stops
+none of it. `hearth/docs/demo.md` says what each cue shows, and
+[develop a family member](../../usage/develop-a-family-member.md) where the
+member checkouts come from.
+
 - **Reporting is the default.** Nothing starts unless `--start` names it.
 - **Servers detach; the terminal front end does not.** `--start` backs a server
   off into its own process under its repository's own environment and records
@@ -425,6 +435,14 @@ files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
   system, and Escape goes back.
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
+
+**Show** lists each family's show, from the table `ci/dashboard.py` keeps.
+While a show's hub answers, each page of it is a link: for Loopback, GO, the
+script, the hub's audit, joe's stand and each member's own page. A page whose
+port does not answer is named without a link and says so. While the hub does
+not answer, the panel gives the command that starts the show and, where the
+Play Loopback setup offers it, that setup's Start. No press on the panel fires
+a cue: GO is pressed on the show's own page.
 
 **Families** opens each family's repositories. For the performing family it also
 starts the ways to bring it up, from the checkouts
