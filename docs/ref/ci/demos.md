@@ -236,8 +236,17 @@ it is empty, which like-named repository holds work, and which files of this
 clone name it. The answer comes in seconds and nobody is asked first. Under it
 the panel names the act: a link to the repository's settings and the command
 that archives it. The page makes neither; archiving is a person's press, and
-**Done** beside the thing takes it off the list. A message typed after it goes
-to the model with those facts. A qmcp that lacks the tool is asked as above.
+**Done** beside the thing takes it off the list. A qmcp that lacks the tool is
+asked as above.
+
+**A message typed after that answer is put to a model that holds those tools
+and nothing else.** qmcp gives the model on this computer the tools named
+`repository_...`, which only read. It reads no file and cannot act, so nobody
+is asked first. Under its answer the panel names the model, how long it took
+and each tool it called. Where qmcp marks the question as more than that
+model could answer from its tools, **Ask the agent that reads files** hands it
+on, and qmcp asks first as it does for any triage. A qmcp without the route
+is sent the message as an instruction for that agent, with the facts.
 
 **Note**, beside each thing, opens the same panel and asks nothing. What is
 typed there is kept with **Keep as a note**, or Ctrl with Enter: qmcp records it

@@ -28,6 +28,13 @@ FOUND = {"suggests": "archive", "says": ["acme/old-thing is empty: it has no com
                       "page": "https://github.com/acme/old-thing/settings"}}
 
 
+ANSWERED = {"about": "repository", "state": "answered", "answer": "No: it has no commits.",
+            "model": {"name": "small:4b", "digest": "a" * 64, "chosen_for": "shop"}, "seconds": 41.6,
+            "called": [{"tool": "repository_facts", "input": {"repository": "acme/old-thing"},
+                        "invocation_id": "v2", "error": None}],
+            "why": None, "beyond": None, "instruction": None, "asked_at": "2026-01-01T00:00:00"}
+
+
 class Harness:
     """What qmcp answers, as far as a talk asks it."""
 
@@ -36,6 +43,7 @@ class Harness:
         self.detail, self.old, self.taken = {}, False, False
         self.no_tool, self.fault, self.facts = False, None, FOUND
         self.took, self.gone = [], set()
+        self.no_route, self.question, self.refuses = False, dict(ANSWERED), None
 
     def __call__(self, path, body=None):
         self.asked.append((path, body))
@@ -49,6 +57,15 @@ class Harness:
             return {"result": self.facts, "error": self.fault, "invocation_id": "v1"}
         if path.startswith("/v1/invocations/"):
             return {"id": "v1", "result": None if self.fault else self.facts, "error": self.fault}
+        if path.startswith("/v1/questions"):
+            if self.no_route:
+                raise triage.Unreachable("the harness answered 404", 404)
+            if self.refuses:
+                raise triage.Unreachable(self.refuses, 409)
+            if path.endswith("/hand-on"):
+                self.question["instruction"] = "i9"
+                return {"question": "q1", "instruction": "i9", "text": "Answer this."}
+            return {"id": f"q{sum(p == '/v1/questions' for p, _ in self.asked)}", **self.question}
         if path.startswith("/v1/instructions?"):
             return {"instructions": self.took}
         if path.rsplit("/", 1)[-1] in self.gone:
@@ -353,8 +370,74 @@ def test_nothing_is_proposed_for_one_archived_already_and_a_page_elsewhere_is_no
     assert triage.proposed(held)["suggested"] is False and triage.proposed(held)["holds"] == ["2 open"]
 
 
-def test_a_message_after_the_facts_carries_them_to_the_agent(harness, talks):
+def test_a_message_after_the_facts_is_a_question_for_a_model_that_only_holds_the_tools(harness, talks):
+    """Mutation: send it as an instruction to act on, as a message on any other talk is."""
+    talks.press("k", "open", "", ITEM, ON_HOST)
+    harness.question["state"], harness.question["answer"] = "running", None
+    assert talks.press("k", "say", "Does anything still use it?", ITEM, ON_HOST) == (200, "")
+    assert sent(harness, "/v1/questions") == [
+        {"about": "repository", "question": "About the repository acme/old-thing: Does anything still use it?\n"
+         f"The clone on this machine to search for files that name it, as `where`: {triage.manage.HERE}"}]
+    assert not any(path.startswith(("/v1/instructions", "/v1/human")) for path, _ in harness.asked)
+    shown = talks.read("k")
+    assert shown["going"] and shown["where"] == "" and shown["asked"] and shown["turns"][-1]["busy"]
+    assert talks.press("k", "say", "And now?", ITEM, ON_HOST) == (409, "it is still on the last one")
+
+    harness.question.update(ANSWERED)
+    shown = talks.read("k")
+    facts, turn = shown["turns"]
+    assert not shown["going"] and turn["said"] == "Does anything still use it?"
+    assert turn["status"] == "done" and turn["answer"] == "No: it has no commits." and turn["offers"] == []
+    assert turn["tools"] == ("small:4b, the one chosen for shop, answered in 42 s. It called "
+                             "`repository_facts(acme/old-thing)` and read no file.")
+    for answer in triage.ANSWERS:
+        assert talks.press("k", answer, "", ITEM, ON_HOST) == (409, "nothing is waiting for that answer")
+
+
+def test_a_question_that_was_not_answered_says_why_and_can_be_asked_again(harness, talks):
+    talks.press("k", "open", "", ITEM, ON_HOST)
+    harness.refuses = "A conversation, an act or a question is already running, for 'x'. One at a time."
+    assert talks.press("k", "say", "Is it empty?", ITEM, ON_HOST) == (502, harness.refuses)
+    assert len(talks.read("k")["turns"]) == 1
+    harness.refuses = None
+    harness.question.update(state="failed", answer=None, why="the model service did not answer", called=[])
+    talks.press("k", "say", "Is it empty?", ITEM, ON_HOST)
+    talks.press("k", "note", "It was a typo of ShowEos.", ITEM, ON_HOST)
+    turn = talks.read("k")["turns"][1]
+    assert (turn["status"], turn["words"], turn["offers"]) == ("failed", "the model service did not answer", ["again"])
+    harness.question.update(ANSWERED)
+    assert talks.press("k", "again", "", ITEM, ON_HOST) == (200, "")
+    shown = talks.read("k")
+    assert [t["status"] for t in shown["turns"]] == ["done", "done", "noted"]
+    assert [body["question"].splitlines()[0] for body in sent(harness, "/v1/questions")] == [
+        "About the repository acme/old-thing: Is it empty?"] * 3
+
+
+def test_a_question_too_hard_for_that_model_is_handed_on_by_a_press_and_a_person_is_asked(harness, talks):
+    """Mutation: hand it on as soon as it is marked -- the act would start unpressed."""
+    talks.press("k", "open", "", ITEM, ON_HOST)
+    assert talks.press("k", "hand", "", ITEM, ON_HOST) == (409, "there is nothing to hand on")
+    harness.question.update(beyond="it answered without reading anything", called=[])
+    talks.press("k", "say", "Why was it made?", ITEM, ON_HOST)
+    turn = talks.read("k")["turns"][-1]
+    assert turn["offers"] == ["hand"] and "more than it could answer" in turn["tools"]
+    assert "called no tool" in turn["tools"]
+    assert not any(path.startswith("/v1/instructions") for path, _ in harness.asked)
+
+    assert talks.press("k", "hand", "", ITEM, ON_HOST) == (200, "")
+    assert sent(harness, "/v1/questions/q1/hand-on") == [{"source": "page", "project": "old-thing"}]
+    assert sent(harness, "/v1/instructions/i9/act") == [
+        {"runtime": "local", "budget": 1, "cwd": str(triage.manage.HERE)}]
+    harness.status = "asking"
+    shown = talks.read("k")
+    assert [t["said"] for t in shown["turns"]] == ["", "Why was it made?", triage.HANDED]
+    assert shown["turns"][-1]["offers"] == list(triage.ANSWERS) and shown["turns"][1]["offers"] == []
+    assert shown["where"] == triage.manage.HERE.name
+
+
+def test_a_qmcp_without_the_question_route_is_sent_the_message_with_the_facts(harness, talks):
     """Mutation: send the message alone, so the agent searches for what is known."""
+    harness.no_route = True
     talks.press("k", "open", "", ITEM, ON_HOST)
     assert talks.press("k", "say", "Ready to archive, please proceed", ITEM, ON_HOST) == (200, "")
     made, = sent(harness, "/v1/instructions")
