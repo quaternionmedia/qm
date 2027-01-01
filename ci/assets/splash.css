@@ -171,3 +171,21 @@ tbody th { font-weight: 600; }
 }
 .talk .mine.kept { border-right-color: var(--qm-line); }
 .talk .proposal button { margin-left: 4px; }
+
+/* ---- every open pull request, drawn by `ci/overview.py` ---- */
+section[data-panel="overview"] { container-type: inline-size; }
+.share { display: block; width: 100%; max-width: 68ch; height: 4px; margin: 6px 0 4px; }
+.share rect { fill: var(--qm-accent); }
+.share .all { fill: var(--qm-sunken); }
+.count { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A name, and beside it everything said of it. */
+section[data-panel="overview"] .brief li { display: grid; grid-template-columns: 15ch minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 5px 0; }
+section[data-panel="overview"] .brief .name { overflow-wrap: anywhere; }
+section[data-panel="overview"] .brief li > div { overflow-wrap: anywhere; }
+section[data-panel="overview"] .brief .state { margin-left: 4px; }
+section[data-panel="overview"] .brief summary { margin-top: 2px; font-weight: 400; font-size: .875rem; color: var(--qm-muted); }
+.pulls { margin: 4px 0 8px; padding-left: 14px; border-left: 2px solid var(--qm-line); font-size: .9rem; }
+section[data-panel="overview"] .pulls li { display: block; padding: 2px 0; }
+@container (max-width: 460px) {
+  section[data-panel="overview"] .brief li { grid-template-columns: minmax(0, 1fr); }
+}
