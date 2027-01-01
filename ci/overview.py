@@ -2,7 +2,7 @@
 
 The splash page's Pull requests panel. A long list says nothing about what is
 left, so each pull request is put in one group, named for the next act and who
-makes it, and a group is a count, a sentence and the lines to act on. A stack
+makes it, and a group is a heading, a sentence and the lines to act on. A stack
 is one line, because only its bottom can move. One repository's updates from a
 bot, or its drafts, are one line, because they are settled together.
 
@@ -13,6 +13,10 @@ stands alone and is not a draft. The first page also counts what was opened,
 merged and closed in the last `WEEK` days. The answer is kept in this process
 and written nowhere, because it may name private repositories.
 
+**What it shows.** No count. A group is named for what happens next, a line
+opens into its pull requests, and a stack that holds most of a repository's
+says so in words. `sort` keeps the figures, and `/status.json` gives them.
+
 **What it does.** Nothing on the host. It proposes and links; a merge is a
 person's press on GitHub or `uv run qm merge`, which holds the definition of
 ready and reads more than this does.
@@ -20,7 +24,7 @@ ready and reads more than this does.
 **What it cannot see.** Whether a passing pull request is right. A required
 review, a gate that never ran, or a branch protection: `uv run qm merge` reads
 those before it merges. Anything past the host's cap on search results, which
-the panel reports as a count the host made and did not list.
+the panel reports as missing.
 """
 
 from __future__ import annotations
@@ -277,22 +281,17 @@ CHIP = {"draft": "draft", "conflict": "in conflict", "failing": "failing", "chec
 MOOD = {"merge": "up", "conflict": "held", "failing": "held"}
 
 
-def _many(n: int, one: str, more: str) -> str:
-    return f"{n} {one if n == 1 else more}"
-
-
 def _days(day: str, now: datetime) -> int:
     return max((now.date() - datetime.fromisoformat(day).date()).days, 0) if day else 0
 
 
 def _changed(day: str, now: datetime) -> str:
-    """How long since a day, in the largest unit that says it."""
+    """How long since a day, in words and no figure."""
     days = _days(day, now)
-    if not days:
-        return "changed today"
-    return "changed " + (_many(days, "day", "days") if days < 60 else
-                         _many(days // 30, "month", "months") if days < 730 else
-                         _many(days // 365, "year", "years")) + " ago"
+    return "changed " + ("today" if not days else "this week" if days <= WEEK else
+                         "in the last month" if days <= QUIET else "over a month ago" if days < 2 * QUIET else
+                         "months ago" if days < 365 else
+                         "over a year ago" if days < 730 else "years ago")
 
 
 def _one(pull: Pull, said: str = "") -> dict:
@@ -309,27 +308,33 @@ def _listed(repo: str, search: str) -> str:
     return f"https://github.com/{repo}/pulls" + (f"?q={quote('is:pr is:open ' + search)}" if search else "")
 
 
-def _together(pulls: list[Pull], now: datetime, search: str = "", who: bool = False) -> list[dict]:
+def _together(pulls: list[Pull], now: datetime, link: str, search: str = "", who: bool = False) -> list[dict]:
     """A line for every repository, the one with the most first."""
     by: dict[str, list[Pull]] = {}
     for pull in sorted(pulls, key=lambda p: (p.updated, p.number)):
         by.setdefault(pull.repo, []).append(pull)
     return [{"id": some[0].name, "state": "", "url": _listed(repo, search),
-             "link": _many(len(some), "pull request", "pull requests"),
+             "link": link,
              "said": ("by " + ", ".join(sorted({p.author or "a deleted account" for p in some})) + ", " if who else "")
              + ("the oldest " if len(some) > 1 else "") + _changed(some[0].updated, now),
              "pulls": [_one(p, _changed(p.updated, now)) for p in some]}
             for repo, some in sorted(by.items(), key=lambda pair: (-len(pair[1]), pair[0].lower()))]
 
 
-def _stack(stack: list[Pull], now: datetime) -> dict:
+def _stack(stack: list[Pull], now: datetime, beside: int) -> dict:
+    """One stack. `beside` is how many pull requests its repository has open,
+    so a stack that holds most of them says so, in words."""
     bottom, drafts = stack[0], sum(1 for p in stack if p.draft)
     waits = standing(bottom)
+    size = (f"Every open pull request in {bottom.name} is in this stack. " if len(stack) == beside else
+            f"Most of {bottom.name}'s open pull requests are in this stack. " if 2 * len(stack) > beside else "")
+    unready = ("All of it is in draft. " if drafts == len(stack) else
+               "All above its bottom are drafts. " if drafts == len(stack) - 1 and not bottom.draft else
+               "Some of it is in draft. " if drafts else "")
     return {"id": bottom.name, "state": MOOD.get(waits, ""), "url": bottom.url,
             "link": f"#{bottom.number} {bottom.title}", "waits": waits,
-            "said": _many(len(stack), "pull request", "pull requests")
-            + (f", {drafts} of them {'a draft' if drafts == 1 else 'drafts'}" if drafts else "")
-            + f". Its bottom is {WAITS[waits].format(base=bottom.base)}, and {_changed(bottom.updated, now)}.",
+            "said": f"{size}{unready}Its bottom is {WAITS[waits].format(base=bottom.base)}, "
+                    f"and {_changed(bottom.updated, now)}.",
             "pulls": [_one(p, "draft" if p.draft else "") for p in stack]}
 
 
@@ -337,11 +342,11 @@ def _group(key: str, title: str, how: str, count: int, lines: list[dict]) -> dic
     return {"key": key, "title": title, "how": how, "count": count, "lines": lines}
 
 
-# What a repository's count of each group is called, for one and for more.
-SHORT = {"review": ("for your review",) * 2, "merge": ("to merge",) * 2, "stacks": ("stacked",) * 2,
-         "fix": ("to fix",) * 2, "checking": ("being checked",) * 2, "records": ("record", "records"),
-         "updates": ("update", "updates"), "quiet": ("quiet draft", "quiet drafts"),
-         "drafting": ("draft", "drafts"), "others": ("by somebody else",) * 2}
+# What a repository's pull requests of each group are called, in a list of them.
+SHORT = {"review": "waiting for your review", "merge": "ready to merge", "stacks": "in a stack",
+         "fix": "unable to merge", "checking": "being checked", "records": "decision records",
+         "updates": "dependency updates", "quiet": "quiet drafts", "drafting": "drafts under way",
+         "others": "somebody else's"}
 
 
 def sort(reading: Reading, now: datetime | None = None) -> dict:
@@ -354,45 +359,48 @@ def sort(reading: Reading, now: datetime | None = None) -> dict:
         waits = standing(pull)
         alone["fix" if waits in ("conflict", "failing") else
               ("quiet" if _days(pull.updated, now) >= QUIET else "drafting") if waits == "draft" else waits].append(pull)
-    lines = sorted((_stack(stack, now) for stack in stacked),
+    beside: dict[str, int] = {}
+    for pull in reading.pulls:
+        beside[pull.repo] = beside.get(pull.repo, 0) + 1
+    lines = sorted((_stack(stack, now, beside[stack[0].repo]) for stack in stacked),
                    key=lambda line: (("merge", "conflict", "failing", "checking", "draft").index(line["waits"]),
                                      -len(line["pulls"]), line["id"].lower()))
     within = sum(len(stack) for stack in stacked)
     waiting = lambda p: f"{WAITS[standing(p)].format(base=p.base)}, {_changed(p.updated, now)}"   # noqa: E731
     groups = [
-        _group("review", f'{_many(len(found["review"]), "waits", "wait")} for your review',
-               "Whoever opened one is waiting for you. Read it on GitHub, and approve it or say what to change.",
+        _group("review", "Waiting for your review",
+               "Whoever opened each is waiting for you. Read it on GitHub, and approve it or say what to change.",
                len(found["review"]), _each(found["review"], lambda p: f"by {p.author or 'a deleted account'}, {_changed(p.updated, now)}")),
-        _group("merge", f'{_many(len(alone["merge"]), "is", "are")} ready to merge',
+        _group("merge", "Ready to merge",
                "Nothing is in the way of these: no conflict, and no check failing. "
-               "`uv run qm merge --repo <owner/name> --pr <number>` reads one again and says what would stop it.",
+               "`uv run qm merge --repo <owner/name> --pr <number>` reads a pull request again and says what would stop it.",
                len(alone["merge"]), _each(alone["merge"], lambda p: f"into {p.base}, {_changed(p.updated, now)}")),
-        _group("stacks", f'{_many(within, "is", "are")} in {_many(len(stacked), "stack", "stacks")}',
-               "A stack is a run of pull requests, each built on the one below, and only its bottom can merge. "
-               "Each line is one stack and what its bottom waits for. Settle that one, and the next becomes the bottom.",
+        _group("stacks", "In a stack",
+               "A stack is a run of pull requests, each built on the last, and only its bottom can merge. "
+               "Each line is a stack and what its bottom waits for. Settle the bottom, and the next becomes it.",
                within, lines),
-        _group("fix", f'{len(alone["fix"])} cannot merge as {"it stands" if len(alone["fix"]) == 1 else "they stand"}',
+        _group("fix", "Unable to merge as they stand",
                "Each is in conflict with its base or fails a check. Open it, and repair its branch or close it.",
                len(alone["fix"]), _each(alone["fix"], waiting)),
-        _group("checking", f'{_many(len(alone["checking"]), "is", "are")} still being checked',
+        _group("checking", "Still being checked",
                "A check is running, or GitHub has not yet said whether it can merge. The next reading sorts them.",
                len(alone["checking"]), _each(alone["checking"], waiting)),
-        _group("records", f'{_many(len(found["records"]), "carries a decision record", "carry decision records")}',
-               "Each adds or changes a record of one project. Read it, and merge it into that project's branch "
-               "or say what to change. Merging one ratifies nothing.",
+        _group("records", "Decision records to read",
+               "Each adds or changes a record of a project. Read it, and merge it into that project's branch "
+               "or say what to change. Merging a record ratifies nothing.",
                len(found["records"]), _each(found["records"], waiting)),
-        _group("updates", f'{_many(len(found["updates"]), "is a dependency update", "are dependency updates")} from a bot',
+        _group("updates", "Dependency updates from a bot",
                "Nobody is writing these. In each repository, merge the ones whose checks pass and close the rest.",
-               len(found["updates"]), _together(found["updates"], now)),
-        _group("quiet", f'{_many(len(alone["quiet"]), "draft has", "drafts have")} gone quiet',
-               f"Nothing has changed in one for {QUIET} days. Finish it and mark it ready, or close it.",
-               len(alone["quiet"]), _together(alone["quiet"], now, "draft:true")),
-        _group("drafting", f'{_many(len(alone["drafting"]), "draft is", "drafts are")} under way',
-               "Somebody is still writing these. Mark one ready once it is finished.",
-               len(alone["drafting"]), _together(alone["drafting"], now, "draft:true")),
-        _group("others", f'{_many(len(found["others"]), "was", "were")} opened by somebody else',
+               len(found["updates"]), _together(found["updates"], now, "Its updates on GitHub")),
+        _group("quiet", "Drafts gone quiet",
+               "No change has been made to these for a month. Finish each and mark it ready, or close it.",
+               len(alone["quiet"]), _together(alone["quiet"], now, "Its drafts on GitHub", "draft:true")),
+        _group("drafting", "Drafts under way",
+               "Somebody is still writing these. Mark a draft ready once it is finished.",
+               len(alone["drafting"]), _together(alone["drafting"], now, "Its drafts on GitHub", "draft:true")),
+        _group("others", "Opened by somebody else",
                "Each is its author's to finish, and none asks for your review.",
-               len(found["others"]), _together(found["others"], now, who=True)),
+               len(found["others"]), _together(found["others"], now, "Its pull requests on GitHub", who=True)),
     ]
     where = {p.id: key for key, some in (("review", found["review"]), ("updates", found["updates"]),
                                          ("others", found["others"]), ("records", found["records"]),
@@ -408,7 +416,8 @@ def sort(reading: Reading, now: datetime | None = None) -> dict:
         repositories.append({
             "id": some[0].name, "url": _listed(repo, ""), "open": len(some), "private": some[0].private,
             "parts": {key: n for key in SHORT if (n := sum(1 for p in some if where[p.id] == key))},
-            "changed": _changed(newest.updated, now), "latest": newest.title})
+            "changed": _changed(newest.updated, now), "latest": newest.title,
+            "latest_number": newest.number, "latest_url": newest.url})
     return {"as_of": now.isoformat(timespec="seconds"), "why": "", "login": reading.login,
             "open": len(reading.pulls), "counted": reading.counted, "week": reading.week,
             "to_settle": sum(len(g["lines"]) for g in groups), "groups": [g for g in groups if g["count"]],
@@ -422,13 +431,6 @@ def _code(text: str) -> str:
     """Escaped, with what is between backticks as code."""
     parts = html.escape(text).split("`")
     return "".join(f"<code>{part}</code>" if i % 2 else part for i, part in enumerate(parts))
-
-
-def _bar(n: int, of: int) -> str:
-    """How much of the whole a count is, drawn; the count beside it says it."""
-    wide = 0 if not of else max(round(100 * n / of, 1), 0.5)
-    return (f'<svg class="share" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">'
-            f'<rect class="all" width="100" height="4"/><rect width="{wide:g}" height="4"/></svg>')
 
 
 def _fold(key: str, summary: str, body: str) -> str:
@@ -448,41 +450,42 @@ def _line(group: str, line: dict) -> str:
     return (f'<li><span class="name">{e(line["id"])}</span>'
             f'<div><a href="{e(line["url"])}">{e(line["link"])}</a> {chip}'
             f'<p class="note">{e(line["said"])}</p>'
-            + (_fold(f'overview {group} {line["url"]}', "Every one of them", _pulls(line["pulls"]))
+            + (_fold(f'overview {group} {line["url"]}', "Its pull requests", _pulls(line["pulls"]))
                if len(line["pulls"]) > 1 else "") + "</div></li>")
 
 
-def _of_group(group: dict, of: int) -> str:
+def _of_group(group: dict) -> str:
     lines = [_line(group["key"], line) for line in group["lines"]]
     body = f'<ul class="brief">{"".join(lines[:SHOWN])}</ul>'
     if lines[SHOWN:]:
-        body += _fold(f'overview {group["key"]}', f"{len(lines) - SHOWN} more",
+        body += _fold(f'overview {group["key"]}', "The rest",
                       f'<ul class="brief">{"".join(lines[SHOWN:])}</ul>')
     return (f'<li data-group="{html.escape(group["key"])}"><h3>{html.escape(group["title"])}</h3>'
-            f'{_bar(group["count"], of)}<p>{_code(group["how"])}</p>{body}</li>')
+            f'<p>{_code(group["how"])}</p>{body}</li>')
 
 
 def _parts(parts: dict) -> str:
-    return ", ".join(_many(n, *SHORT[key]) for key, n in parts.items())
+    said = ", ".join(SHORT[key] for key in parts)
+    return said[:1].upper() + said[1:]
 
 
-def _of_family(name: str, some: list[dict], of: int) -> str:
-    e, count = html.escape, sum(r["open"] for r in some)
+def _of_family(name: str, some: list[dict]) -> str:
+    e = html.escape
     rows = "".join(
         f'<li><span class="name"><a href="{e(r["url"])}">{e(r["id"])}</a></span>'
-        f'<div><span class="count">{r["open"]}</span> <span class="note">{e(_parts(r["parts"]))}.</span>'
+        f'<div><span class="note">{e(_parts(r["parts"]))}.</span>'
         f'<p class="note">'
-        f'Last {e(r["changed"])}: {e(r["latest"])}</p></div></li>' for r in some)
-    return (f'<li><div class="line"><span class="name">{e(name)}</span><span class="lead"></span>'
-            f'<span class="count">{count}</span></div>{_bar(count, of)}'
-            + _fold(f"overview family {name}", _many(len(some), "repository", "repositories"),
+        f'Last {e(r["changed"])}: <a href="{e(r["latest_url"])}">#{r["latest_number"]} {e(r["latest"])}</a>'
+        f'</p></div></li>' for r in some)
+    return (f'<li><div class="line"><span class="name">{e(name)}</span></div>'
+            + _fold(f"overview family {name}", "Its repositories",
                     f'<ul class="brief">{rows}</ul>') + "</li>")
 
 
 def _unread(found: dict) -> str:
     if found["why"]:
         taken = f"{datetime.fromisoformat(found['as_of']).astimezone():%d %B, %H:%M}" if found["as_of"] else ""
-        return (f'<p class="note">GitHub could not be read, so {f"this is from {taken}" if taken else "nothing is counted"}. '
+        return (f'<p class="note">GitHub could not be read, so {f"this is from {taken}" if taken else "no pull request is listed"}. '
                 f'<code>gh auth status</code> says whether you are signed in. It said: {html.escape(found["why"])}</p>')
     return ""
 
@@ -493,17 +496,19 @@ def panel(found: dict | None, families: dict[str, str] | None = None, order: lis
     if not found or not found["as_of"]:
         return ((_unread(found) if found else "")
                 or '<p class="note">Reading every open pull request on GitHub, which can take a minute. '
-                   'They are counted here when it answers.</p>')
+                   'They are listed here when it answers.</p>')
     families, e = families or {}, html.escape
     taken, week = datetime.fromisoformat(found["as_of"]).astimezone(), found["week"]
-    figures = (("open", found["open"]), ("things to settle", found["to_settle"]),
-               *((f"{word} in {WEEK} days", week.get(word, 0)) for word in ("opened", "merged", "closed")))
-    top = ('<dl class="sum">' + "".join(f"<div><dt>{e(word)}</dt><dd>{n}</dd></div>" for word, n in figures) + "</dl>"
-           f'<p>Every open pull request in the organisation, under what happens to it next. A stack counts as one '
-           f'thing to settle, and so do one repository\'s updates or its drafts.</p>'
+    came, went = week.get("opened", 0), week.get("merged", 0) + week.get("closed", 0)
+    trend = ("more were merged or closed than were opened" if went > came else
+             "more were opened than were merged or closed" if came > went else
+             "as many were opened as were merged or closed")
+    top = (f'<p>Every open pull request in the organisation, under what happens to it next. A stack is a single line, '
+           f'and so are a repository\'s updates or its drafts. A line opens to show its pull requests.</p>'
+           f'<p>Over the last week {trend}.</p>'
            f'<p class="checked">As GitHub listed them for {e(found["login"])} on '
            f'<time datetime="{e(found["as_of"])}">{taken:%d %B at %H:%M}</time>.'
-           + (f' It counted {found["counted"]} and listed {found["open"]}; the rest are past its cap on search results.'
+           + (' It lists fewer than it counts, so some are missing here: they are past its cap on search results.'
               if found["counted"] > found["open"] else "") + "</p>" + _unread(found))
     if not found["open"]:
         return top + "<h3>No pull request is open</h3><p>Nothing in the organisation waits to be merged.</p>"
@@ -512,9 +517,9 @@ def panel(found: dict | None, families: dict[str, str] | None = None, order: lis
         by.setdefault(families.get(row["id"], NO_FAMILY), []).append(row)
     named = [name for name in [*order, *sorted(by)] if name in by and name != NO_FAMILY]
     named = [*dict.fromkeys(named), *([NO_FAMILY] if NO_FAMILY in by else [])]
-    return (top + f'<ol class="steps">{"".join(_of_group(g, found["open"]) for g in found["groups"])}</ol>'
+    return (top + f'<ol class="steps">{"".join(_of_group(g) for g in found["groups"])}</ol>'
             + "<h3>By family</h3><p>Where the open pull requests are, and each repository's last change.</p>"
-            + f'<ul class="toc families">{"".join(_of_family(name, by[name], found["open"]) for name in named)}</ul>')
+            + f'<ul class="toc families">{"".join(_of_family(name, by[name]) for name in named)}</ul>')
 
 
 class Overview:

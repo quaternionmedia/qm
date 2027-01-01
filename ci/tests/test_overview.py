@@ -1,5 +1,6 @@
-"""`ci/overview.py` puts every open pull request under its next act, and a
-stack, a repository's updates and a repository's drafts are each one line.
+"""`ci/overview.py` puts every open pull request under its next act, a stack,
+a repository's updates and a repository's drafts are each one line, and the
+panel states no count.
 
 The host is a fake that answers the two queries the reading makes, so no test
 asks GitHub.
@@ -7,6 +8,7 @@ asks GitHub.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
@@ -31,6 +33,7 @@ class Host:
     def __init__(self):
         self.nodes, self.state, self.asked, self.error, self.counted = [], {}, [], "", None
         self.unknown: set[str] = set()
+        self.week = {"opened": 9, "merged": 7, "closed": 1}
 
     def add(self, repo, head, *, base="main", draft=False, author="me", bot=False, asks=(), updated=NEW,
             mergeable="MERGEABLE", checks="SUCCESS", title=None):
@@ -70,7 +73,7 @@ class Host:
             "viewer": {"login": "me"},
             "open": {"issueCount": self.counted or len(self.nodes), "nodes": some,
                      "pageInfo": {"hasNextPage": end < len(self.nodes), "endCursor": str(end)}},
-            "opened": {"issueCount": 9}, "merged": {"issueCount": 7}, "closed": {"issueCount": 1}}}))
+            **{word: {"issueCount": n} for word, n in self.week.items()}}}))
 
     def states_asked(self) -> list[list[str]]:
         return [json.loads(re.search(r"nodes\(ids: (\[.*?\])\)", q).group(1)) for q in self.asked if "nodes(ids:" in q]
@@ -88,7 +91,7 @@ def organisation() -> Host:
     host.add("wing", "wing/right", base="wing/1")
     for repo in range(12):
         for _ in range(10):
-            host.add(f"lib{repo}", f"dependabot/{len(host.nodes)}", author="dependabot", bot=True, updated=OLD)
+            host.add(f"lib{'abcdefghijkl'[repo]}", f"dependabot/{len(host.nodes)}", author="dependabot", bot=True, updated=OLD)
     for _ in range(3):
         host.add("door", f"theirs/{len(host.nodes)}", author="ann", asks=("me", "cy"))
     for _ in range(5):
@@ -116,6 +119,19 @@ def groups(found: dict) -> dict[str, dict]:
     return {g["key"]: g for g in found["groups"]}
 
 
+# The line over the by-family table.
+KEPT = "Where the open pull requests are, and each repository's last change."
+
+
+def shown(text: str) -> str:
+    """What the panel says in its own words: the text a person reads, without
+    a link's text, which is a pull request's number and the title its author
+    gave it, without the time of the reading, and without a command."""
+    for tag in ("a", "time", "code"):
+        text = re.sub(rf"<{tag}\b[^>]*>.*?</{tag}>", " ", text, flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", " ", text))
+
+
 def test_a_few_hundred_pull_requests_are_each_counted_once_and_come_to_a_few_lines():
     """Mutation: give every pull request of a stack, or every draft of a
     repository, a line of its own, and the lines are as many as the list was."""
@@ -141,8 +157,8 @@ def test_a_stack_is_one_line_that_says_what_its_bottom_waits_for():
         ("forge", "merge", 140), ("stage", "conflict", 30), ("wing", "failing", 3), ("pit", "draft", 3)]
     forge = lines[0]
     assert forge["link"] == "#1 Change 1" and forge["url"] == "https://github.com/o/forge/pull/1"
-    assert forge["said"] == ("140 pull requests, 139 of them drafts. Its bottom is ready to merge into main, "
-                             "and changed 4 months ago.")
+    assert forge["said"] == ("Every open pull request in forge is in this stack. All above its bottom are drafts. "
+                             "Its bottom is ready to merge into main, and changed months ago.")
     assert [p["number"] for p in forge["pulls"][:3]] == [1, 2, 3] and forge["pulls"][1]["said"] == "draft"
     assert "in conflict with main" in lines[1]["said"] and lines[1]["state"] == "held"
 
@@ -208,7 +224,7 @@ def test_a_draft_goes_quiet_after_the_days_the_panel_names():
     host.add("a", "y", draft=True, updated="2026-06-01T00:00:00Z")
     by = groups(sorted_out(host))
     assert by["quiet"]["count"] == 1 and by["drafting"]["count"] == 1
-    assert f"{overview.QUIET} days" in by["quiet"]["how"]
+    assert overview.QUIET == 30 and "for a month" in by["quiet"]["how"]
     assert by["quiet"]["lines"][0]["url"].endswith("/o/a/pulls?q=is%3Apr%20is%3Aopen%20draft%3Atrue")
 
 
@@ -219,27 +235,86 @@ def test_the_panel_says_what_each_group_is_and_links_every_pull_request():
     found = sorted_out(host)
     text = overview.panel(found, {"forge": "irl", "desk": "core", "stage": "performing"}, ["performing", "irl", "core"])
     assert "<b>odd</b>" not in text and "&lt;b&gt;odd&lt;/b&gt; &amp; `so`" in text
-    assert "<dt>open</dt><dd>360</dd>" in text and "<dt>things to settle</dt><dd>37</dd>" in text
-    assert "<dt>merged in 7 days</dt><dd>7</dd>" in text
     for group in found["groups"]:
         assert f"<h3>{group['title']}</h3>" in text
     assert "only its bottom can merge" in text and "<code>uv run qm merge --repo &lt;owner/name&gt; --pr &lt;number&gt;</code>" in text
     assert text.count('href="https://github.com/o/') >= 360 - 120 + 12
-    assert 'href="https://github.com/o/forge/pull/140"' in text and "Every one of them" in text
+    assert 'href="https://github.com/o/forge/pull/140"' in text and "<summary>Its pull requests</summary>" in text
     assert '<time datetime="2026-06-30T12:00:00+00:00">' in text and " for me on " in text
     families = re.findall(r'<div class="line"><span class="name">([^<]+)</span>', text)
     assert families == ["performing", "irl", "core", overview.NO_FAMILY]
     assert "<button" not in text and "<form" not in text
 
 
+def test_the_panel_states_no_count():
+    """Mutation: put a count back in a heading, a stack's line, a fold, the
+    week's sentence or a family's row, or say how long ago in days."""
+    host = organisation()
+    host.add("desk", "fix/old", updated="2021-01-01T00:00:00Z")
+    host.counted = 1200
+    found = sorted_out(host)
+    assert found["open"] == 360 and found["to_settle"] == 37 and found["week"]["merged"] == 7
+    text = overview.panel(found, {"forge": "irl", "desk": "core"}, ["irl", "core"])
+    said = shown(text)
+    assert len(said) > 2000 and "Its bottom is ready to merge into main" in said
+    assert not re.search(r"\d", said), re.findall(r"[^.>]*\d[^.<]*", said)[:5]
+    assert not re.search(r"\bthings?\b", said, flags=re.I)
+    assert "<svg" not in text and "<dl" not in text and "<dd" not in text
+    assert [g["title"] for g in found["groups"]] == [
+        "Waiting for your review", "Ready to merge", "In a stack", "Unable to merge as they stand",
+        "Still being checked", "Decision records to read", "Dependency updates from a bot",
+        "Drafts gone quiet", "Drafts under way", "Opened by somebody else"]
+    assert "<summary>The rest</summary>" in text and "<summary>Its repositories</summary>" in text
+    assert "It lists fewer than it counts" in said
+    assert KEPT in said
+
+
+def test_size_is_said_in_words_where_a_stack_holds_most_of_a_repository():
+    """Mutation: say it of every stack, or of none, and a line about a stack
+    that is nearly all of a repository reads like any other."""
+    host = Host()
+    host.stack("all", 3)
+    host.stack("most", 3, draft=True)
+    host.add("most", "alone")
+    first = host.add("some", "some/x")
+    host.add("some", "some/y", base="some/x")
+    host.add("some", "some/z", base="some/y", draft=True)
+    for n in range(4):
+        host.add("some", f"alone/{n}")
+    assert first
+    said = {line["id"]: line["said"] for line in groups(sorted_out(host))["stacks"]["lines"]}
+    assert said == {
+        "all": "Every open pull request in all is in this stack. All above its bottom are drafts. "
+               "Its bottom is ready to merge into main, and changed this week.",
+        "most": "Most of most's open pull requests are in this stack. All of it is in draft. "
+                "Its bottom is a draft, and changed this week.",
+        "some": "Some of it is in draft. Its bottom is ready to merge into main, and changed this week."}
+
+
+def test_how_long_ago_and_the_week_are_said_in_words():
+    """Mutation: say the days, or the week's three counts."""
+    assert [overview._changed(day, NOW) for day in (
+        "2026-06-30", "2026-06-25", "2026-06-10", "2026-05-20", "2026-02-01", "2025-03-01", "2021-01-01")] == [
+        "changed today", "changed this week", "changed in the last month", "changed over a month ago",
+        "changed months ago",
+        "changed over a year ago", "changed years ago"]
+    host = Host()
+    host.add("a", "x")
+    for week, words in (({"opened": 9, "merged": 7, "closed": 1}, "more were opened than were merged or closed"),
+                        ({"opened": 2, "merged": 7, "closed": 1}, "more were merged or closed than were opened"),
+                        ({"opened": 8, "merged": 7, "closed": 1}, "as many were opened as were merged or closed")):
+        host.week = week
+        assert f"<p>Over the last week {words}.</p>" in overview.panel(sorted_out(host))
+
+
 def test_what_the_host_counted_and_did_not_list_is_said():
-    """Mutation: give the listed count as the whole."""
+    """Mutation: say nothing where the host lists fewer than it counts."""
     host = Host()
     host.add("a", "x")
     host.counted = 1200
-    assert "It counted 1200 and listed 1" in overview.panel(sorted_out(host))
+    assert "It lists fewer than it counts" in overview.panel(sorted_out(host))
     host.counted = None
-    assert "counted" not in overview.panel(sorted_out(host)).split("</dl>")[1]
+    assert "fewer" not in overview.panel(sorted_out(host))
 
 
 def test_with_nothing_open_the_panel_says_so():
@@ -259,9 +334,9 @@ def test_a_host_that_cannot_be_read_keeps_the_last_answer_and_says_why(monkeypat
     bad = one.now(wait=5)
     assert bad["open"] == 1 and bad["as_of"] == good["as_of"]
     said = overview.panel(bad)
-    assert "not &lt;signed&gt; in" in said and "this is from" in said and "<dt>open</dt><dd>1</dd>" in said
+    assert "not &lt;signed&gt; in" in said and "this is from" in said and "<h3>Ready to merge</h3>" in said
     never = overview.Overview("o", host).now(wait=5)
-    assert never["as_of"] is None and "nothing is counted" in overview.panel(never)
+    assert never["as_of"] is None and "no pull request is listed" in overview.panel(never)
 
 
 def test_the_page_does_not_wait_for_the_host_and_places_the_panel_after_to_do():
@@ -283,4 +358,4 @@ def test_the_page_does_not_wait_for_the_host_and_places_the_panel_after_to_do():
     assert splash.dock.ids_in(splash.LAYOUT)[:3] == ["todo", "home", "overview"]
     text = splash.page({**splash.UNREAD, "repositories": None, "overview": sorted_out(organisation())})
     assert '<section data-panel="overview" data-title="Pull requests" data-still>' in text
-    assert "176 are in 4 stacks" in text
+    assert "<h3>In a stack</h3>" in text
