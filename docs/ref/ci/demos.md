@@ -578,6 +578,7 @@ uv run qm app --list                       # the browsers it knows, and which ar
 uv run qm app --browser firefox            # in one of the others
 uv run qm app --browser firefox --at PATH  # one kept somewhere it does not look
 uv run qm app --walk                       # open each one here, walk the page, say what held
+uv run qm app --panels                     # walk the panels in a Chromium, with no window
 ```
 
 It takes the first of LibreWolf, ungoogled-chromium and Firefox that is on the
@@ -603,9 +604,14 @@ browser's installer puts it.
 - **It can be kept up.** [The standing service](service.md) starts the page at
   sign-in and gives it a shortcut.
 - **One window to a browser.** A second is refused while the first is open.
-- **`--walk` is the check a person or a session runs**, since no test here opens
-  a browser. It needs a screen, and takes over that screen while it runs. It
-  fetches Playwright at the family demo's pin.
+- **`--walk` is the check a person or a session runs.** It needs a screen, and
+  takes over that screen while it runs. It fetches Playwright at the family
+  demo's pin.
+- **`--panels` needs no screen.** It runs `ci/panel_walk.py` in a Chromium on
+  the machine, under a throwaway profile, at the same pin. The test suite runs
+  the same walk against a page of its own where that Chromium and that
+  Playwright are already here, and skips it, saying which is missing, where
+  they are not.
 - **It cannot keep a browser up to date.** One unpacked by hand has no updater,
   so replace it when its publisher releases a new one.
 

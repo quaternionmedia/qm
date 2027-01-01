@@ -1,6 +1,7 @@
 """`qm app` opens only an open browser, under a profile of its own, on this page.
 
-No test here opens a browser: `uv run qm app --walk` does.
+No test here opens a browser: `uv run qm app --walk` does, and
+`ci/tests/test_panel_walk.py` where a browser is on the machine.
 """
 
 from __future__ import annotations

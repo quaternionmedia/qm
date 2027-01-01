@@ -13,12 +13,15 @@ const panels = new Map([...main.querySelectorAll('section[data-panel]')]
   .map(section => [section.dataset.panel, section]))
 const titleOf = id => panels.get(id).dataset.title
 const key = `qm:dock:${main.dataset.dock}`
+const seenKey = `${key}:seen`
+const news = document.getElementById('fresh')
 const button = document.getElementById('panels-button')
 const menu = document.getElementById('panels-menu')
 let gl = null
 let host = null
 let saving = null
 let decorating = false
+let fresh = []
 
 const store = {
   get(name) { try { return localStorage.getItem(name) } catch { return null } },
@@ -75,6 +78,51 @@ function load(root) {
   gl.loadLayout(dressed(root))
 }
 
+/** The panels this browser has been shown in the dock, or null where it kept no list. */
+function seen() {
+  try {
+    const ids = JSON.parse(store.get(seenKey))
+    return Array.isArray(ids) ? ids : null
+  } catch { return null }
+}
+
+/** Open each panel a kept arrangement has never been shown, behind the tab in
+ * front, and say which. A panel is opened this way once: the list of what has
+ * been shown then names it, so closing it lasts. An arrangement kept with no
+ * list is taken to have been shown the panels it names. */
+function welcome(saved) {
+  const known = seen() || idsIn(saved)
+  fresh = [...panels.keys()].filter(id => !known.includes(id) && !gl.findFirstComponentItemById(id))
+  const fronts = [...panels.keys()].map(id => gl.findFirstComponentItemById(id))
+    .filter(item => item && item.parent.getActiveComponentItem() === item)
+  fresh.forEach(place)
+  for (const item of fronts) item.parent.setActiveComponentItem(item, false)
+  announce()
+}
+
+function announce() {
+  if (!news) return
+  news.hidden = !fresh.length
+  if (!fresh.length) return
+  const names = fresh.map(id => {
+    const name = Object.assign(document.createElement('button'), { type: 'button', textContent: titleOf(id) })
+    name.dataset.fresh = id
+    return name
+  })
+  const hide = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Hide this' })
+  hide.dataset.fresh = ''
+  news.replaceChildren('New since this layout was kept: ', ...names.flatMap((name, i) => i ? [', ', name] : [name]),
+    '. Each is open as a tab. Close one and it stays closed. ', hide)
+}
+news?.addEventListener('click', event => {
+  const pressed = event.target.closest('button[data-fresh]')
+  if (!pressed) return
+  if (pressed.dataset.fresh && gl) {
+    show(pressed.dataset.fresh)
+    document.getElementById(`tab-${pressed.dataset.fresh}`)?.focus()
+  } else { fresh = []; announce(); button.focus() }
+})
+
 // ---- the dock and the page it stands in for -----------------------------
 
 function open() {
@@ -104,12 +152,15 @@ function open() {
     store.drop(key)
     load(expand(builtIn))
   }
+  if (saved && gl.findFirstComponentItemById(idsIn(saved)[0])) welcome(saved)
+  store.set(seenKey, JSON.stringify([...panels.keys()]))
   button.hidden = false
 }
 
 function close() {
   closeMenu()
   button.hidden = true
+  if (news) news.hidden = true
   clearTimeout(saving)
   // In the order the page declares them, whatever the dock did with them.
   for (const section of panels.values()) main.append(section)
@@ -122,17 +173,19 @@ function close() {
 /** Bring a panel forward, back beside the panels it shares a stack with by
  * default if it was closed; never a second copy. */
 function show(id) {
-  let item = gl.findFirstComponentItemById(id)
-  if (!item) {
-    const mates = stacksOf(builtIn).find(stack => stack.includes(id)) || []
-    const beside = mates.map(mate => gl.findFirstComponentItemById(mate)).find(Boolean)
-    if (beside) beside.parent.addItem(component(id))
-    else gl.addItem(component(id))
-    item = gl.findFirstComponentItemById(id)
-  }
+  const item = gl.findFirstComponentItemById(id) || place(id)
   const stack = item.parent
   if (gl.maximisedStack && gl.maximisedStack !== stack) gl.maximisedStack.minimise()
   stack.setActiveComponentItem(item, true)
+}
+
+/** Put a panel that is not in the dock beside the panels it shares a stack with by default. */
+function place(id) {
+  const mates = stacksOf(builtIn).find(stack => stack.includes(id)) || []
+  const beside = mates.map(mate => gl.findFirstComponentItemById(mate)).find(Boolean)
+  if (beside) beside.parent.addItem(component(id))
+  else gl.addItem(component(id))
+  return gl.findFirstComponentItemById(id)
 }
 
 const stacksOf = node => node.stack ? [node.stack] : (node.row || node.column).flatMap(stacksOf)
@@ -224,11 +277,11 @@ function openMenu(last) {
   const other = scheme() === 'dark' ? 'light' : 'dark'
   menu.replaceChildren(
     ...[...panels.keys()].map(id => entry(titleOf(id),
-      gl.findFirstComponentItemById(id) ? '' : 'closed',
+      !gl.findFirstComponentItemById(id) ? 'closed' : fresh.includes(id) ? 'new' : '',
       () => { show(id); setTimeout(() => document.getElementById(`tab-${id}`)?.focus()) })),
     rule,
     entry('Reset layout', '', () => {
-      store.drop(key); load(expand(builtIn)); button.focus()
+      store.drop(key); load(expand(builtIn)); fresh = []; announce(); button.focus()
     }),
     entry(`Use the ${other} scheme`, '', () => {
       root.dataset.scheme = other; store.set('qm:scheme', other); button.focus()
