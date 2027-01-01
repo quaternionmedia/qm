@@ -140,6 +140,7 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
 aria-expanded="false" aria-controls="panels-menu" hidden>Panels</button>
 <ul id="panels-menu" role="menu" aria-labelledby="panels-button" hidden></ul></div></header>
 <p id="lost" role="status" hidden>{lost}</p>
+<p id="fresh" role="status" hidden></p>
 <main data-dock="{e(name)}" data-layout="{e(json.dumps(layout))}"{every}>
 {sections}
 </main><script type="module" src="/dock/dock.js"></script>{own}</body></html>

@@ -61,6 +61,14 @@ refuses anything from another host, inline styles and inline scripts included.
 
 Below 768 pixels, and without scripts, the panels are one page.
 
+A browser keeps the arrangement a person made, and beside it the panels it has
+been shown in the dock. A panel a page gains after that is in neither, so the
+dock opens it once, behind the tab in front, and a line under the bar names
+each new panel as a press that brings it forward. The Panels menu says `new`
+beside each until the line is hidden. Closing one lasts, because the list then
+names it. An arrangement kept with no such list is taken to have been shown
+the panels it names, so every other panel opens once.
+
 ## Replace the engine
 
 `golden-layout.js` and `golden-layout.css` are Golden Layout 2.6.0: its module
@@ -74,5 +82,7 @@ esbuild node_modules/golden-layout/dist/esm/index.js --bundle --format=esm \
 ```
 
 `goldenlayout-base.css` is in the same package, under `dist/css/`. Then open the
-splash page and walk the table above: no test here opens a browser. `uv run qm
-app --walk` walks part of it in each browser on the machine.
+splash page and walk the table above. `uv run qm app --walk` walks part of it in
+each browser on the machine, and `uv run qm app --panels` walks the panels with
+no window: `ci/panel_walk.py`, which `ci/tests/test_panel_walk.py` also runs
+where a Chromium and the pinned Playwright are already on the machine.

@@ -284,18 +284,41 @@ def walk(found: list[tuple[Browser, Path]], port: int) -> int:
     """Open each browser full screen under a throwaway profile, driven by
     Playwright, and say what held. Playwright comes at the family demo's pin,
     in an environment of its own."""
-    import journey_pictures
     url, stop = page_at(port)
     if stop is None:
         print(f"app: {url}", file=sys.stderr)
         return 1
-    python, playwright = journey_pictures.pin()
     try:
-        return subprocess.run(
-            ["uv", "run", "--no-project", "--python", python, "--with",
-             f"playwright=={playwright}", "--with", "pyyaml", "python",
-             str(Path(__file__).with_name("app_walk.py")), url,
-             *[f"{b.name}={path}" for b, path in found]]).returncode
+        return subprocess.run([*under_playwright(), str(Path(__file__).with_name("app_walk.py")), url,
+                               *[f"{b.name}={path}" for b, path in found]]).returncode
+    finally:
+        stop()
+
+
+def under_playwright() -> list[str]:
+    """The start of a command that runs a script where Playwright is, at the
+    family demo's pin, in an environment of its own."""
+    import journey_pictures
+    python, playwright = journey_pictures.pin()
+    return ["uv", "run", "--no-project", "--python", python, "--with", f"playwright=={playwright}",
+            "--with", "pyyaml", "python"]
+
+
+def panels(found: list[tuple[Browser, Path]], port: int) -> int:
+    """Walk the page's panels in the first Chromium here, with no window, and
+    say what held: `ci/panel_walk.py`."""
+    program = next((path for browser, path in found if browser.engine == BLINK), None)
+    if not program:
+        print("app: --panels drives a Chromium, and none is here; --list says which browsers are",
+              file=sys.stderr)
+        return 1
+    url, stop = page_at(port)
+    if stop is None:
+        print(f"app: {url}", file=sys.stderr)
+        return 1
+    try:
+        return subprocess.run([*under_playwright(), str(Path(__file__).with_name("panel_walk.py")),
+                               url, str(program)]).returncode
     finally:
         stop()
 
@@ -314,6 +337,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="say which browsers it knows and which are here, and open nothing")
     what.add_argument("--walk", action="store_true",
                       help="open each one here in turn, walk the page, and say what held")
+    what.add_argument("--panels", action="store_true",
+                      help="walk the page's panels in a Chromium here, with no window, and say what held")
     args = parser.parse_args(argv)
     if args.listing:
         for browser in BROWSERS:
@@ -321,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{browser.name:<20}{browser.licence:<14}"
                   f"{(instances.tilde(path) or path) if path else 'not here; ' + browser.url}")
         return 0
+    if args.panels:
+        return panels([(b, p) for b in BROWSERS if (p := find(b))], args.port)
     chosen = choose(args.browser, args.at)
     if isinstance(chosen, str):
         print(f"app: {chosen}", file=sys.stderr)
