@@ -11,8 +11,8 @@ throwaway profile, so nothing a person's browser keeps is read or changed.
 It writes what the page keeps in a browser, which is the arrangement of the
 dock, and reads the page back. It opens every panel at full width, as a tab in
 the dock, and again on a narrow page, where the panels follow one another, and
-fails where the console holds an error, a panel is empty, or a panel or the
-page scrolls sideways. It presses nothing that acts on a repository.
+fails where the console holds an error, a panel is empty, a panel or the
+page scrolls sideways, or the bar of the narrow page is taller than two lines. It presses nothing that acts on a repository.
 
 The status is 0 when every assertion held, 1 when one did not or the browser
 could not be driven, and 2 when no page or no browser was named.
@@ -98,6 +98,16 @@ WRONG = """id => {
          ].filter(Boolean)
 }"""
 SIDEWAYS = "() => document.scrollingElement.scrollWidth > innerWidth + 1"
+# The bar's lines: its title, and each paragraph of what the page says. They
+# are on two lines or fewer where none wraps and those paragraphs share a line.
+LINES = """() => {
+  const bar = document.querySelector('header.bar')
+  const said = [...bar.querySelectorAll('#status p')]
+  const wraps = part => part.offsetHeight > 1.5 * parseFloat(getComputedStyle(part).lineHeight)
+  const tops = said.map(part => part.offsetTop + part.offsetHeight / 2)
+  const apart = Math.max(...tops) - Math.min(...tops) > 8     // a baseline apart is the same line
+  return [bar.querySelector('h1'), ...said].some(wraps) || apart ? 3 : 2
+}"""
 
 
 def every_panel(page, soon):
@@ -116,6 +126,8 @@ def every_panel(page, soon):
             wrong = page.evaluate(WRONG, panel) if front else ["does not come forward"]
             yield f"at {where}, {title}" + (": it " + " and ".join(wrong) if wrong else " opens"), not wrong
         yield f"at {where} the page does not scroll sideways", not page.evaluate(SIDEWAYS)
+        if not docked:
+            yield f"at {where} the bar is no taller than two lines", page.evaluate(LINES) <= 2
 
 
 PROGRESS = """what => {

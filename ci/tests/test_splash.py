@@ -444,6 +444,7 @@ def test_a_show_that_is_up_opens_each_page_whose_port_answers(monkeypatch):
     assert "does not answer" in clock
     assert "joe&#x27;s stand" in text           # a repository keeps its own spelling
     assert "up on 18700" in text and "demo/loopback.py" not in text
+    assert '<ul class="links">' in text and 'class="names"' not in text
 
 
 def test_a_show_that_is_down_says_the_command_that_starts_it_and_links_nowhere(monkeypatch):
@@ -456,6 +457,9 @@ def test_a_show_that_is_down_says_the_command_that_starts_it_and_links_nowhere(m
     assert "<code>uv run python demo/loopback.py --dev DEV</code>" in text and "in hearth" in text
     assert "not running" in text and "href=" not in text and "does not answer" not in text
     assert "GO: fires the next cue" in text
+    # Mutation: list them as the links are, side by side, and with no link to
+    # mark where one name ends the next begins on the same line.
+    assert '<ul class="names"><li>GO: fires the next cue</li>' in text and 'class="links"' not in text
 
     monkeypatch.setattr(dashboard, "show_repo", lambda show: None)
     absent = shown(splash.read(collected(), silent))

@@ -59,7 +59,9 @@ refuses anything from another host, inline styles and inline scripts included.
 | Start over | Panels, then Reset layout |
 | Change between dark and light | Panels, then the last entry |
 
-Below 768 pixels, and without scripts, the panels are one page.
+Below 768 pixels, and without scripts, the panels are one page. Its bar is the
+title and, beneath it, one line of what the page says, which is moved sideways
+where it is longer than the window.
 
 A browser keeps the arrangement a person made, and beside it the panels it has
 been shown in the dock. A panel a page gains after that is in neither, so the
