@@ -15,7 +15,9 @@ for what changed since its last reading. The answer is kept in this process and
 written nowhere, because it may name private repositories.
 
 **What it shows.** No count. A bar's height is an amount and carries no
-figure, and the lists name each pull request by its own title. `view` keeps the
+figure, and the lists name each pull request by its own title. The tallest
+bar of a span fills the drawing, or, where a person asks, the tallest bar of
+every span of that kind does, so a quiet span is drawn low beside a full one. `view` keeps the
 figures, and `FIGURES` puts them in what a bar says when it is pointed at.
 
 **Who else reads it.** `view` answers for any span and any of those four
@@ -405,12 +407,36 @@ def _ago(day: date | None, today: date) -> str:
             "over a year ago" if days < 730 else "years ago")
 
 
+def _unit(day: date, scale: str):
+    """The bar a day falls in, in whichever span of a scale holds that day."""
+    if scale == "week":
+        return day
+    if scale == "quarter":      # a week, cut where its quarter begins
+        return max(day - timedelta(days=day.weekday()), date(day.year, (day.month - 1) // 3 * 3 + 1, 1))
+    return (day.year, day.month) if scale == "year" else day.year
+
+
+def tallest(days: list[tuple], scale: str) -> int:
+    """The most one bar of a scale has held, opened or settled, in any span."""
+    came: dict = {}
+    went: dict = {}
+    for pull, created, merged, closed, _ in days:
+        if pull.bot:
+            continue
+        for day, into in ((created, came), (merged or closed, went)):
+            if day:
+                into[_unit(day, scale)] = into.get(_unit(day, scale), 0) + 1
+    return max([*came.values(), *went.values()], default=0)
+
+
 def view(history: History, scale: str = "week", scope: str = EVERYBODY, places: Places | None = None,
-         at: date | None = None, now: datetime | None = None, root: Path = ROOT) -> dict:
+         at: date | None = None, now: datetime | None = None, root: Path = ROOT, held: bool = False) -> dict:
     """What one span held for one scope: its bars, and what landed, what was
     settled after a wait, and what is open and unchanged since before it.
     A bot's pull requests are in none of it, and `bots` says whether any fell
-    in the span. Days are the reader's own, by the zone of `now`."""
+    in the span. Days are the reader's own, by the zone of `now`. `top` is the
+    most any bar of this scale has held for this scope, and `held` whether the
+    bars are to be drawn against it and not against this span's own tallest."""
     places, now = places or Places(), now or datetime.now().astimezone()
     today, zone = now.date(), now.tzinfo
     mine = scoped(history.pulls, scope, history.login, places)
@@ -455,6 +481,7 @@ def view(history: History, scale: str = "week", scope: str = EVERYBODY, places: 
     return {
         "as_of": history.as_of.isoformat(timespec="seconds"), "why": "", "login": history.login,
         "scale": scale, "scope": scope, "missing": history.missing,
+        "top": tallest(days, scale), "held": held and scale != "all",
         "span": {"name": found["name"], "during": found["during"], "start": start.isoformat(),
                  "end": end.isoformat(), "at": (at or today).isoformat(),
                  "earlier": found["earlier"].isoformat() if found["earlier"] and found["earlier"].year >= first else None,
@@ -473,6 +500,7 @@ def view(history: History, scale: str = "week", scope: str = EVERYBODY, places: 
 
 HIGH, SLOT, GAP = 150, 40, 2    # the drawing's height, a bar's room, and the room between two fills
 UNITS = {"week": "day", "quarter": "week", "year": "month", "all": "year"}
+TOPS = ("span", "held")     # what a full-height bar stands for: this span's busiest, or the busiest of any
 SCALE_NAMES = {"week": "Week", "quarter": "Quarter", "year": "Year", "all": "Every year"}
 ROUTE = "/progress.html"
 
@@ -506,9 +534,12 @@ def _said(bar: dict, figures: bool, order: list[str]) -> str:
 
 def chart(found: dict, figures: bool = FIGURES) -> str:
     """The bars: for each, what was opened beside what was merged, a fill to a
-    family, with what was closed unmerged on top. Heights share one scale."""
+    family, with what was closed unmerged on top. Heights share one scale:
+    this span's tallest bar fills the drawing, or, where the view is `held`,
+    the tallest bar of any span of its scale does."""
     e, bars = html.escape, found["bars"]
     top = max((max(b["opened"], b["closed"] + sum(b["merged"].values())) for b in bars), default=0) or 1
+    top = max(top, found.get("top") or 0) if found.get("held") else top
     tall = lambda n: 0 if not n else max(round(HIGH * n / top, 1), 3)     # noqa: E731
     out = [f'<svg class="bars" viewBox="0 0 {SLOT * len(bars)} {HIGH + 1}" preserveAspectRatio="none" role="img" '
            f'aria-label="{e(found["span"]["name"])}: what was opened beside what was merged or closed, '
@@ -603,17 +634,28 @@ def _controls(found: dict, places: Places) -> str:
         f'<button type="button" data-progress-at="{e(at[key] or "")}"'
         + ("" if at[key] else ' aria-disabled="true"') + f">{word}</button>"
         for key, word in (("earlier", "Earlier"), ("later", "Later")))
+    unit, scale = UNITS[found["scale"]], found["scale"]
+    tops = "" if scale == "all" else (
+        '<span class="acts" role="group" aria-label="What a full-height bar stands for">'
+        '<span class="note">Full height is</span>' + "".join(
+            f'<button type="button" data-progress-top="{name}" '
+            f'aria-pressed="{str((name == "held") == bool(found.get("held"))).lower()}">{words}</button>'
+            for name, words in (("span", f"this span's busiest {unit}"),
+                                ("held", f"the busiest {unit} of any {scale}"))) + "</span>")
     return (f'<div class="filters" data-progress-at-now="{e(at["at"])}">'
             f'<span class="acts" role="group" aria-label="The span to draw">{spans}</span>'
             f'<label>Whose <select data-progress-scope data-hold>{scopes}</select></label>'
-            f'<span class="acts" role="group" aria-label="Move the span">{step}</span></div>')
+            f'<span class="acts" role="group" aria-label="Move the span">{step}</span>{tops}</div>')
 
 
 def panel(found: dict | None, places: Places | None = None) -> str:
-    """The panel's body, from one `view`."""
+    """The panel's body, from one `view`. A view with no `as_of` and no `why`
+    is a first reading under way, and the page asks again each second for it;
+    no view is a page that keeps no history, which asks for nothing."""
     if not found or not found.get("as_of"):
         return ((_unread(found) if found else "")
-                or '<p class="note">Reading the history of every pull request on GitHub, which can take a minute. '
+                or '<p class="note wait"' + (" data-running" if found else "") + '><span class="dots"></span>Reading '
+                   'the history of every pull request on GitHub, which can take a minute. '
                    'It is drawn here when GitHub answers.</p>')
     places, e, key = places or Places(), html.escape, f'progress {found["scale"]} {found["scope"]}'
     taken, whose = datetime.fromisoformat(found["as_of"]).astimezone(), _scope_name(found["scope"], found["login"])
@@ -669,22 +711,23 @@ class Progress:
         return self.history
 
     def view(self, scale: str = "week", scope: str = EVERYBODY, at: date | None = None,
-             wait: float | None = 0) -> dict:
+             wait: float | None = 0, held: bool = False) -> dict:
         """One span of one scope, from the last reading. `as_of` is None until
         the host has answered, and `why` says what went wrong when it was last asked."""
         self.asked.now(wait)
         if not self.history:
             return {"as_of": None, "why": self.why}
-        return {**view(self.history, scale, scope, self.places(), at), "why": self.why}
+        return {**view(self.history, scale, scope, self.places(), at, held=held), "why": self.why}
 
     def drawn(self, asked: dict[str, list[str]]) -> str:
-        """The panel for what a page asked: `scale`, `scope` and `at`, each
-        falling back to the first view where it names nothing that exists."""
-        scale, scope, at = ((asked.get(key) or [""])[0] for key in ("scale", "scope", "at"))
+        """The panel for what a page asked: `scale`, `scope`, `at` and `top`,
+        each falling back to the first view where it names nothing that exists."""
+        scale, scope, at, top = ((asked.get(key) or [""])[0] for key in ("scale", "scope", "at", "top"))
         try:
             day = date.fromisoformat(at) if at else None
         except ValueError:
             day = None
         places = self.places()
         known = scope in (EVERYBODY, MINE) or scope.startswith((FAMILY, REPOSITORY))
-        return panel(self.view(scale if scale in SCALES else "week", scope if known else EVERYBODY, day), places)
+        return panel(self.view(scale if scale in SCALES else "week", scope if known else EVERYBODY, day,
+                               held=top == "held"), places)

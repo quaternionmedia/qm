@@ -340,6 +340,54 @@ def test_the_bars_are_drawn_to_one_scale_with_a_fill_to_each_family():
     assert "merged in instruments" in drawn and "closed without merging" in drawn and ">opened<" in drawn
 
 
+def test_a_held_scale_draws_a_quiet_span_low_and_a_full_one_to_the_top():
+    """Mutation: take this span's tallest bar whatever was asked, and a week
+    with one pull request is drawn as tall as the busiest day there has been;
+    count a bot's, and the busiest day is one no bar draws."""
+    host = several_years()
+    for _ in range(3):
+        host.add("qm", "2026-03-04", merged="2026-03-04")
+    host.add("qm", "2026-03-04", merged="2026-03-04", author="a-bot", bot=True)
+    past = progress.read("o", host, NOW)
+    tall = lambda found: max(float(h) for h in re.findall(   # noqa: E731
+        r'class="came"[^>]* height="([\d.]+)"', progress.chart(found)))
+    quiet = progress.view(past, "week", progress.EVERYBODY, PLACES, None, NOW)
+    assert quiet["top"] == 3 and not quiet["held"] and tall(quiet) == progress.HIGH
+    held = progress.view(past, "week", progress.EVERYBODY, PLACES, None, NOW, held=True)
+    assert held["held"] and tall(held) == progress.HIGH / 3
+    full = progress.view(past, "week", progress.EVERYBODY, PLACES, date(2026, 3, 4), NOW, held=True)
+    assert tall(full) == progress.HIGH
+    assert progress.view(past, "quarter", at=date(2026, 3, 4), now=NOW)["top"] == 3
+    assert progress.view(past, "year", at=date(2026, 3, 4), now=NOW)["top"] == 4      # December 2026
+    assert not progress.view(past, "all", now=NOW, held=True)["held"]                # every year is one span
+
+
+def test_the_panel_offers_both_scales_and_says_which_is_drawn():
+    """Mutation: drop `top` from what a page may ask, and the press draws the
+    span's own scale and marks it chosen."""
+    past = progress.Progress("o", several_years(), lambda: PLACES)
+    past.view(wait=None)
+    first = past.drawn({})
+    assert 'aria-label="What a full-height bar stands for"' in first and "Full height is" in first
+    assert 'data-progress-top="span" aria-pressed="true">this span\'s busiest day<' in first.replace("&#x27;", "'")
+    assert 'data-progress-top="held" aria-pressed="false">the busiest day of any week<' in first
+    asked = past.drawn({"top": ["held"], "scale": ["year"]})
+    assert 'data-progress-top="held" aria-pressed="true">the busiest month of any year<' in asked
+    assert "data-progress-top" not in past.drawn({"top": ["held"], "scale": ["all"]})
+    assert 'data-progress-top="held" aria-pressed="false"' in past.drawn({"top": ["nonsense"]})
+
+
+def test_the_first_reading_is_said_to_be_under_way():
+    """Mutation: drop `data-running`, and the page waits for its next reading
+    to draw what GitHub has already answered; mark a page that keeps no
+    history, and it asks each second for what never comes."""
+    assert re.search(r'<p class="note wait" data-running><span class="dots"></span>Reading the history',
+                     progress.panel({"as_of": None, "why": ""}))
+    assert "Reading the history" in progress.panel(None) and "data-running" not in progress.panel(None)
+    assert "data-running" not in progress.panel(seen("week"))
+    assert "data-running" not in progress.panel({"as_of": None, "why": "no network"})
+
+
 def test_no_bar_states_a_figure_until_figures_are_asked_for():
     """Mutation: write each bar's counts in what it says, and the panel states figures again."""
     found = seen("week")

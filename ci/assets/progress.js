@@ -24,22 +24,27 @@ async function draw(choice) {
   if (mine !== asking) return        // a later press has asked since
   const fresh = page.querySelector('[data-progress]')
   // The press or the choice that asked keeps the focus in what replaces it.
-  const held = here.contains(document.activeElement) && ['progressScale', 'progressAt', 'progressScope']
+  const held = here.contains(document.activeElement) && ['progressScale', 'progressAt', 'progressScope', 'progressTop']
     .find(name => name in document.activeElement.dataset)
   if (!fresh) return
   here.replaceChildren(...fresh.childNodes)
   here.dataset.drawn = `${asked}`
-  const next = { progressScale: '[aria-pressed="true"]', progressScope: '[data-progress-scope]' }[held]
+  const next = {
+    progressScale: '[data-progress-scale][aria-pressed="true"]', progressScope: '[data-progress-scope]',
+    progressTop: '[data-progress-top][aria-pressed="true"]',
+  }[held]
   if (next) here.querySelector(next)?.focus({ preventScroll: true })
 }
 
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-progress] button')
   if (!button || button.getAttribute('aria-disabled')) return
-  const { progressScale: scale, progressAt: at } = button.dataset
+  const { progressScale: scale, progressAt: at, progressTop: top } = button.dataset
   // Another span starts from today; Earlier and Later move the one in view.
+  // What full height stands for is kept across both.
   if (scale) draw({ ...chosen(), scale, at: '' })
   else if (at) draw({ ...chosen(), at })
+  else if (top) draw({ ...chosen(), top })
 })
 document.addEventListener('change', event => {
   const select = event.target.closest('[data-progress-scope]')

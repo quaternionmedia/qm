@@ -118,6 +118,41 @@ def every_panel(page, soon):
         yield f"at {where} the page does not scroll sideways", not page.evaluate(SIDEWAYS)
 
 
+PROGRESS = """what => {
+  const panel = document.querySelector('section[data-panel="progress"]')
+  const held = panel.querySelector('[data-progress-top="held"]')
+  return {
+    drawn: () => !!panel.querySelector('[data-progress], [data-running]'),
+    reading: () => !panel.querySelector('[data-progress]'),
+    offered: () => !!held,
+    chosen: () => held?.getAttribute('aria-pressed') === 'true' && document.activeElement === held,
+    tallest: () => Math.max(0, ...[...panel.querySelectorAll('.bars rect:not(.hit)')].map(bar => bar.height.baseVal.value)),
+    high: () => panel.querySelector('.bars').viewBox.baseVal.height,
+  }[what]()
+}"""
+
+
+def progress_scale(page, soon):
+    """Progress says that it is reading until it has read, and then draws its
+    bars to either scale, whichever is pressed, across a reading of the page."""
+    page.set_viewport_size(WIDE)
+    page.reload()
+    soon(DOCKED)
+    page.evaluate(SHOW, "progress")
+    yield "Progress is drawn, or says that it is reading", soon(PROGRESS, "drawn")
+    if page.evaluate(PROGRESS, "reading"):
+        return
+    yield "it offers a scale held across spans", page.evaluate(PROGRESS, "offered")
+    page.click('[data-progress-top="held"]')
+    yield "pressed, that scale is chosen and keeps the focus", soon(PROGRESS, "chosen")
+    yield "no bar is taller than the drawing", page.evaluate(PROGRESS, "tallest") <= page.evaluate(PROGRESS, "high")
+    page.evaluate("() => document.querySelector('main').dispatchEvent(new Event('dock:again'))")
+    page.wait_for_timeout(1500)
+    yield "a reading of the page leaves it chosen", soon(
+        "() => document.querySelector('[data-progress-top=\"held\"]')?.getAttribute('aria-pressed') === 'true'")
+    page.evaluate("() => sessionStorage.clear()")
+
+
 def steps(page):
     """(what was asked, whether it held), one at a time."""
     def soon(script: str, arg=None, timeout: int = 10000) -> bool:
@@ -131,6 +166,7 @@ def steps(page):
     page.on("console", lambda said: errors.append(said.text) if said.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     yield from kept_layout(page, soon)
+    yield from progress_scale(page, soon)
     yield from every_panel(page, soon)
     yield "the console held no error" + "".join(f"\n      {line}" for line in errors), not errors
 

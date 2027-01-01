@@ -26,6 +26,7 @@ import journey_pictures  # noqa: E402
 import manage  # noqa: E402
 import panel_walk  # noqa: E402
 import splash  # noqa: E402
+import test_progress  # noqa: E402
 
 
 class Page:
@@ -44,7 +45,7 @@ class Page:
             raise TimeoutError
 
     def evaluate(self, script, arg=None):
-        return [["a", "A"], ["b", "B"]] if "setItem" in script else ""
+        return [["a", "A"], ["b", "B"]] if "setItem" in script else 0 if arg in ("tallest", "high") else ""
 
 
 def test_the_walk_fails_where_a_step_or_the_browser_does(monkeypatch, capsys):
@@ -118,7 +119,9 @@ def served(tmp_path, monkeypatch):
     monkeypatch.setattr(splash.modelservice, "find", lambda: None)
     collected = {"generated_at": "2026-12-28T00:00:00Z", "instances": [], "undeclared": []}
     reading = splash.Reading(lambda: splash.read(collected, lambda url: (0, None), listening=lambda *a: False))
-    server = Quiet(("127.0.0.1", 0), splash.handler(reading, {}, Estate()))
+    past = splash.progress.Progress("o", test_progress.several_years(), lambda: test_progress.PLACES)
+    past.view(wait=None)
+    server = Quiet(("127.0.0.1", 0), splash.handler(reading, {}, Estate(), past=past))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
@@ -145,7 +148,8 @@ def test_the_panels_hold_in_a_browser(served):
     of what has been shown unwritten, and a panel closed comes back. Give a
     panel in `ci/splash.py` an empty body, a body wider than a narrow page,
     or have `ci/assets/splash.js` throw, and the walk names the panel or the
-    error."""
+    error. Drop the `top` press from `ci/assets/progress.js`, and Progress's
+    other scale is never chosen."""
     command = [served if part == "{url}" else part for part in walker()]
     done = subprocess.run(command, capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stdout + done.stderr
