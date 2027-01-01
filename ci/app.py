@@ -80,13 +80,16 @@ class Browser:
     """Its command's names. Never one a proprietary browser answers to."""
     installed: dict[str, tuple[str, ...]]
     """`sys.platform` -> where its installer puts it."""
+    packages: dict[str, str]
+    """Package manager -> its name there, only where that install is one `find` finds."""
 
 
 BROWSERS = (
     Browser("librewolf", GECKO, "MPL-2.0", "https://librewolf.net",
             ("librewolf.exe", "librewolf"), ("librewolf",),
             {"win32": ("%ProgramFiles%/LibreWolf/librewolf.exe",),
-             "darwin": ("/Applications/LibreWolf.app/Contents/MacOS/librewolf",)}),
+             "darwin": ("/Applications/LibreWolf.app/Contents/MacOS/librewolf",)},
+            {"winget": "LibreWolf.LibreWolf", "choco": "librewolf", "brew": "librewolf"}),
     Browser("ungoogled-chromium", BLINK, "BSD-3-Clause",
             "https://github.com/ungoogled-software/ungoogled-chromium",
             # Its Windows program shares a name with Google Chrome's, so that
@@ -94,13 +97,30 @@ BROWSERS = (
             ("chrome.exe", "chrome", "Chromium"),
             ("ungoogled-chromium", "chromium", "chromium-browser"),
             {"win32": ("%LOCALAPPDATA%/Chromium/Application/chrome.exe",),
-             "darwin": ("/Applications/Chromium.app/Contents/MacOS/Chromium",)}),
+             "darwin": ("/Applications/Chromium.app/Contents/MacOS/Chromium",)},
+            {"brew": "ungoogled-chromium"}),
     Browser("firefox", GECKO, "MPL-2.0", "https://www.mozilla.org/firefox",
             ("firefox.exe", "firefox"), ("firefox",),
             {"win32": ("%ProgramFiles%/Mozilla Firefox/firefox.exe",),
-             "darwin": ("/Applications/Firefox.app/Contents/MacOS/firefox",)}),
+             "darwin": ("/Applications/Firefox.app/Contents/MacOS/firefox",)},
+            {"winget": "Mozilla.Firefox", "choco": "firefox", "brew": "firefox"}),
 )
 BY_NAME = {b.name: b for b in BROWSERS}
+
+# How each package manager is asked for one, in the order they are looked for.
+MANAGERS = {"winget": "winget install --id {} --exact", "choco": "choco install {}",
+            "brew": "brew install --cask {}"}
+
+
+def gets(wanted: list[Browser], which=shutil.which) -> str | None:
+    """The one command that installs a browser here, or None where this
+    machine has no package manager that carries one."""
+    for manager, command in MANAGERS.items():
+        if which(manager):
+            for browser in wanted:
+                if manager in browser.packages:
+                    return command.format(browser.packages[manager])
+    return None
 
 
 # --- finding one
@@ -126,8 +146,8 @@ def find(browser: Browser, home: Path | None = None, platform: str = sys.platfor
     return None
 
 
-def choose(asked: str | None, at: str | None, look=find) -> tuple[Browser, Path] | str:
-    """The browser to open and its program, or why there is none."""
+def choose(asked: str | None, at: str | None, look=find, which=shutil.which) -> tuple[Browser, Path] | str:
+    """The browser to open and its program, or why there is none and what gets one."""
     if at:
         if not asked:
             return "--at needs --browser, which says how that program is started"
@@ -138,8 +158,11 @@ def choose(asked: str | None, at: str | None, look=find) -> tuple[Browser, Path]
             return browser, path
     wanted = [BY_NAME[asked]] if asked else list(BROWSERS)
     places = "\n".join(f"  {b.name:<20}{b.licence:<14}{b.url}" for b in wanted)
-    return ("none of these is on this machine:\n" + places
-            + f"\nInstall one, or unpack it into {instances.tilde(HOME) or HOME}/<name>")
+    command = gets(wanted, which)
+    return ("none of these is on this machine:\n" + places + "\n"
+            + (f"This installs one:\n  {command}\n" if command else
+               "Install one from its page, or with this system's package manager.\n")
+            + f"One unpacked into {instances.tilde(HOME) or HOME}/<name> is found too.")
 
 
 # --- opening it

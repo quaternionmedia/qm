@@ -62,8 +62,9 @@ document is read again only once its file has changed.
 - **With nobody signing in**, cron starts the page with the machine. systemd does
   too once `loginctl enable-linger` has been run for the account, and
   `qm service status` says which holds.
-- **With no browser**, `install --no-window` keeps the page up and adds no
-  shortcut. The page answers its own machine only, so another reaches it through
+- **With no browser**, `install` stops with the command that installs one and
+  the command that carries on without: `install --no-window` keeps the page up
+  and adds no shortcut. The page answers its own machine only, so another reaches it through
   a tunnel: `ssh -L 2236:127.0.0.1:2236 NAME`, and then
   <http://127.0.0.1:2236> there.
 - **As the only thing on a screen**, `uv run qm app` fills it with the page.

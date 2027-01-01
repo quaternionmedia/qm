@@ -198,9 +198,42 @@ uv run qm splash --json              # what the page says, once
 uv run qm dashboard --start splash   # in its own process, with the other surfaces
 ```
 
-**To do** is the first panel, and holds what needs a person: each thing, what to
+**Home** is where a person starts, and `ci/welcome.py` draws it. On a first run
+it is in front and says what Quaternion Media makes, in the words of this site's
+front page; gives each family that stands in no other as a press that opens it
+under Families; gives three first steps, each with its press, link or command;
+and lists what runs on this machine. **I have looked round** ends the first run,
+and **Show me round again** brings it back. After that To do is in front and
+Home says what is this person's: the reviews asked of them, the open pull
+requests they opened, the clones with work no other machine holds.
+
+| Kept | Where | What it holds |
+|---|---|---|
+| That a person has looked round | `welcome.json`, beside what the dashboard keeps | one date |
+
+The header states no figure. Its first line names each group To do holds for
+this person, and its second each application that runs here; either says so
+where there is none. A line names three at most, and a press for the rest.
+Each name is a press: a group opens To do at its step, and
+an application opens Home at the list of what runs. A port nothing has
+identified is a group of To do, with the command that names the program
+holding it.
+
+While Triage's agent lacks something, Home and the Triage panel both show its
+set-up path: qmcp with the press that clones, installs or starts it, then a
+model service on this computer with the command that says what to run. The page
+dials that service's port and asks it nothing.
+
+Home cannot tell that a step was taken, and it compares nothing with an earlier
+visit.
+
+**To do** holds what needs a person: each step, what to
 do about it, and the press or the command that does it. `ci/todo.py` decides
-what is there and in what order.
+what is there and in what order. A computer that GitHub cannot be read from has
+that as its first step, with the command that signs it in. What the roster and
+the host disagree about is upkeep of the organisation's list and not of this
+computer: it is folded under **Keeping the roster**, and the header does not
+name it.
 
 | It lists | Its way out |
 |---|---|
@@ -217,7 +250,7 @@ what is there and in what order.
 The pull requests are the host's own list, for whoever `gh` is signed in as, read
 again every few minutes behind the page by `ci/pulls.py`. A row leaves by itself
 once its pull request is reviewed, closed, merged or marked ready. Where GitHub
-cannot be read, the panel says so and gives the time of the last reading.
+can no longer be read, the panel says so and gives the time of the last reading.
 
 **Pull requests**, the tab beside To do, counts every open pull request in the
 organisation under what happens to it next, so that a long list reads as a short
@@ -471,7 +504,9 @@ browser's installer puts it.
 | Leave full screen and keep the window | F11, in ungoogled-chromium |
 
 - **It installs nothing.** Where none is found it names the three and where each
-  comes from. Unpacking one into its folder under `~/.qm/browsers` is enough.
+  comes from, and the one command that installs one where this machine has
+  winget, Chocolatey or Homebrew and that carries one `find` would then find.
+  Unpacking one into its folder under `~/.qm/browsers` is enough.
 - **It has a profile of its own**, in `~/.qm/browsers/profiles`, so it shares no
   history or sign-in with a person's browser. LibreWolf empties a site's storage
   when it closes; this profile does not, or the arrangement would be lost.

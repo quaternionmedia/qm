@@ -320,7 +320,7 @@ async function drawing() {
       const half = node.size / away / Math.tan(camera.fov * Math.PI / 360) * tall / 2
       middle.applyMatrix4(camera.projectionMatrix)
       const x = (middle.x + 1) / 2 * wide
-      // Above what it names, so the thing itself stays in sight.
+      // Above what it names, so what it names stays in sight.
       const y = (1 - middle.y) / 2 * tall - half - 10
       const first = node.id === chosen ? 2e9 : node.id === over ? 1e9 : 0
       if (!first && half < 5) continue
