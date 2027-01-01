@@ -1131,8 +1131,8 @@ re-checked and is re-derived before anyone acts on it.
   each pull request of that stack from alfred#180 up fails those tests.
 - The governance pin moves in alfred#189, beneath alfred#188, and in
   looksatwords#27, beneath looksatwords#26, which clears `slot` on all four.
-  #433 merges before looksatwords#27, with a merge commit, because
-  looksatwords pins its head. The rest of alfred's stack keeps the old pin,
+  The propagation looksatwords#27 pins is merged into
+  `project/looksatwords` (2026-12-31). The rest of alfred's stack keeps the old pin,
   and a red `slot`, until it carries alfred#189's change. (2026-12-29)
 - codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
   is on no remote, and its pull request, codecartographer#70, was closed
