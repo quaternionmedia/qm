@@ -4,9 +4,13 @@
 const main = document.querySelector('main[data-dock]')
 const part = name => document.querySelector(`[data-triage-pane] ${name}`)
 const make = (tag, className, textContent) => Object.assign(document.createElement(tag), { className, textContent })
-const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again', check: 'Check this answer' }
+const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again', check: 'Check this answer', forget: 'Start again' }
 const box = part('textarea')
 const send = part('form button')
+const keep = part('form [data-note]')
+const back = part('[data-back]')
+let from = null        // the press that opened the talk, to go back to
+let asked = false      // the talk holds a question, so another can follow it
 let key = null
 let timer = null
 let drawn = ''
@@ -28,16 +32,19 @@ key = store.get('qm:triage') || null
 // ---- the bar at the foot, which is the same whatever the talk is doing -----
 
 function bar() {
-  const words = !begun && !going ? 'Press Triage beside something first'
-    : asking ? 'Answer the question above first'
-    : going ? 'It is still working. Write now, send when it is done'
-      : 'Ask about it, or add what it should know'
+  const words = !key ? 'Press Triage or Note beside something first'
+    : asking ? 'Answer the question above to ask more. A note is kept at once'
+    : going ? 'It is still working. Write now, ask when it is done. A note is kept at once'
+    : asked ? 'Ask about it, or keep a note'
+      : 'Write a note to keep. Press Triage beside it to ask about it'
   box.placeholder = words
-  box.disabled = !begun && !going
-  const wait = !begun || going || sends.has(key)
-  send.toggleAttribute('data-busy', sends.has(key))
-  if (wait || !box.value.trim()) send.setAttribute('aria-disabled', 'true')
-  else send.removeAttribute('aria-disabled')
+  box.disabled = !key
+  const busy = sends.has(key)
+  send.toggleAttribute('data-busy', busy)
+  for (const [button, wait] of [[send, !asked || going || busy], [keep, !key || busy]]) {
+    if (wait || !box.value.trim()) button.setAttribute('aria-disabled', 'true')
+    else button.removeAttribute('aria-disabled')
+  }
   // As tall as what is typed, up to what the stylesheet allows.
   box.style.height = 'auto'
   if (box.scrollHeight) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`
@@ -72,13 +79,13 @@ function tick() {
 }
 setInterval(tick, 1000)
 
-function copy(at, text) {
-  const button = make('button', '', 'Copy')
+function copy(at, text, label) {
+  const button = make('button', '', label)
   button.type = 'button'
   button.dataset.hold = `talk ${at} copy`
   button.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(text); button.textContent = 'Copied' } catch { button.textContent = 'Not copied' }
-    setTimeout(() => { button.textContent = 'Copy' }, 1500)
+    setTimeout(() => { button.textContent = label }, 1500)
   })
   return button
 }
@@ -96,11 +103,15 @@ function proposed(act, at) {
     link.dataset.hold = `talk ${at} page`
     row.append(link, ', or run ')
   } else row.append('Run ')
-  row.append(make('code', '', act.command), '. Then press Done beside it. ', copy(`${at} command`, act.command))
+  row.append(make('code', '', act.command), '. Then press Done beside it. ', copy(`${at} command`, act.command, 'Copy the command'))
   return row
 }
 
+/** What a wait says: what it is doing, and how long the last ones took. */
+const progress = turn => turn.words + (turn.usual ? `. ${turn.usual}` : '')
+
 function drawTurn(turn, at, title) {
+  if (turn.status === 'noted') return [make('li', 'mine kept', turn.said), make('li', 'state', turn.words)]
   const rows = [make('li', 'mine', turn.said || `On the list of ${title}.`)]
   if (turn.answer) rows.push(said(make('li', 'theirs', ''), turn.answer))
   for (const one of turn.checkers) {
@@ -115,8 +126,8 @@ function drawTurn(turn, at, title) {
       ? 'The harness asks: may three readers check that answer against the files there? They cannot change them.'
         + (turn.reader && ` The model is ${turn.reader}.`)
       : 'The harness asks: may the model on this computer read the files there? It cannot change them.'
-        + (turn.reader && ` It is ${turn.reader}.`)))
-  } else if (turn.busy) rows.push(waiting(turn.words, Date.parse(turn.at) || Date.now()))
+        + (turn.reader && ` It is ${turn.reader}.`) + (turn.usual && ` ${turn.usual}`)))
+  } else if (turn.busy) rows.push(waiting(progress(turn), Date.parse(turn.at) || Date.now()))
   else if (!turn.answer || turn.status === 'failed' && !turn.checkers.length) rows.push(make('li', 'state', turn.words))
   const acts = make('li', 'acts', '')
   for (const act of turn.offers) {
@@ -127,7 +138,7 @@ function drawTurn(turn, at, title) {
     acts.append(button)
   }
   if (turn.answer && turn.status === 'done') {
-    acts.append(copy(at, [turn.answer, ...turn.checkers.map(c => `${c.name} ${c.stands}: ${c.reason}`)].join('\n')))
+    acts.append(copy(at, [turn.answer, ...turn.checkers.map(c => `${c.name} ${c.stands}: ${c.reason}`)].join('\n'), 'Copy the answer'))
   }
   if (acts.childElementCount) rows.push(acts)
   return rows
@@ -140,12 +151,13 @@ function news(turn) {
 }
 
 function draw(talk) {
-  const last = talk.turns.at(-1)
+  const last = talk.turns.findLast(turn => turn.status !== 'noted') || talk.turns.at(-1)
   begun = talk.turns.length > 0
+  asked = talk.turns.some(turn => !['noted', 'lost'].includes(turn.status))
   going = talk.going
   asking = last?.status === 'asking'
   const why = trouble || talk.why
-  const open = begun || going || why
+  const open = begun || going || why || key
   part('[data-empty]').hidden = Boolean(open)
   part('[data-talk]').hidden = !open
   bar()
@@ -155,26 +167,29 @@ function draw(talk) {
   // A word of progress changes its own row and nothing else, so what a person
   // is reading, has marked or is about to press stays as it is.
   const shape = JSON.stringify([sent, talk.key, talk.id, talk.where, going,
-    talk.turns.map(turn => turn.busy ? { ...turn, words: '', at: '' } : turn)])
+    talk.turns.map(turn => turn.busy ? { ...turn, words: '', usual: '', at: '' } : turn)])
   if (drawn === shape) {
-    if (last?.busy && part('.words')) part('.words').textContent = last.words
+    if (last?.busy && part('.words')) part('.words').textContent = progress(last)
     return
   }
   drawn = shape
   if (begun) part('h3').textContent = talk.id || talk.title || 'Triage'
   part('[data-where]').textContent = talk.where ? `The agent reads files in ${talk.where}.`
-    : begun ? 'From GitHub and this computer, computed by qmcp. No model read anything.' : ''
+    : talk.turns.some(turn => turn.proposal !== undefined) ? 'From GitHub and this computer, computed by qmcp. No model read anything.' : ''
   const rows = talk.turns.flatMap((turn, at) => drawTurn(turn, at, talk.title))
-  if (!begun && going) rows.push(waiting('asking the harness', Date.now()))
+  if (!begun && going) rows.push(waiting('asking qmcp', Date.now()))
   if (sent && last?.said !== sent) rows.push(make('li', 'mine', sent), waiting('sending', Date.now()))
   const list = part('ol')
   const held = list.contains(document.activeElement) ? document.activeElement.dataset.hold || 'gone' : ''
   list.replaceChildren(...rows)
   if (held) (list.querySelector(`[data-hold="${held}"]`) || part('h3')).focus({ preventScroll: true })
   // A new question or a new answer is brought into view; a word of progress is not.
-  const at = `${talk.key} ${rows.filter(row => row.className === 'mine').length} ${last?.status}`
+  const mine = rows.filter(row => row.className.startsWith('mine'))
+  const at = `${talk.key} ${mine.length} ${last?.status}`
   if (at !== reached) {
-    rows.findLast(row => row.className === 'mine')?.scrollIntoView({ block: 'start' })
+    // The first of a talk is shown from its heading; a later one from what was last said.
+    if (mine.length > 1) mine.at(-1).scrollIntoView({ block: 'start' })
+    else part('h3').scrollIntoView({ block: 'start' })
     news(last)
   }
   reached = at
@@ -218,7 +233,7 @@ async function press(act, text = '') {
   } catch {
     why = 'The dashboard did not answer, so that may not have been sent. See what the talk holds before you send it again.'
   }
-  if (act === 'say') sends.delete(of)
+  if (act === 'say' || act === 'note') sends.delete(of)
   if (of !== key) return taken
   trouble = why
   drawn = ''
@@ -234,23 +249,27 @@ async function press(act, text = '') {
 document.addEventListener('click', event => {
   const opener = event.target.closest('button[data-triage]')
   if (opener) {
+    const noting = opener.dataset.note !== undefined
     key = opener.dataset.triage
+    from = opener
+    back.hidden = false
     clearTimeout(timer)
     reads++                       // what is still coming is about the last one
     drawn = reached = trouble = ''
-    begun = asking = false
-    going = true
+    begun = asking = asked = false
+    going = !noting
     store.set('qm:triage', key)
     main.dispatchEvent(new CustomEvent('dock:show', { detail: 'triage' }))
     part('[data-empty]').hidden = true
     part('[data-talk]').hidden = false
-    part('h3').textContent = opener.getAttribute('aria-label').replace('Triage: ', '')
+    part('h3').textContent = opener.getAttribute('aria-label').replace(/^(Triage|Note): /, '')
     part('[data-where]').textContent = ''
-    part('ol').replaceChildren(waiting('asking the harness', Date.now()))
+    part('ol').replaceChildren(...(noting ? [] : [waiting('asking qmcp', Date.now())]))
     part('h3').focus()
     box.value = store.get(`qm:draft ${key}`)
     bar()
-    press('open')
+    if (!noting) press('open')
+    else { box.focus(); read() }
     return
   }
   const button = event.target.closest('button[data-say]')
@@ -260,31 +279,36 @@ document.addEventListener('click', event => {
   press(button.dataset.say)
 })
 
-part('form').addEventListener('submit', async event => {
-  event.preventDefault()
+/** Send what is typed: `say` asks the agent, `note` keeps it and asks nothing. */
+async function sendAs(act, button) {
   const text = box.value.trim()
-  if (!text || send.getAttribute('aria-disabled')) return
+  if (!text || button.getAttribute('aria-disabled')) return
   const of = key
   sends.set(of, text)
   box.value = ''
   store.set(`qm:draft ${of}`, '')
   bar()
-  part('ol').append(make('li', 'mine', text), waiting('sending', Date.now()))
+  part('ol').append(make('li', 'mine', text), waiting(act === 'note' ? 'keeping' : 'sending', Date.now()))
   part('ol').lastElementChild.scrollIntoView({ block: 'nearest' })
-  const taken = await press('say', text)
+  const taken = await press(act, text)
   // One that was not taken goes back where it was typed, unless more was typed since.
   if (!taken && !store.get(`qm:draft ${of}`)) {
     store.set(`qm:draft ${of}`, text)
     if (of === key && !box.value) box.value = text
   }
   bar()
-})
+}
+
+part('form').addEventListener('submit', event => { event.preventDefault(); return sendAs('say', send) })
+keep.addEventListener('click', () => sendAs('note', keep))
+back.addEventListener('click', () => { from?.scrollIntoView({ block: 'center' }); from?.focus({ preventScroll: true }) })
 
 box.addEventListener('input', () => { store.set(`qm:draft ${key}`, box.value); bar() })
 box.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
   event.preventDefault()
-  part('form').requestSubmit()
+  if (event.ctrlKey || event.metaKey) sendAs('note', keep)
+  else part('form').requestSubmit()
 })
 
 if (key) box.value = store.get(`qm:draft ${key}`)

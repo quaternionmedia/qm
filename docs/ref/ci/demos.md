@@ -239,10 +239,23 @@ that archives it. The page makes neither; archiving is a person's press, and
 **Done** beside the thing takes it off the list. A message typed after it goes
 to the model with those facts. A qmcp that lacks the tool is asked as above.
 
-The bar at the panel's foot takes a question at any time. Enter sends, and Shift
+**Note**, beside each thing, opens the same panel and asks nothing. What is
+typed there is kept with **Keep as a note**, or Ctrl with Enter: qmcp records it
+as an instruction for the thing's project and acts on nothing, so no question
+is asked and no model reads. A note can be kept at any time, while an answer is
+awaited too, and qmcp hands a project's notes to a later act.
+
+The bar at the panel's foot takes a question at any time. Enter asks, and Shift
 with Enter starts a line. What is typed is kept until it is sent, for each thing
 apart and across a reload. A message sent while qmcp is still on the last one
 waits in the bar.
+
+When something stops a talk the panel says the press or the command that gets
+past it: **Start** beside qmcp under Applications or `uv run qm dashboard
+--start harness` when qmcp is down, and the model service's own command when it
+is. A talk qmcp no longer holds says so and offers **Start again**. While a
+question waits or the model works, the panel says how long its last answers
+took. **Back to it in To do** returns to the thing the talk is about.
 
 **Check this answer**, under an answer, has qmcp put it to three readers, each on
 its own. qmcp asks first, as before. The panel then says how many agree, and

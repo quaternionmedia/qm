@@ -29,7 +29,7 @@ class Element {
 }
 
 const parts = Object.fromEntries(['textarea', 'form button', '[data-left]', '[data-empty]', '[data-talk]', '[data-news]',
-  'h3', '[data-where]', '[data-why]', 'ol', 'form'].map(name => [name, new Element(name)]))
+  'h3', '[data-where]', '[data-why]', 'ol', 'form', 'form [data-note]', '[data-back]'].map(name => [name, new Element(name)]))
 const main = new Element('main')
 const page = {}
 globalThis.document = {
@@ -56,7 +56,7 @@ globalThis.fetch = (url, options) => new Promise((give, fail) => {
 })
 
 const settle = () => new Promise(then => real(then, 2))
-const turn = (status, more) => ({ said: '', status, words: status, checks: false, checkers: [], reader: '', at: '',
+const turn = (status, more) => ({ said: '', status, words: status, checks: false, checkers: [], reader: '', at: '', usual: '',
   answer: status === 'done' ? 'ans' : '', offers: status === 'asking' ? ['approve', 'hold'] : [], busy: status === 'acting', ...more })
 const talk = (key, ...turns) => ({ key, title: key, id: key, why: '', where: turns.some(one => one.proposal) ? '' : 'w', turns,
   going: ['acting', 'asking'].includes(turns.at(-1)?.status) })
@@ -118,10 +118,10 @@ const steps = {
     await opened('A', turn('acting'))
     await open('B')
     assert.equal(timers.length, 0)
-    assert.match(parts.ol.textContent, /asking the harness/)
+    assert.match(parts.ol.textContent, /asking qmcp/)
     await answer('open', fine)
     await answer('B', { ...talk('B'), going: true })
-    assert.match(parts.ol.textContent, /asking the harness/)
+    assert.match(parts.ol.textContent, /asking qmcp/)
     type('q')
     assert.equal(parts['form button'].getAttribute('aria-disabled'), 'true')
   },
@@ -176,6 +176,54 @@ const steps = {
     const held = parts.ol.all().find(one => one.className === 'state proposal')
     assert.match(held.textContent, /Before you archive it: 2 open pull request/)
     assert.ok(!held.all().some(one => one.tag === 'a'))
+  },
+  async 'a note is kept at once, and asks nobody anything'() {
+    const button = new Element('button')
+    Object.assign(button.dataset, { triage: 'N', note: '' })
+    button.setAttribute('aria-label', 'Note: N')
+    page.click({ target: button })
+    await settle()
+    assert.ok(!waiting.some(one => one.act === 'open'), 'a note opens no question')
+    await answer('N', talk('N'))
+    assert.equal(box.disabled, false)
+    type('decided on Tuesday: keep it')
+    assert.equal(parts['form button'].getAttribute('aria-disabled'), 'true', 'nothing was asked, so nothing can follow it')
+    assert.equal(parts['form [data-note]'].getAttribute('aria-disabled'), null)
+    parts['form [data-note]'].heard.click(); await settle()
+    assert.equal(waiting.find(one => one.act)?.act, 'note')
+    await answer('note', fine)
+    await answer('N', talk('N', turn('noted', { said: 'decided on Tuesday: keep it', words: 'Kept as a note.' })))
+    const kept = parts.ol.all().find(one => one.className === 'mine kept')
+    assert.equal(kept.textContent, 'decided on Tuesday: keep it')
+    assert.match(parts.ol.textContent, /Kept as a note\./)
+    assert.equal(box.value, '')
+  },
+  async 'a note while a question waits leaves the question to answer, and Ctrl with Enter keeps one'() {
+    await opened('A', turn('asking', { usual: 'The last 3 took about 2 minutes each.' }))
+    assert.match(parts.ol.textContent, /The last 3 took about 2 minutes each\./)
+    type('note this')
+    assert.equal(parts['form button'].getAttribute('aria-disabled'), 'true')
+    box.heard.keydown({ key: 'Enter', ctrlKey: true, preventDefault() {} }); await settle()
+    await answer('note', fine)
+    await answer('A', talk('A', turn('asking'), turn('noted', { said: 'note this' })))
+    assert.ok(button('approve') && button('hold'), 'the question can still be answered')
+    assert.match(box.placeholder, /Answer the question above/)
+  },
+  async 'a talk qmcp no longer holds can be started again'() {
+    await opened('A', turn('lost', { words: 'qmcp no longer holds this one.', offers: ['forget'] }))
+    assert.match(parts.ol.textContent, /no longer holds/)
+    assert.equal(button('forget').textContent, 'Start again')
+    type('q')
+    assert.equal(parts['form button'].getAttribute('aria-disabled'), 'true')
+    page.click({ target: button('forget') }); await settle()
+    assert.equal(waiting.find(one => one.act)?.act, 'forget')
+  },
+  async 'the way back goes to the press that opened the talk'() {
+    await open('A')
+    assert.equal(parts['[data-back]'].hidden, false)
+    document.activeElement = null
+    parts['[data-back]'].heard.click()
+    assert.equal(document.activeElement.dataset.triage, 'A')
   },
   async 'markup in an answer is text'() {
     await opened('A', turn('done', { answer: '<b>x</b> and `y`' }))

@@ -370,19 +370,26 @@ def _triage(key: str, name: str) -> str:
     """The press that opens a talk about one thing, in the Triage panel."""
     e = html.escape
     return (f'<button type="button" data-triage="{e(key)}" data-hold="triage {e(key)}"'
-            f' aria-label="Triage: {e(name)}">Triage</button>')
+            f' aria-label="Triage: {e(name)}">Triage</button>'
+            f'<button type="button" data-triage="{e(key)}" data-note data-hold="note {e(key)}"'
+            f' aria-label="Note: {e(name)}">Note</button>')
 
 
 TRIAGE = (
     '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. It says what is '
     'known of the thing and what it would do, from facts where there are facts and from an '
-    'agent on this computer otherwise. It changes nothing.</p>'
-    '<div data-talk hidden><h3 tabindex="-1"></h3><p class="note" data-where></p>'
+    'agent on this computer otherwise. Press Note to keep a decision or a meeting note about '
+    'it, which asks no model. Neither changes the thing.</p>'
+    '<div data-talk hidden><h3 tabindex="-1"></h3>'
+    '<p class="note"><button type="button" data-back hidden>Back to it in To do</button>'
+    '<span data-where></span></p>'
     '<ol class="talk"></ol><p class="heard" data-news role="status"></p><p class="job failed" data-why role="status"></p></div>'
     '<form><label for="triage-say">Message</label>'
     f'<textarea id="triage-say" rows="1" maxlength="{triage.LONGEST}" disabled'
-    ' aria-describedby="triage-keys"></textarea><button aria-disabled="true">Send</button>'
-    '<p class="note"><span id="triage-keys">Enter sends, Shift and Enter starts a line</span>'
+    ' aria-describedby="triage-keys"></textarea><button aria-disabled="true">Ask</button>'
+    '<button type="button" data-note aria-disabled="true">Keep as a note</button>'
+    '<p class="note"><span id="triage-keys">Enter asks the agent. Ctrl and Enter keeps it as a '
+    'note, with no model. Shift and Enter starts a line.</span>'
     '<span data-left></span></p></form></div>')
 
 

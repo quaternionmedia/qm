@@ -35,6 +35,7 @@ class Harness:
         self.asked, self.status, self.run, self.down = [], "recorded", {"running": False}, False
         self.detail, self.old, self.taken = {}, False, False
         self.no_tool, self.fault, self.facts = False, None, FOUND
+        self.took, self.gone = [], set()
 
     def __call__(self, path, body=None):
         self.asked.append((path, body))
@@ -48,6 +49,10 @@ class Harness:
             return {"result": self.facts, "error": self.fault, "invocation_id": "v1"}
         if path.startswith("/v1/invocations/"):
             return {"id": "v1", "result": None if self.fault else self.facts, "error": self.fault}
+        if path.startswith("/v1/instructions?"):
+            return {"instructions": self.took}
+        if path.rsplit("/", 1)[-1] in self.gone:
+            raise triage.Unreachable("Instruction 'x' not found", 404)
         if path == "/v1/instructions":
             return {"id": f"i{sum(p == path for p, _ in self.asked)}"}
         if self.taken and path.endswith("/act"):
@@ -380,3 +385,77 @@ def test_a_repository_on_this_machine_is_still_read_by_the_agent(harness, talks)
     here = {**ON_HOST, "path": str(triage.manage.HERE)}
     talks.press("k", "open", "", ITEM, here)
     assert not sent(harness, "/v1/tools/repository_triage") and len(sent(harness, "/v1/instructions")) == 1
+
+
+def test_a_note_is_recorded_in_qmcp_and_nothing_acts_on_it(harness, talks):
+    """Mutation: act on the note, or refuse one until something was asked."""
+    assert talks.press("k", "note", " Decided 12 May: keep it. ", ITEM, ON_HOST) == (200, "")
+    made, = sent(harness, "/v1/instructions")
+    assert made["project"] == "old-thing" and made["source"] == "page"
+    assert "A note on the to-do item" in made["text"] and "Decided 12 May: keep it." in made["text"]
+    assert not any(path.endswith("/act") or path.startswith("/v1/tools/") for path, _ in harness.asked)
+    shown = talks.read("k")
+    turn, = shown["turns"]
+    assert (turn["status"], turn["said"], turn["offers"]) == ("noted", "Decided 12 May: keep it.", [])
+    assert "No model read it" in turn["words"] and not shown["going"] and shown["where"] == ""
+    assert talks.press("k", "note", "  ", ITEM, ON_HOST)[0] == 400
+    assert talks.press("k", "say", "and then?", ITEM, ON_HOST) == (404, "nothing has been asked about that yet")
+
+
+def test_a_note_while_a_question_waits_leaves_the_question_to_answer(harness, talks):
+    """Mutation: treat the note as the last turn, so the answer has nowhere to go."""
+    harness.status = "asking"
+    talks.press("k", "open", "", ITEM, None)
+    assert talks.press("k", "note", "Harpo said yes", ITEM, None) == (200, "")
+    first, note = talks.read("k")["turns"]
+    assert first["offers"] == list(triage.ANSWERS) and note["status"] == "noted"
+    assert talks.read("k")["going"]
+    assert talks.press("k", "approve", "", ITEM, None) == (200, "")
+    assert sent(harness, "/v1/human/responses")[0]["response"] == "approve"
+    assert talks.press("k", "open", "", ITEM, None) == (200, "") and len(sent(harness, "/v1/instructions")) == 2
+
+
+def test_triage_after_a_note_still_asks(harness, talks):
+    talks.press("k", "note", "first a note", ITEM, ON_HOST)
+    assert talks.press("k", "open", "", ITEM, ON_HOST) == (200, "")
+    assert [turn["status"] for turn in talks.read("k")["turns"]] == ["noted", "done"]
+    assert len(sent(harness, "/v1/tools/repository_triage")) == 1
+
+
+def test_a_talk_qmcp_no_longer_holds_says_so_and_starts_again(harness, talks):
+    """Mutation: show qmcp's own refusal, or keep the lost talk at a new press."""
+    talks.press("k", "open", "", ITEM, None)
+    assert talks.press("k", "forget", "", ITEM, None) == (409, "qmcp still holds this talk")
+    harness.gone = {"i1"}
+    shown = talks.read("k")
+    turn, = shown["turns"]
+    assert turn["status"] == "lost" and "no longer holds" in turn["words"]
+    assert turn["offers"] == ["forget"] and shown["why"] == "" and not shown["going"]
+    assert talks.press("k", "forget", "", ITEM, None) == (200, "")
+    assert len(sent(harness, "/v1/instructions")) == 2 and len(talks.read("k")["turns"]) == 1
+    assert talks.read("k")["turns"][0]["status"] == "recorded"
+
+
+def test_a_wait_says_how_long_the_last_ones_took(harness, talks):
+    """Mutation: count a check or a run that failed, or say nothing."""
+    def ran(seconds, status="done", runtime="local"):
+        return {"status": status, "runtime": runtime, "detail": {"outcome": {"elapsed_seconds": seconds}}}
+
+    harness.took = [ran(118), ran(143), ran(150), ran(9000, "failed"), ran(4000, runtime=None)]
+    harness.status = "asking"
+    talks.press("k", "open", "", ITEM, None)
+    assert talks.read("k")["turns"][0]["usual"] == "The last 3 took about 2 minutes each."
+    assert triage.lasting(30) == "under a minute" and triage.lasting(70) == "about a minute"
+    harness.status = "done"
+    assert talks.read("k")["turns"][0]["usual"] == ""
+
+
+def test_what_stopped_a_start_comes_with_the_way_past_it(harness, talks):
+    """Mutation: say only that it is down."""
+    assert "uv run qm dashboard --start harness" in triage.DOWN and "Start beside qmcp" in triage.DOWN
+    said = triage.why_not(["  [asking] x", "  i1  unresolved  stages: instruction > clone",
+                           "the local model service does not answer at http://127.0.0.1:11434"])
+    assert "stages" not in said and said.endswith("Start Ollama, or run `ollama serve`, then press Ask again.")
+    assert "stages" not in triage.why_not(["i1 failed stages: instruction > clone > budget", "it stopped"])
+    for status in ("refused", "unanswered"):
+        assert "nothing was read" in triage.WORDS[status]
