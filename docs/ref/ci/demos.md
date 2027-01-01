@@ -252,28 +252,33 @@ again every few minutes behind the page by `ci/pulls.py`. A row leaves by itself
 once its pull request is reviewed, closed, merged or marked ready. Where GitHub
 can no longer be read, the panel says so and gives the time of the last reading.
 
-**Pull requests**, the tab beside To do, counts every open pull request in the
-organisation under what happens to it next, so that a long list reads as a short
+**Pull requests**, the tab beside To do, sorts every open pull request in the
+organisation by what happens to it next, so that a long list reads as a short
 one. `ci/overview.py` puts each pull request in exactly one group:
 
 | Group | What a line is | The act |
 |---|---|---|
-| Waits for your review | one pull request | read it on GitHub |
+| Waiting for your review | one pull request | read it on GitHub |
 | Ready to merge | one pull request with no conflict and no failing check | `uv run qm merge` |
 | In a stack | one stack, with what its bottom waits for | settle the bottom |
-| Cannot merge as it stands | one pull request in conflict or failing a check | repair its branch, or close it |
+| Unable to merge as they stand | one pull request in conflict or failing a check | repair its branch, or close it |
 | Still being checked | one pull request | wait for the next reading |
-| Carries a decision record | one pull request on an `adr/` branch or into `project/<name>` | read the record |
-| A dependency update from a bot | one repository's updates | merge what passes, close the rest |
-| A draft gone quiet, or under way | one repository's drafts | finish, or close |
+| Decision records to read | one pull request on an `adr/` branch or into `project/<name>` | read the record |
+| Dependency updates from a bot | one repository's updates | merge what passes, close the rest |
+| Drafts gone quiet, or under way | one repository's drafts | finish, or close |
 | Opened by somebody else | one repository's | nothing |
 
 Whose move it is comes first: a review asked of the reader, a bot's and another
 person's are sorted before a stack is looked for. A line opens into its pull
-requests, each a link. Below the groups the same pull requests are counted by
+requests, each a link. Below the groups the same pull requests are listed by
 family and by repository, with the title of the last one each repository
-changed. The figures above them are how many are open, how many lines that
-comes to, and how many were opened, merged and closed in the last week.
+changed.
+
+The tab states no count. How much a line holds is seen by opening it, and a
+stack that holds most of a repository's open pull requests says so in words.
+How long ago is said the same way, in words such as *months ago*, and the last
+seven days as whether more were opened than were merged or closed. `/status.json`
+carries the figures under `overview`.
 
 The panel reads the host once a quarter of an hour: the open pull requests a
 page at a time, then the merge state and the checks of those whose group depends
@@ -358,6 +363,24 @@ reading. `ci/kept.py` keeps each one.
 A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.
+
+**Decided** reads back what has been decided and what waits on a person, and
+`ci/readback.py` draws it. Its first half is the notes kept with Note, under the
+project each was kept for and the day it was kept, the newest first. qmcp's
+`GET /v1/notes` lists them. A note kept from this dashboard shows the words as
+they were typed and a press that goes back to its entry in To do while To do
+holds that entry. **Settled** on a note records its settling in qmcp, as an
+instruction for the same project; the note then sits folded under Settled notes,
+and nothing here undoes that. Where qmcp is not running, or is one without the
+route, the panel says so and what to press.
+
+Its second half is what sessions left for a person: the close-out records in the
+folder `QM_CLOSEOUTS` names, or `.int/notes/closeout` beside the clone, and of
+each the sections whose heading holds the first name git commits under on this
+machine. The panel changes none of those files, and a line leaves it when its
+file no longer holds it. On a machine with no such folder that half is not
+drawn. Neither half is written anywhere: the reading is kept in the page's
+process, and `/status.json` has it under `decided`.
 
 **Monitor** is the work under way, added up: the agents open on this machine and
 whether each is working, every pull request that changed in the last week with
