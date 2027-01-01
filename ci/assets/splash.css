@@ -190,7 +190,7 @@ section[data-panel="overview"] .pulls li { display: block; padding: 2px 0; }
   section[data-panel="overview"] .brief li { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---- the header's counts, and Home ---- */
+/* ---- the header's names, and Home ---- */
 #status button, button.go {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   text-decoration: underline dotted; text-underline-offset: 3px;

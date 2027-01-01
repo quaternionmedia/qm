@@ -370,10 +370,24 @@ def _many(n: int, one: str, more: str) -> str:
 
 
 def _count(words: str, panel: str, at: str = "") -> str:
-    """A count in the header, as a press that opens what it counts."""
+    """A name in the header, as a press that opens what it names."""
     e = html.escape
     return (f'<button type="button" data-show="{e(panel)}"' + (f' data-at="{e(at)}"' if at else "")
             + f">{e(words)}</button>")
+
+
+SEP = " \u00b7 "
+
+
+def _tally(some: list[dict], steps: list[dict] | None) -> str:
+    """The header's line of what runs here: each application by name, once.
+    An unidentified port is named here only where To do has no step for it."""
+    names = list(dict.fromkeys(o["name"] for o in some if o["known"]))
+    found = [_count(name, welcome.PANEL, "home-running") for name in names]
+    asked = any(s["key"].startswith("port-") for s in steps or [])
+    if not asked and any(not o["known"] for o in some):
+        found.append(_count("a port to identify", welcome.PANEL, "home-unidentified"))
+    return "Running: " + SEP.join(found) if found else "Nothing running"
 
 
 def concerns(row: dict) -> list[str]:
@@ -393,7 +407,7 @@ def _fold(key: str, summary: str, body: str) -> str:
 
 
 def _triage(key: str, name: str) -> str:
-    """The press that opens a talk about one thing, in the Triage panel."""
+    """The press that opens a talk about one entry, in the Triage panel."""
     e = html.escape
     return (f'<button type="button" data-triage="{e(key)}" data-hold="triage {e(key)}"'
             f' aria-label="Triage: {e(name)}">Triage</button>'
@@ -402,10 +416,10 @@ def _triage(key: str, name: str) -> str:
 
 
 TRIAGE = (
-    '<div data-triage-pane><p data-empty>Press Triage beside anything in To do. It says what is '
-    'known of the thing and what it would do, from facts where there are facts and from an '
+    '<div data-triage-pane><p data-empty>Press Triage beside a repository or a pull request in To do. It says what is '
+    'known of it and what it would do, from facts where there are facts and from an '
     'agent on this computer otherwise. Press Note to keep a decision or a meeting note about '
-    'it, which asks no model. Neither changes the thing.</p><div data-needs></div>'
+    'it, which asks no model. Neither changes it.</p><div data-needs></div>'
     '<div data-talk hidden><h3 tabindex="-1"></h3>'
     '<p class="note"><button type="button" data-back hidden>Back to it in To do</button>'
     '<span data-where></span></p>'
@@ -420,7 +434,7 @@ TRIAGE = (
 
 
 def _links(one: dict) -> str:
-    """The pages a thing is on, each by what it is called."""
+    """The pages an entry is on, each by what it is called."""
     links = "".join(f'<a href="{html.escape(x["url"])}">{html.escape(x["said"])}</a>' for x in one.get("links") or [])
     return f'<span class="links">{links}</span>' if links else ""
 
@@ -462,7 +476,7 @@ def _todo(steps: list[dict], rows: dict[str, dict], known: set[str]) -> str:
                  if step["every"] else "")
         if not step["items"]:
             every += f'<div class="acts">{_triage(step["key"], step["title"])}</div>'
-        out.append(f'<li><h3>{e(step["title"])}</h3><p>{systems.code(step["how"])}</p>'
+        out.append(f'<li><h3 id="todo-{e(step["key"])}" tabindex="-1">{e(step["title"])}</h3><p>{systems.code(step["how"])}</p>'
                    + every + _run(step["command"], step["where"]) + body + "</li>")
     yours = "".join(o for o, step in zip(out, steps) if step["whose"] == todo.YOURS)
     roster = [o for o, step in zip(out, steps) if step["whose"] == todo.ROSTER]
@@ -633,10 +647,6 @@ def page(document: dict) -> str:
     yet: its panels say so, and none of them states a figure."""
     up, unidentified = document["up"], document["unidentified"]
     up += sum(p["up"] for one in document.get("setups") or [] for p in one["parts"])
-    tally = ("Nothing is running." if not up and not unidentified else
-             _count(f"{up} running", welcome.PANEL, "home-running")
-             + (", " + _count(f"{unidentified} unidentified", welcome.PANEL, "home-unidentified")
-                if unidentified else ""))
     read_yet, cloned_yet = document["generated_at"] is not None, document["repositories"] is not None
     stale, rows = document["stale"], document["repositories"] or []
     distro = os.environ.get("WSL_DISTRO_NAME")      # its window stands beside Windows' own
@@ -647,6 +657,7 @@ def page(document: dict) -> str:
     by_id, work = {r["id"]: r for r in rows}, document.get("work")
     joined = systems.read()
     steps = to_do(document, joined) if read_yet and cloned_yet else None
+    tally = _tally(welcome.running(document), steps)
     clones = sum(1 for r in rows if r["state"] != manage.ABSENT)
     machine = (f'This one runs {html.escape(platform.system())} {html.escape(platform.release())}, with '
                f'{_many(clones, "clone", "clones")} and {_many(up, "application", "applications")} up.')
@@ -660,9 +671,9 @@ def page(document: dict) -> str:
                  f'{taken.astimezone():%H:%M:%S}</time>'
                  + (", <span data-running>reading again</span>" if document.get("late") else "") + "</p>")
     if steps is not None:
-        mine = todo.own(steps)
-        as_of = (f'<p>{_count(_many(len(mine), "thing", "things") + " to do", "todo") if mine else "Nothing to do"}</p>'
-                 + as_of)
+        mine = todo.groups(steps)
+        as_of = ("<p>" + ("To do: " + SEP.join(_count(g["name"], "todo", f'todo-{g["key"]}') for g in mine)
+                          if mine else "Nothing to do") + "</p>" + as_of)
     waits = _reading("the applications here")
     first = welcome.first(document.get("welcome"))
     home = welcome.panel(document, joined, _controls, _run, _button, _reading)
@@ -781,7 +792,7 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
             return self.answer(status, "application/json", json.dumps({"said": said}))
 
         def triage(self, body: bytes) -> None:
-            """A press or a message in a talk. What the thing is comes from
+            """A press or a message in a talk. What it is about comes from
             this machine's own list; the page names it by key."""
             try:
                 asked = json.loads(body) if len(body) <= 4 * triage.LONGEST else None
@@ -789,7 +800,7 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 if not all(isinstance(x, str) for x in (key, act, text)):
                     raise TypeError
             except (ValueError, TypeError, KeyError, AttributeError):
-                return self.answer(400, "text/plain", "a press names a thing and an act\n")
+                return self.answer(400, "text/plain", "a press names what it is about and an act\n")
             if not talks:
                 return self.answer(404, "text/plain", "no talk is kept here\n")
             rows = estate.now()

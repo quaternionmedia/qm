@@ -211,9 +211,12 @@ requests they opened, the clones with work no other machine holds.
 |---|---|---|
 | That a person has looked round | `welcome.json`, beside what the dashboard keeps | one date |
 
-Each count in the header is a press. The things to do open To do. The running
-and the unidentified open Home at the list of exactly what they count, where an
-unidentified one has the command that names the program holding its port.
+The header states no figure. Its first line names each group To do holds for
+this person, and its second each application that runs here; either says so
+where there is none. Each name is a press: a group opens To do at its step, and
+an application opens Home at the list of what runs. A port nothing has
+identified is a group of To do, with the command that names the program
+holding it.
 
 While Triage's agent lacks something, Home and the Triage panel both show its
 set-up path: qmcp with the press that clones, installs or starts it, then a
@@ -223,13 +226,13 @@ dials that service's port and asks it nothing.
 Home cannot tell that a step was taken, and it compares nothing with an earlier
 visit.
 
-**To do** holds what needs a person: each thing, what to
+**To do** holds what needs a person: each step, what to
 do about it, and the press or the command that does it. `ci/todo.py` decides
 what is there and in what order. A computer that GitHub cannot be read from has
 that as its first step, with the command that signs it in. What the roster and
 the host disagree about is upkeep of the organisation's list and not of this
 computer: it is folded under **Keeping the roster**, and the header does not
-count it.
+name it.
 
 | It lists | Its way out |
 |---|---|

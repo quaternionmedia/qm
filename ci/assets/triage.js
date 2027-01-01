@@ -1,4 +1,4 @@
-// The talk about one thing on the To do list. `ci/triage.py` holds it, and
+// The talk about one entry on the To do list. `ci/triage.py` holds it, and
 // qmcp behind that; this opens it, draws it, and sends what is typed. Every
 // word drawn is set as text, never as markup: a model wrote some of them.
 const main = document.querySelector('main[data-dock]')

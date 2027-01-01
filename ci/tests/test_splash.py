@@ -137,7 +137,7 @@ def test_what_a_run_file_says_is_escaped_on_the_page():
     text = "<script>alert(1)</script>"
     said = splash.page({**splash.read(
         collected(row(text, 9000, session=text, why=text)), silent), "repositories": []})
-    assert "<script>alert" not in said and said.count("&lt;script&gt;alert") == 5
+    assert "<script>alert" not in said and said.count("&lt;script&gt;alert") == 6
 
 
 def test_what_is_running_comes_first():
@@ -358,7 +358,7 @@ def test_the_page_is_drawn_before_the_machine_has_been_read(monkeypatch):
         status, text = ask(server.server_port, "/")
         assert status == 200 and "Reading the clones here" in text and "Reading the applications here" in text
         assert "data-running" in text and 'class="map"' in text
-        for figure in ("Nothing to do", "Nothing needs you", "Nothing is running", "No repository is cloned",
+        for figure in ("Nothing to do", "Nothing needs you", "Nothing running", "Running:", "To do:", "No repository is cloned",
                        "No other server", "0 clones", " to do<"):
             assert figure not in text
         ports.set()

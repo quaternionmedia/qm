@@ -12,7 +12,7 @@ let timer = null
 const again = () => main.dispatchEvent(new Event('dock:again'))
 
 /** Read the page every second while something is under way, then say how each
- * thing pressed here ended: its row may be out of sight. */
+ * press here ended: its row may be out of sight. */
 function follow() {
   clearInterval(timer)
   timer = setInterval(() => {
@@ -54,7 +54,7 @@ document.addEventListener('click', async event => {
 if (running()) follow()
 
 // A press that shows a panel, and a place in it where it names one: the
-// header's counts, and the doors and links of Home.
+// header's names, and the doors and links of Home.
 document.addEventListener('click', event => {
   const button = event.target.closest('button[data-show]')
   if (!button) return

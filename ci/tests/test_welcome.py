@@ -6,6 +6,7 @@ file in the test's folder, so nothing here reads this machine or its state.
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -60,7 +61,7 @@ def test_a_first_run_opens_on_home_and_says_what_this_is():
     assert "data-first-run" in home and welcome.HEADLINE in home and welcome.MAKES in home
     assert json.loads(text.split('data-layout="')[1].split('"')[0].replace("&quot;", '"'))["row"][0]["stack"][:2] == [
         "home", "todo"]
-    assert "Three things for a first hour" in home and 'data-act="toured"' in home
+    assert "Your first hour" in home and 'data-act="toured"' in home
 
 
 def test_looking_round_is_kept_and_home_then_says_what_is_yours(tmp_path):
@@ -106,21 +107,83 @@ def test_each_family_that_stands_alone_is_a_door_with_its_own_counts():
         {"name": "play", "drives": "play", "more": "", "members": 1, "here": 0}]
 
 
-def test_the_headers_counts_are_presses_and_home_lists_exactly_what_they_count():
-    """Mutation: leave a count as words, or list fewer than it counts."""
+def test_the_header_names_what_there_is_and_each_name_is_a_press():
+    """Mutation: put a count back, name a group To do does not hold, or list
+    in Home fewer than the header names."""
     found = document(row("qm", 9000, session="somebody"), pulls=SIGNED_OUT)
     found["surfaces"][0].update(state="held", url="http://127.0.0.1:1/", note="")
     found.update(up=1, unidentified=1)
     text = splash.page(found)
     status = text.split('<div id="status">')[1].split("</div>")[0]
-    assert '<button type="button" data-show="home" data-at="home-running">1 running</button>' in status
-    assert 'data-show="home" data-at="home-unidentified">1 unidentified</button>' in status
-    assert 'data-show="todo">' in status
+    said = re.sub(r"<[^>]+>", "", status.split('<p class="checked">')[0])
+    assert said == "To do: GitHub sign-in\u00b7".replace("\u00b7", "") + "Running: qm \u00b7 a port to identify"
+    assert not re.search(r"\d", said)
+    assert '<button type="button" data-show="todo" data-at="todo-host">GitHub sign-in</button>' in status
+    assert '<button type="button" data-show="home" data-at="home-running">qm</button>' in status
+    assert 'data-show="home" data-at="home-unidentified">a port to identify</button>' in status
+    assert 'id="todo-host"' in panel(text, "todo")
     home = panel(text, "home")
     assert 'id="home-running"' in home and 'id="home-unidentified"' in home
     listed = welcome.running(found)
     assert [one["known"] for one in listed] == [False, True] and "started by somebody" in home
     assert f'uv run qm instances --port {found["surfaces"][0]["port"]}' in home
+
+
+def test_the_header_names_each_group_once_and_a_port_where_to_do_asks_about_it():
+    """Mutation: name a port in both lines, or name each of two ports."""
+    rows = [{**repository("kept", acts=[]), "only_here": 2, "dirty": 0}]
+    steps = todo.steps(rows, 0, [9001], [{"id": "odd", "title": "in no family", "how": "Give it one."}],
+                       pulls={"reviews": [{"id": "a", "said": "", "links": []}], "drafts": []})
+    assert [g["name"] for g in todo.groups(steps)] == ["reviews waiting", "work not pushed", "a port to identify"]
+    assert todo.groups(steps)[-1]["key"] == "port-9001"
+    two = todo.steps([], 0, [9001, 9002], [])
+    assert [g["name"] for g in todo.groups(two)] == ["ports to identify"]
+    running = [{"name": "qmcp", "known": True}, {"name": "joe", "known": True}, {"name": "joe", "known": True},
+               {"name": "x", "known": False}]
+    words = lambda html: re.sub(r"<[^>]+>", "", html)                       # noqa: E731
+    assert words(splash._tally(running, steps)) == "Running: qmcp \u00b7 joe"
+    assert words(splash._tally(running, [])) == "Running: qmcp \u00b7 joe \u00b7 a port to identify"
+    assert splash._tally([], steps) == "Nothing running"
+    assert all(step["group"] and step["group"] == step["group"].strip() for step in steps)
+
+
+SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/assets/splash.js", "ci/assets/triage.js",
+            "ci/assets/systems.js", "ci/assets/space/space.js", "ci/assets/dock/dock.js")
+AWAITS = {"ci/splash.py": ["draws three things in every front end, and checks that they agree"]}
+"""A text a person has yet to approve the rewording of. It leaves this list with its word."""
+
+
+def texts(path: Path) -> list[str]:
+    """Every string a Python file holds but its docstrings, or a script with its comments taken out."""
+    source = path.read_text(encoding="utf-8")
+    if path.suffix != ".py":
+        return [re.sub(r"/\*.*?\*/|(?<![:\\])//[^\n]*", "", source, flags=re.S)]
+    tree = ast.parse(source)
+    docs = {id(node.body[0].value) for node in ast.walk(tree)
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant)}
+    docs |= {id(node.value) for node in ast.walk(tree)                      # a string that documents a name
+             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)}
+    return [node.value for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs]
+
+
+def vague(text: str) -> list[str]:
+    return re.findall(r"(?<![A-Za-z])things?(?![A-Za-z])", text, flags=re.I)
+
+
+def test_no_text_the_page_shows_calls_anything_a_thing():
+    """Mutation: write "3 things to do" in the header, and this names the file."""
+    assert vague("One thing. Two Things, and a thing's name.") == ["thing", "Things", "thing"]
+    assert not vague("something, nothing, anything, everything, Nothing to do, plaything")
+    root = Path(splash.__file__).resolve().parent.parent
+    for name in SHOWN_IN:
+        found = texts(root / name)
+        assert found, name
+        waiting = AWAITS.get(name, [])
+        assert all(w in found for w in waiting), f"{name}: a text in AWAITS is gone, so take it off the list"
+        said = [t for t in found if t not in waiting and vague(t)]
+        assert not said, f"{name}: {said}"
 
 
 def test_the_first_application_is_one_that_is_up_then_one_a_press_brings():

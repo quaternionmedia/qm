@@ -10,7 +10,7 @@ every figure is counted as the page is drawn.
 `welcome.json`, beside what the dashboard keeps, holds the one fact this adds:
 when the press was made. It names nothing, and no tracked file is written.
 
-The header's counts lead here: `running` lists exactly what they count, and
+The header's names lead here: `running` lists exactly what it names, and
 says of each unidentified one what that means and what names it.
 
 What this cannot do: know that a step was taken, or say what changed since a
@@ -108,7 +108,7 @@ def doors(joined: dict, rows: list[dict]) -> list[dict]:
 
 
 def running(document: dict) -> list[dict]:
-    """Everything the header counts as running or unidentified, each once."""
+    """Everything the header names as running, and each unidentified port, once."""
     found = [{"name": e["repo"], "what": e["what"], "url": e["url"], "port": e["port"],
               "known": e["state"] == "up"} for e in document["surfaces"] if e["state"] in ("up", "held")]
     # What a run-file declares says how it was recognised, which is not what it is.
@@ -207,7 +207,7 @@ def _doors(some: list[dict]) -> str:
 
 
 def _running(some: list[dict], run) -> str:
-    """What runs here now. Its headings are where the header's counts lead."""
+    """What runs here now. Its headings are where the header's names lead."""
     e = html.escape
     known, unknown = [o for o in some if o["known"]], [o for o in some if not o["known"]]
 
@@ -258,7 +258,7 @@ def _steps(document: dict, rows: dict[str, dict], joined: dict, controls, run) -
         three = '<p class="note" data-running>Reading the pull requests on GitHub...</p>'
     else:
         three = f'<p class="links">{issues}</p>'
-    return ('<h3>Three things for a first hour</h3><ol class="first">'
+    return ('<h3>Your first hour</h3><ol class="first">'
             f"<li><h4>See one application work</h4>{one}</li>"
             f"<li><h4>Read one family</h4>{two}</li>"
             f"<li><h4>Find a pull request that is yours, or take a first one</h4>{three}</li></ol>")
@@ -271,7 +271,7 @@ def _needs(some: list[dict], controls, run) -> str:
         return ""
     e = html.escape
     return ('<div data-triage-needs><h3>Set up Triage</h3>'
-            "<p>Triage talks a thing over with an agent on this computer. Note needs none of this.</p>"
+            "<p>Triage asks an agent on this computer about a To do entry. Note needs none of this.</p>"
             '<ol class="how">' + "".join(
                 f'<li><p><span class="name">{e(one["what"])}</span> '
                 f'<span class="state {"up" if one["met"] else ""}">{e(one["state"])}</span></p>'
@@ -310,7 +310,7 @@ def panel(document: dict, joined: dict, controls, run, button, reading) -> dock.
     if first(kept):
         body = (f'<div data-first-run><p class="eyebrow">Welcome to Quaternion Media</p>'
                 f'<h3 class="hero">{html.escape(HEADLINE)}</h3>'
-                f"<p>{html.escape(MAKES)} {html.escape(EACH)} A family is the repositories that drive one thing.</p></div>"
+                f"<p>{html.escape(MAKES)} {html.escape(EACH)} A family is the repositories that work together to accomplish one job.</p></div>"
                 + _doors(some)
                 + (_steps(document, by_name, joined, controls, run) if read_yet else "")
                 + now + wants
