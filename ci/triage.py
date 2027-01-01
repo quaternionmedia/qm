@@ -5,6 +5,20 @@ machine and the host know of it, and what to answer. qmcp keeps it with the
 project's earlier ones, which the agent is told, and asks a person before
 anything runs; the page shows that question, and sends the answer pressed.
 
+**A repository that is not on this machine is not put to a model.** What a
+person asks of it are facts: is it empty, what replaces it, what still names
+it. qmcp's `repository_triage` tool computes them from the host and this
+clone, so the answer comes at once and nobody is asked first. It carries the
+act of archiving as a proposal: the command and the page, for a person to
+press. Nothing here archives. A message typed after it goes to the agent with
+those facts.
+
+**A note needs no model.** A press on Keep as a note records what was typed
+as an instruction in qmcp, for the thing's project, and acts on nothing: no
+question is asked and nothing reads. It can be kept at any time, while an
+answer is awaited too. qmcp hands a project's earlier instructions to a later
+act, so the agent is told the notes.
+
 **What the agent may do.** Read files, in the clone the thing is about, or in
 this one where that is not on this machine. The runtime is qmcp's `local`: the
 model on this machine, whose tools cannot write. What it says is a proposal;
@@ -43,6 +57,9 @@ HARNESS = f"http://{instances.HOST}:{dashboard.BY_NAME['harness'].port}"
 KEPT = dashboard.STATE.parent / "triage.json"
 RUNTIME = "local"
 CHECK = "topology-crosscheck"
+FACTS = "repository_triage"     # qmcp's tool: what the host and this clone say of a repository
+FACT_SECONDS = 60               # it asks the host twice
+HOST_PAGES = "https://github.com/"
 ANSWERS = ("approve", "hold")
 SAID_BY = "a person, on the QM dashboard"
 KNOWN = 1500        # characters of what is known; the model's window is small
@@ -51,8 +68,19 @@ HEARD = 30          # seconds the harness is given to act on an answer
 
 WORDS = {"recorded": "It did not start.", "unresolved": "It did not start.",
          "asking": "waiting for your answer", "consented": "starting", "acting": "working",
-         "refused": "held, so nothing ran", "unanswered": "nobody answered in time, so nothing ran",
-         "done": "answered", "failed": "it failed"}
+         "refused": "You pressed Do not, so nothing was read.",
+         "unanswered": "Nobody answered the question in time, so nothing was read.",
+         "done": "answered", "failed": "It failed.",
+         "noted": "Kept as a note in qmcp. No model read it.",
+         "lost": "qmcp no longer holds this one, so what was said is gone."}
+STARTS = "uv run qm dashboard --start harness"
+DOWN = ("qmcp is not running. Press Start beside qmcp under Applications, or run "
+        f"`{STARTS}`, then press Ask again.")
+# What a run that could not start said, and the one thing that gets past it.
+WAYS = (("model service does not answer", "Start Ollama, or run `ollama serve`, then press Ask again."),
+        ("is not served here", "Run the `ollama pull` it names, then press Ask again."),
+        ("is not ready", "Run `uv run qmcp localmodel check` in qmcp to see why, then press Ask again."))
+USUAL_AGE = 120     # seconds a reading of how long an act takes is kept
 GOING = ("asking", "consented", "acting")
 
 
@@ -70,7 +98,8 @@ def ask(path: str, body: dict | None = None) -> dict:
         HARNESS + path, headers={"Content-Type": "application/json"},
         data=None if body is None else json.dumps(body).encode("utf-8"))
     try:
-        with urllib.request.urlopen(asked, timeout=10) as answer:
+        with urllib.request.urlopen(
+                asked, timeout=FACT_SECONDS if path.startswith("/v1/tools/") else 10) as answer:
             return json.load(answer)
     except urllib.error.HTTPError as error:
         try:
@@ -80,8 +109,7 @@ def ask(path: str, body: dict | None = None) -> dict:
         raise Unreachable(said if isinstance(said, str) else
                           f"the harness answered {error.code}", error.code) from error
     except (OSError, ValueError) as error:
-        raise Unreachable("The harness is not running. Start qmcp under Applications, "
-                          "then try again.") from error
+        raise Unreachable(DOWN) from error
 
 
 def known(row: dict | None) -> str:
@@ -138,8 +166,35 @@ def why_not(output: list[str]) -> str:
     """What a run that ended before anybody was asked said of it, without the
     lines that say where it got to or what it spent."""
     kept = [line.strip() for line in output if line.strip() and not re.match(
-        r"\s*(\[|summary:|clone:|consent:|This budget|\d+ of \d+ authorised)|.*  stages: ", line)]
-    return "\n".join(kept)[-400:]
+        r"\s*(\[|summary:|clone:|consent:|This budget|\d+ of \d+ authorised)|.*\bstages: ", line)]
+    said = "\n".join(kept)[-400:]
+    way = next((to for words, to in WAYS if words in said), "")
+    return f"{said}\n{way}" if way else said
+
+
+def lasting(seconds: float) -> str:
+    """A length of time, as a person says it."""
+    minutes = round(seconds / 60)
+    return ("under a minute" if seconds < 45 else "about a minute" if minutes <= 1 else
+            f"about {minutes} minutes")
+
+
+def asked(talk: dict) -> dict | None:
+    """The last turn that asks something. A note asks nothing."""
+    return next((turn for turn in reversed(talk["turns"]) if not turn.get("note")), None)
+
+
+def proposed(result: dict) -> dict | None:
+    """The act a person may make, as the page shows it: a command to copy and
+    a page on the host to open. None where there is nothing left to do."""
+    act = result.get("proposal") or {}
+    if result.get("suggests") == "nothing" or not act.get("command"):
+        return None
+    page = str(act.get("page") or "")
+    return {"act": str(act.get("act") or ""), "command": str(act["command"]),
+            "page": page if page.startswith(HOST_PAGES) else "",
+            "suggested": result.get("suggests") == "archive",
+            "holds": [str(one) for one in act.get("holds") or []]}
 
 
 STANDS = {"yes": "agrees", "no": "disagrees", "none": "not counted"}
@@ -173,6 +228,7 @@ class Triage:
         self.lock = threading.Lock()
         self.sending: set[str] = set()          # the talks a turn is being added to
         self.answered: dict[str, float] = {}    # the questions answered here, and when
+        self.usually: tuple[float, str] = (float("-inf"), "")
 
     def _load(self) -> dict[str, dict]:
         try:
@@ -190,6 +246,41 @@ class Triage:
             self.kept.parent.mkdir(parents=True, exist_ok=True)
             self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
 
+    def usual(self) -> str:
+        """How long the agent's last few answers took, in a sentence, or nothing
+        where none is on record. Asked for once in a while, not at each reading."""
+        at, said = self.usually
+        if time.monotonic() - at < USUAL_AGE:
+            return said
+        took = sorted(
+            seconds for row in self.ask("/v1/instructions?limit=50").get("instructions") or []
+            if row.get("status") == "done" and row.get("runtime") == RUNTIME
+            and (seconds := ((row.get("detail") or {}).get("outcome") or {}).get("elapsed_seconds")))
+        said = f"The last {len(took)} took {lasting(took[len(took) // 2])} each." if len(took) > 1 else (
+            f"The last one took {lasting(took[0])}." if took else "")
+        self.usually = (time.monotonic(), said)
+        return said
+
+    def _note(self, key: str, item: dict, row: dict | None, text: str) -> None:
+        """Keep what was typed in qmcp, against the thing's project. Nothing acts on it."""
+        made = self.ask("/v1/instructions", {
+            "text": f"A note on the to-do item {item['title']}: {item['id']}. {text}",
+            "source": "page", "project": (row or {}).get("name") or item["id"] or "qm"})
+        with self.lock:
+            talks = self._load()
+            talk = talks.setdefault(key, {"turns": []})
+            talk.update(id=item["id"], title=item["title"],
+                        cwd=talk.get("cwd") or str((row or {}).get("path") or manage.HERE))
+            talk["turns"].append({"instruction": made["id"], "said": text, "note": True})
+            self.kept.parent.mkdir(parents=True, exist_ok=True)
+            self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
+
+    def _forget(self, key: str) -> None:
+        with self.lock:
+            talks = self._load()
+            talks.pop(key, None)
+            self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
+
     def _send(self, key: str, item: dict, row: dict | None, text: str, said: str,
               checks: bool = False) -> str:
         """Record a turn and start it. What stopped it from starting is returned:
@@ -202,6 +293,37 @@ class Triage:
             self._act(made["id"], cwd, checks)
         except Unreachable as error:
             return str(error)
+        return ""
+
+    def _facts(self, key: str, item: dict, asked: dict, again: bool = False) -> str:
+        """Have qmcp compute what is known of a repository, and keep the call
+        as the talk's turn. No model runs, so nobody is asked first."""
+        made = self.ask(f"/v1/tools/{FACTS}", {"input": asked})
+        with self.lock:
+            talks = self._load()
+            talk = talks.setdefault(key, {"turns": []})
+            talk.update(id=item["id"], title=item["title"], cwd=asked["where"])
+            turn = {"invocation": made["invocation_id"], "input": asked, "said": ""}
+            if again and talk["turns"]:
+                talk["turns"][-1] = turn
+            else:
+                talk["turns"].append(turn)
+            self.kept.parent.mkdir(parents=True, exist_ok=True)
+            self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
+        return ""
+
+    def _known(self, talk: dict) -> str:
+        """What the talk's facts turn found, for a message that follows it."""
+        for turn in talk["turns"]:
+            if turn.get("invocation"):
+                try:
+                    result = self.ask(f"/v1/invocations/{turn['invocation']}").get("result") or {}
+                except Unreachable:
+                    return ""
+                says = " ".join(result.get("says") or [])[:KNOWN]
+                return (f" What is known, from the host and this clone: {says} You cannot archive"
+                        " or change anything; if asked to, say that it is the person's to do."
+                        if says else "")
         return ""
 
     def _act(self, instruction: str, cwd: str, checks: bool) -> None:
@@ -220,7 +342,7 @@ class Triage:
 
         One press at a time adds to a talk: a second would find the first not
         there yet, and start another beside it."""
-        if act not in ("open", "say", "check"):
+        if act not in ("open", "say", "check", "note", "forget"):
             return self._press(key, act, text, item, row)
         with self.lock:
             if key in self.sending:
@@ -236,14 +358,35 @@ class Triage:
                row: dict | None) -> tuple[int, str]:
         try:
             talk = self._load().get(key)
+            if act == "note":
+                text = text.strip()
+                if not text or len(text) > LONGEST:
+                    return 400, f"a note has from 1 to {LONGEST} characters"
+                if not (talk or item):
+                    return 404, "that is no longer on the list"
+                self._note(key, talk or item, row, text)
+                return 200, ""
+            if act == "forget":
+                if talk and not any(turn["status"] == "lost" for turn in self.read(key)["turns"]):
+                    return 409, "qmcp still holds this talk"
+                self._forget(key)
+                talk, act = None, "open"
+            last = asked(talk) if talk else None
             if act == "open":
-                if talk:
+                if last:
                     return 200, ""
                 if not item:
                     return 404, "that is no longer on the list"
                 here = bool(row and row.get("path"))
+                if row and not here and row.get("on_host") and row.get("name") and row.get("org"):
+                    try:
+                        return 200, self._facts(key, item, {
+                            "repository": f"{row['org']}/{row['name']}", "where": str(manage.HERE)})
+                    except Unreachable as error:
+                        if error.code != 404:       # a qmcp without the tool asks the agent
+                            raise
                 return 200, self._send(key, item, row, wording(item, self.known(row), here), "")
-            elif not talk:
+            elif not last:
                 return 404, "nothing has been asked about that yet"
             elif act == "say":
                 text = text.strip()
@@ -253,32 +396,71 @@ class Triage:
                     return 409, "it is still on the last one"
                 return 200, self._send(
                     key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
-                    f"About the to-do item {talk['title']}: {talk['id']}. {text}", text)
+                    f"About the to-do item {talk['title']}: {talk['id']}.{self._known(talk)} {text}",
+                    text)
             elif act == "check":
                 shown = self.read(key)
                 if shown["why"] and len(shown["turns"]) < len(talk["turns"]):
                     return 502, shown["why"]
-                last = shown["turns"][-1]
-                if "check" not in last["offers"]:
+                answer = next(turn for turn in reversed(shown["turns"]) if turn["status"] != "noted")
+                if "check" not in answer["offers"]:
                     return 409, "there is no answer to check"
                 return 200, self._send(
                     key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
-                    f"About {talk['id'] or talk['title']}: {last['answer'][:LONGEST]}",
+                    f"About {talk['id'] or talk['title']}: {answer['answer'][:LONGEST]}",
                     "Check this answer.", checks=True)
+            elif act == "again" and last.get("invocation"):
+                return 200, self._facts(key, talk, last["input"], again=True)
             elif act == "again":
-                self._act(talk["turns"][-1]["instruction"], talk["cwd"], talk["turns"][-1].get("checks", False))
+                self._act(last["instruction"], talk["cwd"], last.get("checks", False))
             elif act in ANSWERS:
-                last = self.ask(f"/v1/instructions/{talk['turns'][-1]['instruction']}")
-                if last["status"] != "asking" or not last.get("consent_request_id"):
+                if last.get("invocation"):
                     return 409, "nothing is waiting for that answer"
-                self.ask("/v1/human/responses", {"request_id": last["consent_request_id"],
+                held = self.ask(f"/v1/instructions/{last['instruction']}")
+                if held["status"] != "asking" or not held.get("consent_request_id"):
+                    return 409, "nothing is waiting for that answer"
+                self.ask("/v1/human/responses", {"request_id": held["consent_request_id"],
                                                  "response": act, "responded_by": SAID_BY})
-                self.answered[last["consent_request_id"]] = time.monotonic()
+                self.answered[held["consent_request_id"]] = time.monotonic()
             else:
                 return 404, "that is not something to press here"
         except Unreachable as error:
             return 502, str(error)
         return 200, ""
+
+    def _turn(self, turn: dict) -> tuple[dict, dict]:
+        """One turn as the page draws it, and the row qmcp holds for it."""
+        blank = {"said": turn.get("said", ""), "checks": False, "checkers": [], "answer": "",
+                 "offers": [], "reader": "", "busy": False, "at": "", "usual": ""}
+        try:
+            if turn.get("invocation"):
+                call = self.ask(f"/v1/invocations/{turn['invocation']}")
+                result, failed = call.get("result") or {}, bool(call.get("error"))
+                return {**blank, "status": "failed" if failed else "done",
+                        "words": str(call.get("error") or "")[:400] if failed else WORDS["done"],
+                        "answer": "\n".join(result.get("says") or []),
+                        "offers": ["again"] if failed else [], "at": call.get("completed_at") or "",
+                        "proposal": None if failed else proposed(result)}, call
+            row = self.ask(f"/v1/instructions/{turn['instruction']}")
+        except Unreachable as error:
+            if error.code != 404:
+                raise
+            return {**blank, "status": "lost", "words": WORDS["lost"]}, {}
+        if turn.get("note"):
+            return {**blank, "status": "noted", "words": WORDS["noted"],
+                    "at": row.get("created_at") or ""}, row
+        status = row["status"]
+        offers = (list(ANSWERS) if status == "asking" else
+                  ["check"] if status == "done" and row.get("outcome_text") and not turn.get("checks") else
+                  ["again"] if status in ("recorded", "unresolved", "unanswered", "failed",
+                                          "refused") else [])
+        ended = status in ("done", "failed")
+        summary, checkers = verdicts(row) if ended and turn.get("checks") else ("", [])
+        return {**blank, "status": status, "words": WORDS.get(status, status),
+                "checks": turn.get("checks", False), "checkers": checkers,
+                "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers,
+                "reader": reader(row) if status == "asking" else "",
+                "busy": status in ("consented", "acting"), "at": row.get("updated_at") or ""}, row
 
     def read(self, key: str) -> dict:
         """The talk as the page draws it. It never reads a request itself:
@@ -287,31 +469,34 @@ class Triage:
         if not talk:
             return {"key": key, "title": "", "id": "", "turns": [], "going": key in self.sending, "why": ""}
         found = {"key": key, "title": talk["title"], "id": talk["id"], "turns": [], "going": False,
-                 "why": "", "where": Path(talk["cwd"]).name}
+                 "why": "", "where": Path(talk["cwd"]).name
+                 if any(not (turn.get("invocation") or turn.get("note")) for turn in talk["turns"]) else ""}
         try:
+            row: dict = {}
             for turn in talk["turns"]:
-                row = self.ask(f"/v1/instructions/{turn['instruction']}")
-                status = row["status"]
-                offers = (list(ANSWERS) if status == "asking" else
-                          ["check"] if status == "done" and row.get("outcome_text") and not turn.get("checks") else
-                          ["again"] if status in ("recorded", "unresolved", "unanswered", "failed",
-                                                  "refused") else [])
-                ended = status in ("done", "failed")
-                summary, checkers = verdicts(row) if ended and turn.get("checks") else ("", [])
-                found["turns"].append({
-                    "said": turn["said"], "status": status, "words": WORDS.get(status, status),
-                    "checks": turn.get("checks", False), "checkers": checkers,
-                    "answer": summary or (row.get("outcome_text") or "") if ended else "", "offers": offers,
-                    "reader": reader(row) if status == "asking" else "",
-                    "busy": status in ("consented", "acting"), "at": row.get("updated_at") or ""})
-            last = found["turns"][-1]
+                shown, held = self._turn(turn)
+                found["turns"].append(shown)
+                if not turn.get("note"):
+                    row = held
+            # The last turn that asks something is the one a press answers; a
+            # note after it leaves its presses where they are.
+            asks = [at for at, turn in enumerate(talk["turns"]) if not turn.get("note")]
+            for at, shown in enumerate(found["turns"]):
+                if at != (asks[-1] if asks else -1):
+                    shown["offers"] = []
+            if any(shown["status"] == "lost" for shown in found["turns"]):
+                found["turns"][-1]["offers"] = ["forget"]
+                return found
+            if not asks or talk["turns"][asks[-1]].get("invocation"):
+                return found
+            last, asking = found["turns"][asks[-1]], talk["turns"][asks[-1]]
             if last["status"] == "asking" and (
                     time.monotonic() - self.answered.get(row.get("consent_request_id"), -HEARD) < HEARD):
                 # Answered, and the harness has not said so on its row yet.
                 last.update(status="consented", words="your answer is sent", offers=[], busy=True)
-            for earlier in found["turns"][:-1]:
-                earlier["offers"] = []
             found["going"] = last["status"] in GOING
+            if last["status"] in GOING and not last["checks"]:
+                last["usual"] = self.usual()
             if last["status"] == "acting":
                 # What it did last, as its run prints it: `[output] read_file(README.md)`.
                 printed = "\n".join(self.ask("/v1/instructions/voice").get("output") or [])
@@ -324,11 +509,11 @@ class Triage:
                     "a small model can take some minutes")
             if last["status"] not in (*GOING, "done"):
                 run, new = self.ask("/v1/instructions/voice"), last["status"] in ("recorded", "unresolved")
-                mine = run.get("request_id") == talk["turns"][-1]["instruction"]
+                mine = run.get("request_id") == asking["instruction"]
                 if run.get("running") and mine:         # started, and not yet on its row
                     found["going"], last["offers"], last["words"], last["busy"] = True, [], "starting", True
                 elif run.get("running") and new:
-                    found["why"] = "The harness is busy with something else, and does one at a time."
+                    found["why"] = "qmcp is busy with something else, and does one at a time. Press Ask again when it is done."
                 elif new:
                     found["why"] = why_not(run.get("output") or []) if mine else ""
         except Unreachable as error:

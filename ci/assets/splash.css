@@ -53,6 +53,8 @@ h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
 .brief li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 3px 0; }
 .brief .name { font-size: 1rem; }
 .brief .acts { margin: 0 0 0 auto; }
+/* What is said of a thing gives way before its presses do. */
+.brief li > .note { flex: 1 1 12ch; min-width: 0; }
 .brief .links { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .brief .job { flex-basis: 100%; }
 pre { margin: 4px 0 0; font: .8125rem/1.5 var(--qm-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -140,7 +142,7 @@ tbody th { font-weight: 600; }
 [data-triage-pane] { display: flex; flex-direction: column; min-height: 100%; }
 [data-triage-pane] h3 { outline-offset: 4px; }
 [data-triage-pane] form {
-  position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 8px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px;
+  position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 8px; display: grid; grid-template-columns: 1fr auto auto; gap: 4px 8px;
   align-items: end; background: var(--qm-surface); border-top: 1px solid var(--qm-line);
 }
 .heard, [data-triage-pane] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -154,3 +156,18 @@ tbody th { font-weight: 600; }
 }
 [data-triage-pane] form button[aria-disabled] { color: var(--qm-muted); border-color: var(--qm-line); cursor: default; }
 [data-triage-pane] form .note { grid-column: 1 / -1; margin: 0; display: flex; justify-content: space-between; font-size: .75rem; }
+[data-triage-pane] form [data-note] { border-color: var(--qm-line); font-weight: 400; }
+/* Too narrow for the box and both presses on a line: the box takes the first. */
+@container (max-width: 460px) {
+  [data-triage-pane] form textarea { grid-column: 1 / -1; }
+  [data-triage-pane] form button { grid-column: 2; }
+  [data-triage-pane] form [data-note] { grid-column: 3; }
+}
+[data-triage-pane] { container-type: inline-size; }
+[data-triage-pane] h3 { scroll-margin-top: 12px; }
+[data-triage-pane] [data-back] {
+  margin-right: 8px; padding: 2px 8px; font: inherit; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+.talk .mine.kept { border-right-color: var(--qm-line); }
+.talk .proposal button { margin-left: 4px; }
