@@ -147,11 +147,30 @@ def test_the_header_names_each_group_once_and_a_port_where_to_do_asks_about_it()
     assert all(step["group"] and step["group"] == step["group"].strip() for step in steps)
 
 
-SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/assets/splash.js", "ci/assets/triage.js",
-            "ci/assets/systems.js", "ci/assets/space/space.js", "ci/assets/dock/dock.js")
-AWAITS = {"ci/splash.py": ["draws three things in every front end, and checks that they agree"]}
-"""A text a person has yet to approve the rewording of. It leaves this list with its word."""
+def test_a_line_of_the_header_names_three_and_offers_the_rest_as_a_press():
+    """Mutation: name every group or application, and the header wraps on a
+    busy machine; or let the cap push the port out of sight."""
+    words = lambda html: re.sub(r"<[^>]+>", "", html)                       # noqa: E731
+    many = [{"name": n, "known": True} for n in ("a", "b", "c", "d")]
+    assert words(splash._tally(many[:3], [])) == "Running: a \u00b7 b \u00b7 c"
+    assert words(splash._tally(many, [])) == "Running: a \u00b7 b \u00b7 c \u00b7 and more"
+    held = [{"name": "x", "known": False}, *many[:3]]
+    assert words(splash._tally(held, [])) == "Running: a \u00b7 b \u00b7 a port to identify \u00b7 and more"
+    assert words(splash._tally(held[:3], [])) == "Running: a \u00b7 b \u00b7 a port to identify"
+    assert 'data-show="home" data-at="home-running">and more</button>' in splash._tally(many, [])
+    rows = [{**repository("kept", acts=["update"]), "only_here": 2, "dirty": 0, "behind": 1}]
+    pulls = {"reviews": [{"id": "a", "said": "", "links": []}], "drafts": [{"id": "a", "said": "", "links": []}],
+             "why": "", "as_of": "2000-01-01T00:00:00Z"}
+    found = document(pulls=pulls, repositories=rows)
+    status = splash.page(found).split('<div id="status">')[1].split("</div>")[0]
+    line = words(status.split("</p>")[0])
+    assert line == "To do: reviews waiting \u00b7 work not pushed \u00b7 repositories out of date \u00b7 and more"
+    assert '<button type="button" data-show="todo">and more</button>' in status
 
+
+SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/assets/splash.js", "ci/assets/triage.js",
+
+            "ci/assets/systems.js", "ci/assets/space/space.js", "ci/assets/dock/dock.js")
 
 def texts(path: Path) -> list[str]:
     """Every string a Python file holds but its docstrings, or a script with its comments taken out."""
@@ -180,9 +199,7 @@ def test_no_text_the_page_shows_calls_anything_a_thing():
     for name in SHOWN_IN:
         found = texts(root / name)
         assert found, name
-        waiting = AWAITS.get(name, [])
-        assert all(w in found for w in waiting), f"{name}: a text in AWAITS is gone, so take it off the list"
-        said = [t for t in found if t not in waiting and vague(t)]
+        said = [t for t in found if vague(t)]
         assert not said, f"{name}: {said}"
 
 

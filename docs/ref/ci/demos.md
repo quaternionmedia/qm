@@ -213,7 +213,8 @@ requests they opened, the clones with work no other machine holds.
 
 The header states no figure. Its first line names each group To do holds for
 this person, and its second each application that runs here; either says so
-where there is none. Each name is a press: a group opens To do at its step, and
+where there is none. A line names three at most, and a press for the rest.
+Each name is a press: a group opens To do at its step, and
 an application opens Home at the list of what runs. A port nothing has
 identified is a group of To do, with the command that names the program
 holding it.

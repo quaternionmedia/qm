@@ -111,8 +111,8 @@ WORDS = {UP: "up", HELD: "unidentified", DOWN: "not running",
 
 # Demos that run where they are typed. `needs` names the surfaces each asks.
 COMMANDS = (
-    {"name": "Three acts", "what": "draws three things in every front end, and checks "
-     "that they agree",
+    {"name": "Three acts", "what": "shows one topology in every window, one thread to three readers "
+     "and the families to each core member, and checks that they agree",
      "command": "uv run qm demo --side-by-side", "needs": ()},
     {"name": "The running front ends", "what": "the same check, on the servers that are up",
      "command": "uv run qm demo --over-http --side-by-side", "needs": ("harness", "web")},
@@ -377,16 +377,24 @@ def _count(words: str, panel: str, at: str = "") -> str:
 
 
 SEP = " \u00b7 "
+NAMED = 3
+"""How many names a line of the header holds before a press for the rest."""
+MORE = "and more"
 
 
 def _tally(some: list[dict], steps: list[dict] | None) -> str:
-    """The header's line of what runs here: each application by name, once.
-    An unidentified port is named here only where To do has no step for it."""
+    """The header's line of what runs here: applications by name, each once,
+    then an unidentified port where To do has no step for it, then a press for
+    the applications the line has no room to name."""
     names = list(dict.fromkeys(o["name"] for o in some if o["known"]))
-    found = [_count(name, welcome.PANEL, "home-running") for name in names]
     asked = any(s["key"].startswith("port-") for s in steps or [])
-    if not asked and any(not o["known"] for o in some):
+    port = not asked and any(not o["known"] for o in some)
+    room = NAMED - port
+    found = [_count(name, welcome.PANEL, "home-running") for name in names[:room]]
+    if port:
         found.append(_count("a port to identify", welcome.PANEL, "home-unidentified"))
+    if names[room:]:
+        found.append(_count(MORE, welcome.PANEL, "home-running"))
     return "Running: " + SEP.join(found) if found else "Nothing running"
 
 
@@ -672,7 +680,8 @@ def page(document: dict) -> str:
                  + (", <span data-running>reading again</span>" if document.get("late") else "") + "</p>")
     if steps is not None:
         mine = todo.groups(steps)
-        as_of = ("<p>" + ("To do: " + SEP.join(_count(g["name"], "todo", f'todo-{g["key"]}') for g in mine)
+        as_of = ("<p>" + ("To do: " + SEP.join([*(_count(g["name"], "todo", f'todo-{g["key"]}') for g in mine[:NAMED]),
+                                               *([_count(MORE, "todo")] if mine[NAMED:] else [])])
                           if mine else "Nothing to do") + "</p>" + as_of)
     waits = _reading("the applications here")
     first = welcome.first(document.get("welcome"))

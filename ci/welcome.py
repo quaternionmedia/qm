@@ -310,7 +310,7 @@ def panel(document: dict, joined: dict, controls, run, button, reading) -> dock.
     if first(kept):
         body = (f'<div data-first-run><p class="eyebrow">Welcome to Quaternion Media</p>'
                 f'<h3 class="hero">{html.escape(HEADLINE)}</h3>'
-                f"<p>{html.escape(MAKES)} {html.escape(EACH)} A family is the repositories that work together to accomplish one job.</p></div>"
+                f"<p>{html.escape(MAKES)} {html.escape(EACH)} A family is a group of repositories that work together to accomplish a job.</p></div>"
                 + _doors(some)
                 + (_steps(document, by_name, joined, controls, run) if read_yet else "")
                 + now + wants
