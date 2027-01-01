@@ -226,7 +226,8 @@ section[data-panel="decided"] .day { margin: 10px 0 0; color: var(--qm-muted); f
 .kept p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .kept .note { display: block; }
 .kept .acts { margin: 0 0 0 auto; }
-.left li { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--qm-line); overflow-wrap: anywhere; }
+/* Room at the right for the padding a command keeps on each line it wraps to. */
+.left li { margin: 6px 0; padding: 2px 8px 2px 12px; border-left: 2px solid var(--qm-line); overflow-wrap: anywhere; }
 section[data-panel="decided"] code { overflow-wrap: anywhere; white-space: normal; }
 
 /* ---- what has landed over a span, drawn by `ci/progress.py` ---- */
