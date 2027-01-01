@@ -52,6 +52,13 @@ work is finished**, wherever it stands in the stack, and merges after the one
 beneath it, retargeted onto the real target: merged sooner, it would land in its
 parent's branch rather than the target.
 
+**Changes that edit the same file are dependent, though each could be
+described alone.** Cut side by side from one base, each merge moves the file
+under the others, and every one still open is brought level and resolved
+again. They go in series as a stack, in the order they are to land, with one
+session writing the file at a time. Changes to different files of one area
+stay independent.
+
 **When the bottom merges, the next one moves down, in this order.**
 
 1. Merge the bottom with a merge commit. A squash or rebase rewrites the
@@ -183,6 +190,29 @@ written against.
 **Close** with `/handoff`. A session that ends without one has produced work
 only its own transcript explains, and the transcript is not in the repository.
 
+**A question is carried as open only after its answer has been looked for.**
+Before a handoff names something as waiting on a person, search where that
+person's answers are kept: the decisions in force on the standing queue, the
+handoff pages, the records, and what the person said in the session. A
+question carried past its answer asks the person twice and holds work on a
+decision already made.
+
+**A close leaves behind nothing the session started.** Before the handoff is
+written, the session:
+
+- stops every server and background command it started, by its pid, and ends
+  every wait it set running (`handbook/running-several-repositories.md`, *What
+  a session does*);
+- removes the worktrees it cut and the folders it made outside a repository
+  for a trial, with their state, logs and scripts;
+- deletes each branch of its own whose every commit the target holds, in the
+  clone and on the host.
+
+Whatever it keeps is named in the handoff, with the reason and the person who
+decides: pictures a person asked for, a branch a ruleset forbids it to delete,
+a process it cannot establish as its own. A folder or a branch left unnamed
+reads to the next session as somebody else's, and nobody clears it.
+
 ## 7. Local-only is a standing state, and it overrides delivery
 
 When the human says *keep everything local*, that holds until they lift it —
@@ -221,6 +251,34 @@ unmonitored address to any commit. Suppress your tooling's default trailer.
 Tool involvement is disclosed as a `Tools:` note where the artifact calls for
 one, never as a byline. See
 `records/DRAFT-human-only-contributorship.md`.
+
+## 11. A session that starts other sessions coordinates them
+
+A session that holds the conversation with a person, and hands work to other
+sessions or to agents it starts, coordinates and leaves the work to them. Work
+done where the person is waiting runs in series and keeps the person waiting;
+work handed out runs beside it.
+
+- **It briefs.** A brief names the repository and the commit the work starts
+  from, the files or the area, what is out of scope and what done looks like,
+  and a reader who has nothing else can finish from it.
+- **It checks a brief's premises against the tree before sending it.** What a
+  brief says exists or is missing, such as a file, a route or a place on a
+  page, is read from the repository at the commit the brief names. The session
+  that receives it has no reason to doubt it and builds on it. This is §9 read
+  from the sending side.
+- **It lays the work out before starting any of it.** Pieces that are
+  independent by §1 go out in parallel, one writer to a working tree. Pieces
+  that edit the same file are stacked and handed out in order.
+- **It checks each report** against the diff and the gates, as §9 has it,
+  before relying on it or repeating it to the person.
+- **It lands the work in one order**: one pull request at a time, each brought
+  level with its target first (§1).
+- **It holds what no other session can see**: the answers the person has
+  given, the standing queue, and the close of every session it started (§6).
+
+What needs the person's judgement or speaks outward stays with it: a question
+to the person, a record's text, a pull request's body, a merge.
 
 ---
 
