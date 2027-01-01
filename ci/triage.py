@@ -10,8 +10,16 @@ person asks of it are facts: is it empty, what replaces it, what still names
 it. qmcp's `repository_triage` tool computes them from the host and this
 clone, so the answer comes at once and nobody is asked first. It carries the
 act of archiving as a proposal: the command and the page, for a person to
-press. Nothing here archives. A message typed after it goes to the agent with
-those facts.
+press. Nothing here archives.
+
+**A message typed after those facts is a question for a model that holds the
+same tools and nothing else.** qmcp's `POST /v1/questions` puts it to the
+model on this machine with the tools named `repository_...`, which only read.
+It reads no file and cannot act, so nobody is asked first, and the answer
+names the model and each tool it called. Where qmcp finds the question more
+than that model could answer from its tools, the page offers a press that
+hands it to the agent that reads files, which asks first. A qmcp without the
+route is sent the message as an instruction for that agent, with the facts.
 
 **A note needs no model.** A press on Keep as a note records what was typed
 as an instruction in qmcp, for the thing's project, and acts on nothing: no
@@ -59,6 +67,8 @@ RUNTIME = "local"
 CHECK = "topology-crosscheck"
 FACTS = "repository_triage"     # qmcp's tool: what the host and this clone say of a repository
 FACT_SECONDS = 60               # it asks the host twice
+ABOUT = "repository"            # the tools a typed question about such a repository is answered with
+HANDED = "Ask the agent that reads files."
 HOST_PAGES = "https://github.com/"
 ANSWERS = ("approve", "hold")
 SAID_BY = "a person, on the QM dashboard"
@@ -160,6 +170,21 @@ def reader(row: dict) -> str:
     whose = model.get("chosen_for")
     return model["name"] + ("" if whose in (None, row.get("project")) else
                             f", standing in as it is the one chosen for {whose}")
+
+
+def looked(asked: dict) -> str:
+    """Who answered a question and what it read, as one line under the answer."""
+    model = asked.get("model") or {}
+    whose = model.get("chosen_for")
+    calls = [f"`{call.get('tool')}({', '.join(str(v) for v in (call.get('input') or {}).values())})`"
+             + (" (refused)" if call.get("error") else "") for call in asked.get("called") or []]
+    took = f" in {asked['seconds']:.0f} s" if asked.get("seconds") else ""
+    return (f"{model.get('name') or 'A model'}"
+            + ("" if whose in (None, asked.get("about")) else f", the one chosen for {whose},")
+            + f" answered{took}. It called "
+            + (", ".join(calls) if calls else "no tool") + " and read no file."
+            + (f" qmcp marks the question as more than it could answer: {asked['beyond']}."
+               if asked.get("beyond") else ""))
 
 
 def why_not(output: list[str]) -> str:
@@ -312,6 +337,42 @@ class Triage:
             self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
         return ""
 
+    def _question(self, key: str, talk: dict, text: str, again: bool = False) -> str:
+        """Put what was typed to the model that holds the repository tools and
+        nothing else, and keep the question as the talk's turn. It cannot act
+        and reads no file, so nobody is asked first."""
+        facts = next(turn for turn in talk["turns"] if turn.get("invocation"))["input"]
+        # The clone is named, or the model makes up a path to search.
+        made = self.ask("/v1/questions", {"about": ABOUT, "question": (
+            f"About the repository {facts['repository']}: {text}\nThe clone on this machine to search"
+            f" for files that name it, as `where`: {facts['where']}")})
+        with self.lock:
+            talks = self._load()
+            turns = talks[key]["turns"]
+            turn = {"question": made["id"], "said": text}
+            at = next((at for at in reversed(range(len(turns))) if not turns[at].get("note")), None)
+            if again and at is not None:
+                turns[at] = turn
+            else:
+                turns.append(turn)
+            self.kept.write_text(json.dumps(talks, indent=2), encoding="utf-8")
+        return ""
+
+    def _asked(self, turn: dict, blank: dict) -> tuple[dict, dict]:
+        """A question's turn as the page draws it, and what qmcp holds for it."""
+        held = self.ask(f"/v1/questions/{turn['question']}")
+        state = held.get("state")
+        status = {"running": "acting", "answered": "done"}.get(state, "failed")
+        ended = state != "running"
+        return {**blank, "status": status,
+                "words": ("working; the model reads what qmcp's repository tools say" if not ended else
+                          WORDS["done"] if status == "done" else str(held.get("why") or WORDS["failed"])[:400]),
+                "answer": str(held.get("answer") or ""), "busy": not ended,
+                "offers": ((["hand"] if held.get("beyond") and not held.get("instruction") else [])
+                           + (["again"] if status == "failed" else [])) if ended else [],
+                "tools": looked(held) if status == "done" else "",
+                "at": held.get("asked_at") or ""}, held
+
     def _known(self, talk: dict) -> str:
         """What the talk's facts turn found, for a message that follows it."""
         for turn in talk["turns"]:
@@ -342,7 +403,7 @@ class Triage:
 
         One press at a time adds to a talk: a second would find the first not
         there yet, and start another beside it."""
-        if act not in ("open", "say", "check", "note", "forget"):
+        if act not in ("open", "say", "check", "note", "forget", "hand"):
             return self._press(key, act, text, item, row)
         with self.lock:
             if key in self.sending:
@@ -394,6 +455,12 @@ class Triage:
                     return 400, f"a message has from 1 to {LONGEST} characters"
                 if self.read(key)["going"]:
                     return 409, "it is still on the last one"
+                if any(turn.get("invocation") for turn in talk["turns"]):
+                    try:
+                        return 200, self._question(key, talk, text)
+                    except Unreachable as error:
+                        if error.code != 404:       # a qmcp without the route asks the agent
+                            raise
                 return 200, self._send(
                     key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
                     f"About the to-do item {talk['title']}: {talk['id']}.{self._known(talk)} {text}",
@@ -409,12 +476,25 @@ class Triage:
                     key, talk, {"path": talk["cwd"], "name": (row or {}).get("name")},
                     f"About {talk['id'] or talk['title']}: {answer['answer'][:LONGEST]}",
                     "Check this answer.", checks=True)
+            elif act == "hand":
+                shown = next(turn for turn in reversed(self.read(key)["turns"]) if turn["status"] != "noted")
+                if "hand" not in shown["offers"]:
+                    return 409, "there is nothing to hand on"
+                made = self.ask(f"/v1/questions/{last['question']}/hand-on", {
+                    "source": "page", "project": (row or {}).get("name") or talk["id"] or "qm"})
+                self._add(key, talk, talk["cwd"], made["instruction"], HANDED, False)
+                try:
+                    self._act(made["instruction"], talk["cwd"], False)
+                except Unreachable as error:
+                    return 200, str(error)
+            elif act == "again" and last.get("question"):
+                return 200, self._question(key, talk, last["said"], again=True)
             elif act == "again" and last.get("invocation"):
                 return 200, self._facts(key, talk, last["input"], again=True)
             elif act == "again":
                 self._act(last["instruction"], talk["cwd"], last.get("checks", False))
             elif act in ANSWERS:
-                if last.get("invocation"):
+                if "instruction" not in last:
                     return 409, "nothing is waiting for that answer"
                 held = self.ask(f"/v1/instructions/{last['instruction']}")
                 if held["status"] != "asking" or not held.get("consent_request_id"):
@@ -441,6 +521,8 @@ class Triage:
                         "answer": "\n".join(result.get("says") or []),
                         "offers": ["again"] if failed else [], "at": call.get("completed_at") or "",
                         "proposal": None if failed else proposed(result)}, call
+            if turn.get("question"):
+                return self._asked(turn, blank)
             row = self.ask(f"/v1/instructions/{turn['instruction']}")
         except Unreachable as error:
             if error.code != 404:
@@ -470,7 +552,8 @@ class Triage:
             return {"key": key, "title": "", "id": "", "turns": [], "going": key in self.sending, "why": ""}
         found = {"key": key, "title": talk["title"], "id": talk["id"], "turns": [], "going": False,
                  "why": "", "where": Path(talk["cwd"]).name
-                 if any(not (turn.get("invocation") or turn.get("note")) for turn in talk["turns"]) else ""}
+                 if any(turn.get("instruction") and not turn.get("note") for turn in talk["turns"]) else "",
+                 "asked": any(turn.get("question") for turn in talk["turns"])}
         try:
             row: dict = {}
             for turn in talk["turns"]:
@@ -487,7 +570,8 @@ class Triage:
             if any(shown["status"] == "lost" for shown in found["turns"]):
                 found["turns"][-1]["offers"] = ["forget"]
                 return found
-            if not asks or talk["turns"][asks[-1]].get("invocation"):
+            if not asks or "instruction" not in talk["turns"][asks[-1]]:
+                found["going"] = bool(asks) and found["turns"][asks[-1]]["busy"]
                 return found
             last, asking = found["turns"][asks[-1]], talk["turns"][asks[-1]]
             if last["status"] == "asking" and (
