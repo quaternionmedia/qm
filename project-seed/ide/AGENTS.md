@@ -90,6 +90,7 @@ quoting a figure.
    green PR left in draft is a change that never landed.
    **One change per PR; parallel when independent, stacked when dependent.**
    Two changes that could land alone are two PRs, each ready against its base.
+   Two that edit the same file are dependent, and are stacked.
    A PR that needs another's work is cut from that branch, targets it as its
    base, and is marked ready when it is finished; it merges after the one
    beneath it, never into it. When that one merges, retarget the next PR onto

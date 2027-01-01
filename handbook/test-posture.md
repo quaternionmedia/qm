@@ -100,6 +100,12 @@ spawn subprocesses. Some are legitimately slow — a test that runs the real
 CLI is worth its seconds. An *unexplained* slow test is usually a fixture doing
 work that could be done once.
 
+**9. Open every panel of a page in a browser.** A page with panels has a test
+that loads it in a browser, opens each panel the way a person does, and fails
+on a console error or a panel that draws nothing. A panel the page gains joins
+that test in the pull request that adds it. A press walked by hand is evidence
+for the commit it was walked at and for no later one.
+
 ## 4. The loop
 
 **Weekly, or before any pull request that touches tests:**

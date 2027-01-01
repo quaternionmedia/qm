@@ -128,7 +128,8 @@ how a session keeps it.
      direction and `docs/ref/namespaces.md` is the canonical branch naming.
    - **One change per PR; parallel when independent, stacked when dependent.**
      Two changes that could land alone are two PRs, each ready against its
-     base. A PR that needs another's work is cut from that branch, targets it
+     base. Two that edit the same file are dependent, and are stacked. A PR
+     that needs another's work is cut from that branch, targets it
      as its base, is ready when finished, and merges after the one beneath it.
      When that one merges, retarget the next PR onto the target *before*
      deleting the merged branch — deleting it first closes every PR based on
@@ -293,6 +294,16 @@ how a session keeps it.
     service, read what remains of its allowance and state the count; past a tenth, ask
     first. Sample for an estimate, keep each response as it arrives, send a few at a
     time, and stop at the first refusal that names a limit, saying when it resets.
+
+21. **A session that starts other sessions coordinates them, and every session
+    clears what it started** — `handbook/async-contract.md` §11 and §6. The
+    session a person is talking to briefs, checks and lands; the work goes to
+    the sessions it starts. What a brief says exists is read from the tree at
+    the commit it names, and each report is checked against its diff. Before a
+    question is carried as open, the answer the person already gave is looked
+    for. At close a session stops what it started, removes its worktrees, its
+    trial folders and its merged branches, and names in the handoff whatever
+    it keeps and who decides.
 
 ## If you're forking this corpus into a new project
 

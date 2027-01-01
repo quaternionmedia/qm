@@ -44,6 +44,9 @@ re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
 `fb379710`. Those that name 2026-12-28 were re-derived at `qm` `fa4f07b`, on
 its branch, `codecartographer` `6914800`, `alfred` `448d3e1` and `qmcp`
 `55a6448`, and those that name 2026-12-29 at `qm` `f272c79` and the same three.
+Those that name 2026-12-31 come from one walk of the installed dashboard in a
+browser, at `qm` `d4f13e1`, at full width and at a phone's; they are reported,
+and none was re-derived.
 The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
@@ -310,6 +313,12 @@ each pull request into it is behind its base until brought level.
   travels with every graph, bookmark and cache entry made there. Changing it
   moves every such id, which bookmarks and cached graphs name. The question is
   whether symbol ids are re-keyed from the root as file ids are.
+
+- **One rule for counts on the dashboard** (2026-12-31). The header and the
+  Pull requests tab state no count, by the person's choice for each. Home's
+  family doors, To do's headings and rows, and Monitor's tiles state them.
+  Whether no count is the page's rule or those two places' is the person's to
+  say; §4's dashboard entry holds what follows from the answer.
 
 ## 4. Unfinished, and what done looks like
 
@@ -596,6 +605,38 @@ each pull request into it is behind its base until brought level.
   - rad and vox are not read for a tidy beyond `qm tidy`'s row.
   - `qmcp selfcheck` reports `tag-claims` red at `5e61ec5` and at
     `a331984` alike; the cause is not established.
+
+- **The dashboard's usability** (2026-12-31, reported at `qm` `d4f13e1`), in
+  the order it is taken. Each is its own pull request, and those that edit
+  the same file are stacked (`handbook/async-contract.md` §1).
+  - *Under way in another session.* A panel new to the page opens itself on
+    an arrangement kept before it existed. Progress, Decided and Show read as
+    closed in the Panels menu on such an arrangement, and the page says
+    nowhere that they exist. Done is the reference dock meeting §4 of
+    `records/DRAFT-a-persons-window-is-one-dock.md` on this, with a test that
+    fails without it.
+  - One rule for counts across the page, once the person has given it (§3).
+    Done is Home, To do and Monitor following the rule, and a test that holds
+    it where a test already holds the Pull requests tab.
+  - *Under way in another session.* A browser test that opens every panel
+    (`handbook/test-posture.md` §3, practice 9). No test in the tooling suite
+    opens a browser, and each panel was walked by hand at the commit that
+    added it. Done is the test in the suite, seen to fail on a panel that
+    draws nothing.
+  - Progress says that it is reading, and offers one scale across spans. Its
+    first reading after a start takes most of a minute with nothing on the
+    page, and each span is drawn to its own tallest bar, so a week and a year
+    look equally busy. Done is both on the page.
+  - The panels are grouped by what a person came to do. The tab strip holds
+    more panels than it shows, with the rest behind an arrow. Done is the
+    grouping in the Panels menu and the strip, its names approved one text at
+    a time (`handbook/style-guide.md`, *Text a person approves*).
+  - The header's height on a narrow screen: at a phone's width it wraps to
+    several lines. Done is the header in a stated share of that screen.
+  - Show's page names run together while the show is down, with nothing
+    between them. Done is each name told apart on the page. Beside it, not
+    tried: Show's Start runs the checkouts the dashboard finds, which may be
+    a member's base clone where a family's work sits in worktrees.
 
 ### Carried from retired pages
 
