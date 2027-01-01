@@ -303,7 +303,12 @@ what was merged, a colour to each family, with what was closed unmerged on top,
 so its shape says where the work went and whether more is opened than settled.
 Whose pull requests are drawn is a choice too: the organisation's, a family's,
 a repository's, or those of the account that is signed in. Earlier and Later
-move the span.
+move the span. The tallest bar of the span fills the drawing, or, at a press,
+the tallest bar of any span of that kind does: the busiest day of any week, the
+busiest week of any quarter, the busiest month of any year. Held that way, a
+quiet span is drawn low, and two spans stepped between can be compared by eye.
+Until the host has answered for the first time the panel says that it is
+reading, and the page asks again each second until it has.
 
 Beneath the bars the same span is said in words: what landed, by family and
 named by each pull request's title; what was opened before the span and merged

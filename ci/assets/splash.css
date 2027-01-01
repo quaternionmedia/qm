@@ -252,7 +252,8 @@ section[data-panel="progress"] { container-type: inline-size; }
 .ticks span { text-align: center; white-space: nowrap; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; font-size: .8125rem; color: var(--qm-muted); }
 .key { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
-.filters .acts { margin-top: 0; }
+.filters .acts { margin-top: 0; align-items: center; }
+section[data-panel="progress"] .wait { display: flex; align-items: center; gap: 8px; }
 .filters button[aria-pressed="true"] { border-color: var(--qm-accent); font-weight: 600; }
 .filters button[aria-disabled] { cursor: default; }
 section[data-panel="progress"] .pulls .name { font-size: .9rem; margin-right: 4px; }
