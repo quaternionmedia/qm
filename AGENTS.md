@@ -303,7 +303,11 @@ how a session keeps it.
     question is carried as open, the answer the person already gave is looked
     for. At close a session stops what it started, removes its worktrees, its
     trial folders and its merged branches, and names in the handoff whatever
-    it keeps and who decides.
+    it keeps and who decides. A text a person approves is shown on a served
+    page first (`handbook/style-guide.md`), every panel of a page is opened by
+    a browser test (`handbook/test-posture.md` §3), and a harness is started
+    from the clone whose data it reads
+    (`handbook/running-several-repositories.md`).
 
 ## If you're forking this corpus into a new project
 
