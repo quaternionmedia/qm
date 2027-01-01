@@ -124,6 +124,16 @@ viewer is listed for the same reason, started as its demo, which touches no
 real board. So are `alfred`, a video editor in the browser, and `joe`, the
 speech engine it hears its captions with.
 
+Beneath the surfaces the report lists each family's show: whether its hub
+answers, every page of it, and the one command that starts it. The performing
+family's is Loopback, which hearth runs. Its pages are GO, the script, the
+hub's audit, joe's stand, which a player reads from, and each member's own
+page; a page that does not answer while the hub does is marked. A show keeps
+its repository's ports, so it is no surface and this command starts and stops
+none of it. `hearth/docs/demo.md` says what each cue shows, and
+[develop a family member](../../usage/develop-a-family-member.md) where the
+member checkouts come from.
+
 - **Reporting is the default.** Nothing starts unless `--start` names it.
 - **Servers detach; the terminal front end does not.** `--start` backs a server
   off into its own process under its repository's own environment and records
