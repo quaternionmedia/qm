@@ -213,9 +213,25 @@ it is in front and says what Quaternion Media makes, in the words of this site's
 front page; gives each family that stands in no other as a press that opens it
 under Families; gives three first steps, each with its press, link or command;
 and lists what runs on this machine. **I have looked round** ends the first run,
-and **Show me round again** brings it back. After that To do is in front and
-Home says what is this person's: the reviews asked of them, the open pull
+and **Show me round again** brings it back. After that Home says what is
+this person's: the reviews asked of them, the open pull
 requests they opened, the clones with work no other machine holds.
+
+The panels are grouped by what a person came to do, and `GROUPS` in
+`ci/splash.py` names each group and its panels. Each group is a stack, headed
+by its name; the Panels menu and the narrow page list the panels under the same
+names.
+
+| Group | Its panels |
+|---|---|
+| Start here | Home |
+| What needs you | To do, Pull requests, Decided, Triage |
+| What is running | Show, Families, Applications, Monitor, Also running, Machines, Run in a terminal |
+| What changed | Progress |
+| The estate | the map, the inventory and the system panels, Repositories, Not on this machine |
+
+Home shares the stack of what needs a person and is in front of it, on a first
+run and after Reset layout. An arrangement a person kept stays as they left it.
 
 | Kept | Where | What it holds |
 |---|---|---|

@@ -119,6 +119,9 @@ def every_panel(page, soon):
         where = f"{size['width']} wide"
         yield (f"at {where} the panels are " + ("in the dock" if docked else "one page"),
                soon(DOCKED if docked else "() => !document.querySelector('.dock') && !document.querySelector('main').hidden"))
+        if docked and page.evaluate("() => 'grouped' in document.querySelector('.dock').dataset"):
+            yield "each stack is headed by what its panels are for", soon(
+                "() => [...document.querySelectorAll('.lm_header')].every(header => header.dataset.group)")
         for panel, title in page.evaluate(PANELS):
             page.evaluate(SHOW, panel)
             front = soon(SHOWN, panel) if docked else True
@@ -165,6 +168,20 @@ def progress_scale(page, soon):
     page.evaluate("() => sessionStorage.clear()")
 
 
+def reset_layout(page, soon):
+    """Reset layout puts the arrangement the page gives in place of the kept
+    one, with the first panel of its first stack in front."""
+    given, behind = page.evaluate(
+        "() => { let node = JSON.parse(document.querySelector('[data-layout]').dataset.layout);"
+        " while (!node.stack) node = (node.row || node.column)[0]; return node.stack.slice(0, 2) }")
+    page.click(f"#tab-{behind}")                     # so the reset has something to put back
+    yield "a tab behind comes to the front", page.evaluate(FRONT) == behind
+    page.click("#panels-button")
+    page.click("#panels-menu button:has-text('Reset layout')")
+    yield "Reset layout puts the page's first panel in front", bool(given) and soon(
+        "id => document.getElementById(`tab-${id}`)?.getAttribute('aria-selected') === 'true'", given)
+
+
 def steps(page):
     """(what was asked, whether it held), one at a time."""
     def soon(script: str, arg=None, timeout: int = 10000) -> bool:
@@ -178,6 +195,7 @@ def steps(page):
     page.on("console", lambda said: errors.append(said.text) if said.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     yield from kept_layout(page, soon)
+    yield from reset_layout(page, soon)
     yield from progress_scale(page, soon)
     yield from every_panel(page, soon)
     yield "the console held no error" + "".join(f"\n      {line}" for line in errors), not errors

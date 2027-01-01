@@ -44,12 +44,16 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'
 class Panel(NamedTuple):
     """One panel. `body` is HTML, already escaped by whoever wrote it. A
     `still` panel is left as it stands by a reading that says the same of it,
-    so what a person typed or opened in it lasts."""
+    so what a person typed or opened in it lasts. `group` names what a person
+    came to do that the panel serves: the dock writes it over a stack whose
+    tabs share it, the Panels menu lists under it, and the narrow page heads
+    each group's first panel with it."""
 
     id: str
     title: str
     body: str
     still: bool = False
+    group: str = ""
 
 
 def _node(kind: str, children: tuple, size: str | None) -> dict:
@@ -121,10 +125,13 @@ def page(name: str, title: str, status: str, panels: list[Panel], layout: dict, 
     if not placed or not set(placed) <= set(declared):
         raise ValueError(f"the arrangement places {placed}, and the panels are {declared}")
     e = html.escape
+    firsts = {group: next(p.id for p in panels if p.group == group) for group in {p.group for p in panels} - {""}}
     sections = "\n".join(
         f'<section data-panel="{e(p.id)}" data-title="{e(p.title)}"'
-        f'{" data-still" if p.still else ""}>'
-        f'<h2>{e(p.title)}</h2>{p.body}</section>' for p in panels)
+        f'{" data-still" if p.still else ""}'
+        + (f' data-group="{e(p.group)}"' if p.group else "")
+        + (" data-group-first" if firsts.get(p.group) == p.id else "")
+        + f'><h2>{e(p.title)}</h2>{p.body}</section>' for p in panels)
     sheets = "".join(f'<link rel="stylesheet" href="{e(path)}">' for path in (
         "/dock/tokens.css", "/dock/golden-layout.css", "/dock/dock.css",
         *((styles,) if isinstance(styles, str) else styles)) if path)
