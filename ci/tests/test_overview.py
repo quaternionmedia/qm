@@ -280,7 +280,7 @@ def test_the_page_does_not_wait_for_the_host_and_places_the_panel_after_to_do():
     finally:
         answer.set()
     assert one.now(wait=5)["as_of"]
-    assert splash.dock.ids_in(splash.LAYOUT)[:2] == ["todo", "overview"]
+    assert splash.dock.ids_in(splash.LAYOUT)[:3] == ["todo", "home", "overview"]
     text = splash.page({**splash.UNREAD, "repositories": None, "overview": sorted_out(organisation())})
     assert '<section data-panel="overview" data-title="Pull requests" data-still>' in text
     assert "176 are in 4 stacks" in text

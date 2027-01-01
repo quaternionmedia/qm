@@ -23,8 +23,8 @@ def node(repo, number, *, draft=False, author="ann", updated="2026-01-02T00:00:0
 class Host:
     """What `gh` prints, and every command it was given."""
 
-    def __init__(self, reviews=(), drafts=()):
-        self.nodes, self.asked, self.error = {"reviews": list(reviews), "drafts": list(drafts)}, [], ""
+    def __init__(self, reviews=(), drafts=(), own=()):
+        self.nodes, self.asked, self.error = {"reviews": list(reviews), "drafts": list(drafts), "own": list(own)}, [], ""
 
     def __call__(self, *args):
         self.asked.append(args)
@@ -70,7 +70,9 @@ def test_a_host_that_cannot_be_read_keeps_the_last_answer_and_says_why(monkeypat
     assert bad["reviews"] == good["reviews"] and bad["as_of"] == good["as_of"]
     said = splash._host(bad)
     assert "not &lt;signed&gt; in" in said and "are from" in said
-    assert "are not listed" in splash._host({**bad, "as_of": None}) and splash._host(good) == ""
+    assert splash._host(good) == "" and splash._host({**bad, "as_of": None}) == ""
+    step = splash.todo.steps([], 0, [], [], pulls={**bad, "as_of": None})[0]
+    assert step["key"] == "host" and "not <signed> in" in step["how"] and step["command"] == "gh auth status"
 
 
 def test_the_page_does_not_wait_for_the_host():

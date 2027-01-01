@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+YOURS, ROSTER = "yours", "roster"
+
 OLD = timedelta(days=7)
 """How long a clone goes without asking the host before that is worth saying."""
 
@@ -33,18 +35,21 @@ def _stale(row: dict, now: datetime) -> bool:
 
 def _step(title: str, how: str, items: list[dict] = (), *, act: str | None = None,
           every: str | None = None, command: str | None = None, where: str = "qm",
-          key: str = "", decide: bool = False) -> dict:
+          key: str = "", decide: bool = False, whose: str = YOURS) -> dict:
     """`act` is the press each item offers, and `every` the words of one press
     that does it to them all. `key` names the kind of thing, whatever its count
-    says today, and `decide` marks a list a person takes things off."""
-    return {"key": key, "decide": decide, "title": title, "how": how, "items": list(items), "act": act, "every": every,
+    says today, and `decide` marks a list a person takes things off. `whose`
+    is `ROSTER` for upkeep of the organisation's list of repositories, which is
+    settled in the corpus and not on this computer."""
+    return {"key": key, "decide": decide, "whose": whose, "title": title, "how": how, "items": list(items), "act": act, "every": every,
             "command": command, "where": where}
 
 
 def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict],
           now: datetime | None = None, proposed: list[dict] = (), pulls: dict | None = None) -> list[dict]:
     """In the order they could cost something: somebody waiting, work that one
-    disk holds, then what is only out of date or undecided."""
+    disk holds, then what is only out of date or undecided. A host that cannot
+    be read comes before what it would have listed."""
     now = now or datetime.now(timezone.utc)
     found = []
     if waiting:
@@ -53,6 +58,13 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
             "Whatever asked has stopped until then.",
             command="uv run qmcp human", where="qmcp", key="waiting"))
     pulls = pulls or {"reviews": [], "drafts": []}
+    if pulls.get("why") and not pulls.get("as_of"):
+        signed_out = "gh auth login" in pulls["why"]
+        found.append(_step(
+            "Sign this computer in to GitHub" if signed_out else "GitHub cannot be read from this computer",
+            "Pull requests that wait for you are listed here once it is."
+            + ("" if signed_out else f' It said: {pulls["why"]}'),
+            command="gh auth login" if signed_out else "gh auth status", where="a terminal", key="host"))
     if asked := pulls["reviews"]:
         found.append(_step(
             f'{_many(len(asked), "repository has", "repositories have")} pull requests waiting for your review',
@@ -93,7 +105,7 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
         kinds.setdefault((one["title"], one["how"]), []).append(one)
     for (title, how), some in kinds.items():
         found.append(_step(f'{_many(len(some), "repository", "repositories")} {title}', how,
-                           [{"id": s["id"], "said": ""} for s in some], key=f"settle-{title}"))
+                           [{"id": s["id"], "said": ""} for s in some], key=f"settle-{title}", whose=ROSTER))
     if drafted := pulls["drafts"]:
         found.append(_step(
             f'{_many(len(drafted), "repository has", "repositories have")} draft pull requests',
@@ -103,6 +115,11 @@ def steps(rows: list[dict], waiting: int, unknown: list[int], settle: list[dict]
         found.append(_step(f'{_many(len(one["items"]), "repository", "repositories")} {one["title"]}',
                            one["how"], one["items"], key=f'decide-{one["title"]}', decide=True))
     return found
+
+
+def own(steps: list[dict]) -> list[dict]:
+    """What is this person's to do on this computer, in the same order."""
+    return [s for s in steps if s["whose"] == YOURS]
 
 
 def things(steps: list[dict]) -> dict[str, dict]:

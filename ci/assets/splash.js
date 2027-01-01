@@ -52,3 +52,36 @@ document.addEventListener('click', async event => {
   follow()
 })
 if (running()) follow()
+
+// A press that shows a panel, and a place in it where it names one: the
+// header's counts, and the doors and links of Home.
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-show]')
+  if (!button) return
+  main.dispatchEvent(new CustomEvent('dock:show', { detail: button.dataset.show }))
+  const place = button.dataset.at && document.getElementById(button.dataset.at)
+  if (!place) return
+  place.scrollIntoView({ block: 'start' })
+  place.focus({ preventScroll: true })
+})
+
+// On a first run Home comes forward once, whatever arrangement a browser kept.
+try {
+  if (document.querySelector('[data-first-run]') && !sessionStorage.getItem('qm:welcomed')) {
+    sessionStorage.setItem('qm:welcomed', '1')
+    main.dispatchEvent(new CustomEvent('dock:show', { detail: 'home' }))
+  }
+} catch { /* nothing is kept, so nothing is moved */ }
+
+// What Triage still needs is drawn in Home; its own panel shows the same.
+function needs() {
+  const slot = document.querySelector('[data-triage-pane] [data-needs]')
+  const from = document.querySelector('[data-panel="home"] [data-triage-needs]')
+  if (!slot) return
+  const fresh = from ? from.innerHTML : ''
+  if (slot.dataset.drawn === fresh) return
+  slot.dataset.drawn = fresh
+  slot.innerHTML = fresh
+}
+main.addEventListener('dock:read', needs)
+needs()

@@ -1,6 +1,7 @@
 """The pull requests To do lists: whose review is asked for, and what is a draft.
 
-`ci/assigned.py` asks the host, with two searches of its own here. The answer
+`ci/assigned.py` asks the host, with three searches of its own here: the third
+counts the open pull requests the person asking opened, and says who that is. The answer
 is kept in this process and written nowhere, because it may name private
 repositories. A row leaves by itself once its pull request is reviewed, merged,
 closed or marked ready, at the next reading.
@@ -25,7 +26,9 @@ import manage  # noqa: E402
 FRESH = 300         # seconds an answer stands
 AGAIN = 60          # and a failure, before the host is asked again
 WAIT = 60           # seconds one request may take
-SEARCHES = {"reviews": assigned.SEARCHES["reviews"], "drafts": "is:pr draft:true"}
+SEARCHES = {"reviews": assigned.SEARCHES["reviews"], "drafts": "is:pr draft:true",
+            "own": "is:pr author:@me"}
+NOBODY = {"reviews": [], "drafts": [], "own": 0, "login": "", "as_of": None, "why": ""}
 
 
 def _gh(*args: str) -> SimpleNamespace:
@@ -68,21 +71,24 @@ class Pulls:
 
     def __init__(self, org: str = assigned.DEFAULT_ORG, ask=_gh) -> None:
         self.org, self.ask = org, ask
-        self.last: dict = {"reviews": [], "drafts": [], "as_of": None, "why": ""}
+        self.last: dict = dict(NOBODY)
         self.asked = kept.Kept(self._take, lambda: AGAIN if self.last["why"] else FRESH)
 
     def _take(self) -> dict:
         try:
-            found = assigned.read(self.org, SEARCHES, self.ask).found
+            reading = assigned.read(self.org, SEARCHES, self.ask)
+            found = reading.found
         except (assigned.HostUnavailable, assigned.Unreadable, ValueError, TypeError) as error:
             self.last = {**self.last, "why": (str(error).splitlines() or ["nothing"])[0][:200]}
         else:
             self.last = {"reviews": reviews(found["reviews"]), "drafts": drafts(found["drafts"]),
+                         "own": reading.totals.get("own", 0), "login": reading.login,
                          "as_of": datetime.now(timezone.utc).isoformat(timespec="seconds"), "why": ""}
         return self.last
 
     def now(self, wait: float | None = 0) -> dict:
         """What the host last said. `as_of` is None until it has answered, and
-        `why` says what went wrong when it was last asked."""
+        `why` says what went wrong when it was last asked. `login` is who asked,
+        and `own` how many open pull requests that person opened."""
         self.asked.now(wait)
         return self.last

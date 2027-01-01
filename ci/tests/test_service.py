@@ -458,10 +458,12 @@ def test_a_crontab_that_cannot_be_read_is_not_written_over(crontab):
 
 
 def test_a_machine_with_no_browser_keeps_the_page_and_no_shortcut(desk, monkeypatch, capsys):
-    """Mutation: write the shortcut anyway, or look for a browser first."""
+    """Mutation: write the shortcut anyway, look for a browser first, or name
+    the flag without the command that carries on."""
     desk.app.choose = lambda *_: "none of these is on this machine"
-    with pytest.raises(service.Failed, match="--no-window"):
+    with pytest.raises(service.Failed, match="uv run qm service install --no-window") as refused:
         service.install(desk.args, desk.home, desk.keeper)
+    assert f":{desk.args.port}/, to open in any browser" in str(refused.value)
     desk.args.no_window = True
     assert service.install(desk.args, desk.home, desk.keeper) == 0
     assert desk.keeper.asked == ["register", "start"]

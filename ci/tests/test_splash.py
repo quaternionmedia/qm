@@ -137,7 +137,7 @@ def test_what_a_run_file_says_is_escaped_on_the_page():
     text = "<script>alert(1)</script>"
     said = splash.page({**splash.read(
         collected(row(text, 9000, session=text, why=text)), silent), "repositories": []})
-    assert "<script>alert" not in said and said.count("&lt;script&gt;alert") == 3
+    assert "<script>alert" not in said and said.count("&lt;script&gt;alert") == 5
 
 
 def test_what_is_running_comes_first():

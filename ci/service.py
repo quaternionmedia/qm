@@ -160,7 +160,9 @@ def install(args, home: Path, keeper) -> int:
         asked = args.browser or (PREFERRED if look(app.BY_NAME[PREFERRED]) else None)
         chosen = app.choose(asked, None, look)
         if isinstance(chosen, str):
-            raise Failed(f"{chosen}\nOr keep the page up with no shortcut: --no-window")
+            raise Failed(f"{chosen}\nThen run this again. To carry on now with no window of its own:\n"
+                         f"  uv run qm service install --no-window\n"
+                         f"It keeps the page at http://{app.HOST}:{args.port}/, to open in any browser.")
         browser = chosen[0].name
     if taken := keeper.foreign():
         raise Failed(f"{taken} is there already and is not this command's, so it was left alone")
