@@ -4,7 +4,7 @@
 const main = document.querySelector('main[data-dock]')
 const part = name => document.querySelector(`[data-triage-pane] ${name}`)
 const make = (tag, className, textContent) => Object.assign(document.createElement(tag), { className, textContent })
-const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again', check: 'Check this answer', forget: 'Start again' }
+const LABELS = { approve: 'Let it read', hold: 'Do not', again: 'Ask again', check: 'Check this answer', forget: 'Start again', hand: 'Ask the agent that reads files' }
 const box = part('textarea')
 const send = part('form button')
 const keep = part('form [data-note]')
@@ -120,6 +120,7 @@ function drawTurn(turn, at, title) {
     row.append(make('b', '', `${one.name} ${one.stands}`))
     rows.push(said(row, `: ${one.reason}`))
   }
+  if (turn.tools) rows.push(said(make('li', 'state', ''), turn.tools))
   if (turn.proposal) rows.push(proposed(turn.proposal, at))
   if (turn.status === 'asking') {
     rows.push(make('li', 'state', turn.checks
@@ -175,7 +176,8 @@ function draw(talk) {
   drawn = shape
   if (begun) part('h3').textContent = talk.id || talk.title || 'Triage'
   part('[data-where]').textContent = talk.where ? `The agent reads files in ${talk.where}.`
-    : talk.turns.some(turn => turn.proposal !== undefined) ? 'From GitHub and this computer, computed by qmcp. No model read anything.' : ''
+    : talk.asked ? 'From GitHub and this computer, through qmcp. A model read what its repository tools returned, and no file.'
+      : talk.turns.some(turn => turn.proposal !== undefined) ? 'From GitHub and this computer, computed by qmcp. No model read anything.' : ''
   const rows = talk.turns.flatMap((turn, at) => drawTurn(turn, at, talk.title))
   if (!begun && going) rows.push(waiting('asking qmcp', Date.now()))
   if (sent && last?.said !== sent) rows.push(make('li', 'mine', sent), waiting('sending', Date.now()))

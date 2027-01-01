@@ -225,6 +225,21 @@ const steps = {
     parts['[data-back]'].heard.click()
     assert.equal(document.activeElement.dataset.triage, 'A')
   },
+  async 'a typed question is answered under what the model called, and a hard one can be handed on'() {
+    const facts = turn('done', { answer: 'acme/kite is empty.', proposal: null })
+    const tools = 'small:4b answered in 42 s. It called `repository_facts(acme/kite)` and read no file.'
+    const asked = (key, ...turns) => ({ ...talk(key, ...turns), where: '', asked: true })
+    await open('A'); await answer('open', fine)
+    await answer('A', asked('A', facts, turn('done', { said: 'Is it used?', answer: 'No.', tools })))
+    const row = parts.ol.all().find(one => one.className === 'state' && /It called/.test(one.textContent))
+    assert.ok(row.all().some(one => one.tag === 'code' && one.textContent === 'repository_facts(acme/kite)'))
+    assert.ok(!parts.ol.all().some(one => one.dataset.say), 'nothing to answer and nothing to hand on')
+    assert.match(parts['[data-where]'].textContent, /A model read what its repository tools returned/)
+    await open('B'); await answer('open', fine)
+    await answer('B', asked('B', facts, turn('done', { said: 'Why?', answer: 'For a show.', tools, offers: ['hand'] })))
+    const hand = parts.ol.all().find(one => one.dataset.say === 'hand')
+    assert.equal(hand.textContent, 'Ask the agent that reads files')
+  },
   async 'markup in an answer is text'() {
     await opened('A', turn('done', { answer: '<b>x</b> and `y`' }))
     assert.match(parts.ol.textContent, /<b>x<\/b> and y/)
