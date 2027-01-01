@@ -606,37 +606,31 @@ each pull request into it is behind its base until brought level.
   - `qmcp selfcheck` reports `tag-claims` red at `5e61ec5` and at
     `a331984` alike; the cause is not established.
 
-- **The dashboard's usability** (2026-12-31, reported at `qm` `d4f13e1`), in
+- **The dashboard's usability** (2027-01-01, reported at `qm` `976ce9d`), in
   the order it is taken. Each is its own pull request, and those that edit
-  the same file are stacked (`handbook/async-contract.md` §1).
-  - *Under way in another session.* A panel new to the page opens itself on
-    an arrangement kept before it existed. Progress, Decided and Show read as
-    closed in the Panels menu on such an arrangement, and the page says
-    nowhere that they exist. Done is the reference dock meeting §4 of
-    `records/DRAFT-a-persons-window-is-one-dock.md` on this, with a test that
-    fails without it.
+  the same file are stacked (`handbook/async-contract.md` §1). qm#457 to
+  qm#460 landed the panel that opens itself on a kept arrangement, the
+  browser test that opens every panel, Progress's reading line and held
+  scale, Show's names and the narrow header.
   - One rule for counts across the page, once the person has given it (§3).
     Done is Home, To do and Monitor following the rule, and a test that holds
     it where a test already holds the Pull requests tab.
-  - *Under way in another session.* A browser test that opens every panel
-    (`handbook/test-posture.md` §3, practice 9). No test in the tooling suite
-    opens a browser, and each panel was walked by hand at the commit that
-    added it. Done is the test in the suite, seen to fail on a panel that
-    draws nothing.
-  - Progress says that it is reading, and offers one scale across spans. Its
-    first reading after a start takes most of a minute with nothing on the
-    page, and each span is drawn to its own tallest bar, so a week and a year
-    look equally busy. Done is both on the page.
   - The panels are grouped by what a person came to do. The tab strip holds
-    more panels than it shows, with the rest behind an arrow. Done is the
-    grouping in the Panels menu and the strip, its names approved one text at
-    a time (`handbook/style-guide.md`, *Text a person approves*).
-  - The header's height on a narrow screen: at a phone's width it wraps to
-    several lines. Done is the header in a stated share of that screen.
-  - Show's page names run together while the show is down, with nothing
-    between them. Done is each name told apart on the page. Beside it, not
-    tried: Show's Start runs the checkouts the dashboard finds, which may be
-    a member's base clone where a family's work sits in worktrees.
+    more panels than it shows, with the rest behind an arrow. A design is on
+    the local branch `design/panels-grouped-by-purpose`, in no pull request.
+    Done is the grouping in the Panels menu and the strip, its names approved
+    one text at a time (`handbook/style-guide.md`, *Text a person approves*).
+  - The browser test that opens every panel skips on a hosted runner, which
+    has no browser. Done is the walk running where the other gates run.
+  - An arrangement kept before the page recorded what it had shown opens
+    every panel missing from it, a panel its person closed among them. Done
+    is a closed panel staying closed on such an arrangement, or the page
+    saying that it cannot tell.
+  - Progress holds one scale across spans of one kind only, so a week and a
+    year are never drawn to the same height. Done is a scale a person can
+    hold across kinds, or the page saying why it offers none.
+  - Not tried: Show's Start runs the checkouts the dashboard finds, which may
+    be a member's base clone where a family's work sits in worktrees.
 
 ### Carried from retired pages
 
