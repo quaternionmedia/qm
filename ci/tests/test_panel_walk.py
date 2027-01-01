@@ -37,7 +37,7 @@ class Page:
     def goto(self, *args, **more):
         pass
 
-    press = click = focus = reload = wait_for_timeout = set_viewport_size = goto
+    press = click = focus = reload = wait_for_timeout = set_viewport_size = on = goto
 
     def wait_for_function(self, script, arg=None, timeout=0):
         if not self.well:
@@ -101,6 +101,11 @@ class Estate:
         return 0.0
 
 
+class Quiet(splash.Server):
+    def handle_error(self, request, client_address):
+        """A browser that closes leaves a request unanswered, which is no fault."""
+
+
 @pytest.fixture
 def served(tmp_path, monkeypatch):
     """The page, from a reading of this test's own: nothing on this machine is
@@ -113,7 +118,7 @@ def served(tmp_path, monkeypatch):
     monkeypatch.setattr(splash.modelservice, "find", lambda: None)
     collected = {"generated_at": "2026-12-28T00:00:00Z", "instances": [], "undeclared": []}
     reading = splash.Reading(lambda: splash.read(collected, lambda url: (0, None), listening=lambda *a: False))
-    server = splash.Server(("127.0.0.1", 0), splash.handler(reading, {}, Estate()))
+    server = Quiet(("127.0.0.1", 0), splash.handler(reading, {}, Estate()))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
@@ -137,7 +142,10 @@ def walker() -> list[str]:
 def test_the_panels_hold_in_a_browser(served):
     """Mutation: in `ci/assets/dock/dock.js`, leave `welcome` out of `open`,
     and a layout kept before a panel existed never shows it; or leave the list
-    of what has been shown unwritten, and a panel closed comes back."""
+    of what has been shown unwritten, and a panel closed comes back. Give a
+    panel in `ci/splash.py` an empty body, a body wider than a narrow page,
+    or have `ci/assets/splash.js` throw, and the walk names the panel or the
+    error."""
     command = [served if part == "{url}" else part for part in walker()]
     done = subprocess.run(command, capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stdout + done.stderr

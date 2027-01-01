@@ -9,7 +9,10 @@ machine. `PROGRAM` is a Chromium, driven by Playwright. It is given its own
 throwaway profile, so nothing a person's browser keeps is read or changed.
 
 It writes what the page keeps in a browser, which is the arrangement of the
-dock, and reads the page back. It presses nothing that acts on a repository.
+dock, and reads the page back. It opens every panel at full width, as a tab in
+the dock, and again on a narrow page, where the panels follow one another, and
+fails where the console holds an error, a panel is empty, or a panel or the
+page scrolls sideways. It presses nothing that acts on a repository.
 
 The status is 0 when every assertion held, 1 when one did not or the browser
 could not be driven, and 2 when no page or no browser was named.
@@ -20,6 +23,7 @@ from __future__ import annotations
 import sys
 
 WIDE = {"width": 1400, "height": 900}
+NARROW = {"width": 375, "height": 812}
 
 # The arrangement a browser kept before two of the page's panels existed: the
 # page's own, without the third and fourth panel of its first stack, and no
@@ -77,6 +81,43 @@ def kept_layout(page, soon):
     page.evaluate("() => localStorage.clear()")
 
 
+PANELS = "() => [...document.querySelectorAll('section[data-panel]')].map(s => [s.dataset.panel, s.dataset.title])"
+SHOW = "id => document.querySelector('main').dispatchEvent(new CustomEvent('dock:show', { detail: id }))"
+SHOWN = "id => document.getElementById(`tab-${id}`)?.getAttribute('aria-selected') === 'true'"
+# What is wrong with one panel, as words, or nothing: it has no room, it holds
+# nothing to read or look at beneath its title, or it is wider than its room.
+# On the narrow page a panel whose own style scrolls it sideways, as the map's
+# does, is left to: there it is the panel that scrolls, and the page does not.
+WRONG = """id => {
+  const panel = document.querySelector(`section[data-panel="${id}"]`)
+  const said = [...panel.children].filter(child => child.tagName !== 'H2')
+    .some(child => child.innerText?.trim() || child.querySelector?.('svg, canvas, img, input, select, textarea'))
+  return [!(panel.offsetWidth && panel.offsetHeight) && 'is not drawn', !said && 'is empty',
+          panel.scrollWidth > panel.clientWidth + 1
+          && (panel.closest('.dock') || getComputedStyle(panel).overflowX === 'visible') && 'scrolls sideways',
+         ].filter(Boolean)
+}"""
+SIDEWAYS = "() => document.scrollingElement.scrollWidth > innerWidth + 1"
+
+
+def every_panel(page, soon):
+    """Every panel, as a tab in the dock and then one after another on a
+    narrow page: each is drawn, holds something, and is no wider than its room."""
+    for size, docked in ((WIDE, True), (NARROW, False)):
+        page.set_viewport_size(size)
+        page.reload()
+        where = f"{size['width']} wide"
+        yield (f"at {where} the panels are " + ("in the dock" if docked else "one page"),
+               soon(DOCKED if docked else "() => !document.querySelector('.dock') && !document.querySelector('main').hidden"))
+        for panel, title in page.evaluate(PANELS):
+            page.evaluate(SHOW, panel)
+            front = soon(SHOWN, panel) if docked else True
+            page.wait_for_timeout(150)               # a panel that draws when it is opened has begun
+            wrong = page.evaluate(WRONG, panel) if front else ["does not come forward"]
+            yield f"at {where}, {title}" + (": it " + " and ".join(wrong) if wrong else " opens"), not wrong
+        yield f"at {where} the page does not scroll sideways", not page.evaluate(SIDEWAYS)
+
+
 def steps(page):
     """(what was asked, whether it held), one at a time."""
     def soon(script: str, arg=None, timeout: int = 10000) -> bool:
@@ -86,7 +127,12 @@ def steps(page):
         except Exception:                            # noqa: BLE001
             return False
 
+    errors: list[str] = []
+    page.on("console", lambda said: errors.append(said.text) if said.type == "error" else None)
+    page.on("pageerror", lambda error: errors.append(str(error)))
     yield from kept_layout(page, soon)
+    yield from every_panel(page, soon)
+    yield "the console held no error" + "".join(f"\n      {line}" for line in errors), not errors
 
 
 def chromium(program: str):
