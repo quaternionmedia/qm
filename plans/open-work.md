@@ -93,6 +93,9 @@ Not gaps in the code — gaps in what anybody has *established*.
 
 ## Not started
 
+- **A mail archive for exported Outlook mail.** [`mail-archive.md`](mail-archive.md)
+  is the stub: the proposed steps, what to establish first, and the decisions
+  nobody has made.
 - **`qmcp` cannot be tagged.** Its suite skips tests needing optional
   dependencies, and `metaflow` cannot run on Windows at all — `import fcntl` is
   POSIX-only. `dossier` reached a no-skips state; that method does not transfer.
