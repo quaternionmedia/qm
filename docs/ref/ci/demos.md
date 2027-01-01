@@ -124,6 +124,16 @@ viewer is listed for the same reason, started as its demo, which touches no
 real board. So are `alfred`, a video editor in the browser, and `joe`, the
 speech engine it hears its captions with.
 
+Beneath the surfaces the report lists each family's show: whether its hub
+answers, every page of it, and the one command that starts it. The performing
+family's is Loopback, which hearth runs. Its pages are GO, the script, the
+hub's audit, joe's stand, which a player reads from, and each member's own
+page; a page that does not answer while the hub does is marked. A show keeps
+its repository's ports, so it is no surface and this command starts and stops
+none of it. `hearth/docs/demo.md` says what each cue shows, and
+[develop a family member](../../usage/develop-a-family-member.md) where the
+member checkouts come from.
+
 - **Reporting is the default.** Nothing starts unless `--start` names it.
 - **Servers detach; the terminal front end does not.** `--start` backs a server
   off into its own process under its repository's own environment and records
@@ -220,9 +230,9 @@ identified is a group of To do, with the command that names the program
 holding it.
 
 While Triage's agent lacks something, Home and the Triage panel both show its
-set-up path: qmcp with the press that clones, installs or starts it, then a
-model service on this computer with the command that says what to run. The page
-dials that service's port and asks it nothing.
+set-up path: qmcp with the press that clones, installs or starts it, then the
+model service with the press or the command its row under Applications has.
+The path goes once the service holds the model an act runs on.
 
 Home cannot tell that a step was taken, and it compares nothing with an earlier
 visit.
@@ -252,28 +262,33 @@ again every few minutes behind the page by `ci/pulls.py`. A row leaves by itself
 once its pull request is reviewed, closed, merged or marked ready. Where GitHub
 can no longer be read, the panel says so and gives the time of the last reading.
 
-**Pull requests**, the tab beside To do, counts every open pull request in the
-organisation under what happens to it next, so that a long list reads as a short
+**Pull requests**, the tab beside To do, sorts every open pull request in the
+organisation by what happens to it next, so that a long list reads as a short
 one. `ci/overview.py` puts each pull request in exactly one group:
 
 | Group | What a line is | The act |
 |---|---|---|
-| Waits for your review | one pull request | read it on GitHub |
+| Waiting for your review | one pull request | read it on GitHub |
 | Ready to merge | one pull request with no conflict and no failing check | `uv run qm merge` |
 | In a stack | one stack, with what its bottom waits for | settle the bottom |
-| Cannot merge as it stands | one pull request in conflict or failing a check | repair its branch, or close it |
+| Unable to merge as they stand | one pull request in conflict or failing a check | repair its branch, or close it |
 | Still being checked | one pull request | wait for the next reading |
-| Carries a decision record | one pull request on an `adr/` branch or into `project/<name>` | read the record |
-| A dependency update from a bot | one repository's updates | merge what passes, close the rest |
-| A draft gone quiet, or under way | one repository's drafts | finish, or close |
+| Decision records to read | one pull request on an `adr/` branch or into `project/<name>` | read the record |
+| Dependency updates from a bot | one repository's updates | merge what passes, close the rest |
+| Drafts gone quiet, or under way | one repository's drafts | finish, or close |
 | Opened by somebody else | one repository's | nothing |
 
 Whose move it is comes first: a review asked of the reader, a bot's and another
 person's are sorted before a stack is looked for. A line opens into its pull
-requests, each a link. Below the groups the same pull requests are counted by
+requests, each a link. Below the groups the same pull requests are listed by
 family and by repository, with the title of the last one each repository
-changed. The figures above them are how many are open, how many lines that
-comes to, and how many were opened, merged and closed in the last week.
+changed.
+
+The tab states no count. How much a line holds is seen by opening it, and a
+stack that holds most of a repository's open pull requests says so in words.
+How long ago is said the same way, in words such as *months ago*, and the last
+seven days as whether more were opened than were merged or closed. `/status.json`
+carries the figures under `overview`.
 
 The panel reads the host once a quarter of an hour: the open pull requests a
 page at a time, then the merge state and the checks of those whose group depends
@@ -346,8 +361,9 @@ waits in the bar.
 
 When something stops a talk the panel says the press or the command that gets
 past it: **Start** beside qmcp under Applications or `uv run qm dashboard
---start harness` when qmcp is down, and the model service's own command when it
-is. A talk qmcp no longer holds says so and offers **Start again**. While a
+--start harness` when qmcp is down, and **Start** or **Download** beside the
+model service under Applications, or its own command, when that is what is
+missing. A talk qmcp no longer holds says so and offers **Start again**. While a
 question waits or the model works, the panel says how long its last answers
 took. **Back to it in To do** returns to the thing the talk is about.
 
@@ -380,6 +396,24 @@ reading. `ci/kept.py` keeps each one.
 A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.
+
+**Decided** reads back what has been decided and what waits on a person, and
+`ci/readback.py` draws it. Its first half is the notes kept with Note, under the
+project each was kept for and the day it was kept, the newest first. qmcp's
+`GET /v1/notes` lists them. A note kept from this dashboard shows the words as
+they were typed and a press that goes back to its entry in To do while To do
+holds that entry. **Settled** on a note records its settling in qmcp, as an
+instruction for the same project; the note then sits folded under Settled notes,
+and nothing here undoes that. Where qmcp is not running, or is one without the
+route, the panel says so and what to press.
+
+Its second half is what sessions left for a person: the close-out records in the
+folder `QM_CLOSEOUTS` names, or `.int/notes/closeout` beside the clone, and of
+each the sections whose heading holds the first name git commits under on this
+machine. The panel changes none of those files, and a line leaves it when its
+file no longer holds it. On a machine with no such folder that half is not
+drawn. Neither half is written anywhere: the reading is kept in the page's
+process, and `/status.json` has it under `decided`.
 
 **Monitor** is the work under way, added up: the agents open on this machine and
 whether each is working, every pull request that changed in the last week with
@@ -424,6 +458,14 @@ files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
   system, and Escape goes back.
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
+
+**Show** lists each family's show, from the table `ci/dashboard.py` keeps.
+While a show's hub answers, each page of it is a link: for Loopback, GO, the
+script, the hub's audit, joe's stand and each member's own page. A page whose
+port does not answer is named without a link and says so. While the hub does
+not answer, the panel gives the command that starts the show and, where the
+Play Loopback setup offers it, that setup's Start. No press on the panel fires
+a cue: GO is pressed on the show's own page.
 
 **Families** opens each family's repositories. For the performing family it also
 starts the ways to bring it up, from the checkouts
@@ -472,6 +514,28 @@ beside this one that neither names. A row that offers nothing says why.
 | Install what it needs | Runs its own install, which downloads what its lock files name | where that was never run, or a lock file has moved since |
 | Start | Starts its application, as `qm dashboard --start` does; alfred's in containers, or without Docker | where nothing holds its port |
 | Stop | Stops its application | only where `qm dashboard --start` or this page started it |
+
+**The model service** has a row under Applications, after qmcp, though it is no
+repository: Triage's agent runs on a model it serves. `ci/modelservice.py`
+reads qmcp's `GET /v1/model-ready`, which says which model an act runs on and
+whether the service holds it, and finds the service's program on this computer.
+
+| The row says | It means | It offers |
+|---|---|---|
+| not installed | No program for it is on this computer | the command that installs it |
+| installed and stopped | The program is here and nothing answers on its port | **Start**, and the command that does the same |
+| running without the model | It answers and does not hold the model | **Download**, named with the model and its size, and the command that does the same |
+| ready | It holds the model, at the digest qmcp holds it to | nothing |
+| running | It answers, and no qmcp here says what it holds | the way to a qmcp that says |
+
+- **Nothing is downloaded on a reading.** Download is one press, its label
+  states the size, and where qmcp names no size the row gives the command and
+  no press.
+- **A press names nothing but itself.** The program, the model and the size are
+  read again on this computer when it arrives.
+- **It does not stop the service**, and it does not install it.
+- **The row answers for a project nobody chose a model for.** A project with a
+  model of its own is told at the question, by qmcp.
 
 - **It does nothing that could lose work.** It never commits, pushes, merges a
   pull request, switches a branch or deletes. The state is read again before an

@@ -538,7 +538,8 @@ def test_what_stopped_a_start_comes_with_the_way_past_it(harness, talks):
     assert "uv run qm dashboard --start harness" in triage.DOWN and "Start beside qmcp" in triage.DOWN
     said = triage.why_not(["  [asking] x", "  i1  unresolved  stages: instruction > clone",
                            "the local model service does not answer at http://127.0.0.1:11434"])
-    assert "stages" not in said and said.endswith("Start Ollama, or run `ollama serve`, then press Ask again.")
+    assert "stages" not in said and said.endswith("Press Start beside model service under Applications, "
+                                                 "or run `ollama serve`, then press Ask again.")
     assert "stages" not in triage.why_not(["i1 failed stages: instruction > clone > budget", "it stopped"])
     for status in ("refused", "unanswered"):
         assert "nothing was read" in triage.WORDS[status]

@@ -530,3 +530,43 @@ def test_the_report_says_where_to_look_and_what_a_fresh_clone_runs_first(machine
     assert "first, once, in codecartographer: uv sync, then in web/" in out
     terminal = next(line for line in out.splitlines() if line.startswith("terminal "))
     assert "a terminal application" in terminal and "nothing listening" not in terminal
+
+
+def test_a_family_s_show_is_reported_with_every_page_of_it_and_the_command_that_starts_it(
+        machine, monkeypatch, capsys):
+    """A show that is down says the one command that brings it up, and a show
+    that is up says which of its pages does not answer. Mutation: drop
+    `report_shows` from `report`, or the stand from Loopback's pages, and this
+    fails."""
+    tmp_path, _ = machine
+    (tmp_path / "hearth").mkdir()
+    (tmp_path / "hearth" / "pyproject.toml").write_text("", encoding="utf-8")
+    monkeypatch.setattr(dashboard, "SIBLINGS", tmp_path)
+    monkeypatch.setattr(dashboard, "repo_of", lambda s: tmp_path)
+
+    monkeypatch.setattr(dashboard, "listening", lambda port: False)
+    assert dashboard.report() == 0
+    down = capsys.readouterr().out
+    assert "THE PERFORMING FAMILY'S SHOW: Loopback" in down
+    assert "cd hearth && uv run python demo/loopback.py --dev DEV" in down
+    assert "http://127.0.0.1:18700/programmer" in down
+    assert "http://127.0.0.1:18730/joe/stand/" in down
+    assert "[not answering]" not in down
+
+    monkeypatch.setattr(dashboard, "listening", lambda port: port in (18700, 18730))
+    assert dashboard.report() == 0
+    up = capsys.readouterr().out.split("THE PERFORMING FAMILY'S SHOW")[1]
+    assert "up: its hub answers on 18700" in up and "cd hearth" not in up
+    stand, clock = (up.split(f"http://127.0.0.1:{place}")[1].splitlines()[1]
+                    for place in ("18730/joe/stand/", "18710/"))
+    assert "[not answering]" not in stand and "[not answering]" in clock
+
+
+def test_a_show_s_ports_are_its_own_and_no_surface_s():
+    """A show keeps its repository's ports, and a surface keeps a constant's:
+    neither table may take a port of the other's."""
+    surfaces = {s.port for s in dashboard.SURFACES}
+    for show in dashboard.SHOWS:
+        ports = {show.port, *(int(place.split("/")[0]) for place in show.pages)}
+        assert not ports & surfaces, f"{show.name} shares a port with a surface"
+        assert f"{show.port}/" in "".join(show.pages), f"{show.name} lists no page of its hub"

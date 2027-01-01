@@ -85,3 +85,16 @@ function needs() {
 }
 main.addEventListener('dock:read', needs)
 needs()
+
+// A note's way back to the entry it was kept beside, in To do.
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-entry]')
+  if (!button) return
+  const entry = [...document.querySelectorAll('button[data-triage]:not([data-note])')]
+    .find(press => press.dataset.triage === button.dataset.entry)
+  if (!entry) { notice.textContent = 'To do no longer holds that entry.'; return }
+  main.dispatchEvent(new CustomEvent('dock:show', { detail: 'todo' }))
+  for (let fold = entry.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true
+  entry.scrollIntoView({ block: 'center' })
+  entry.focus({ preventScroll: true })
+})

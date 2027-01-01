@@ -38,6 +38,11 @@ front end, phi for the terminal one, root two for the prose reader, tau for
 apothecary's viewer, root three for alfred's editor, the cube root of
 two, a major third, for joe, and root five for the splash page that lists them
 all. Each is its constant's first four digits.
+
+A family's show is reported beneath the surfaces: its hub, and each page it
+serves. The performing family's is Loopback, which hearth runs with one
+command on hearth's own ports, and whose members' pages, joe's stand among
+them, answer above its hub's.
 `docs/ref/ci/demos.md` describes the surfaces.
 """
 
@@ -265,6 +270,80 @@ SURFACES: tuple[Surface, ...] = (
 )
 
 BY_NAME = {s.name: s for s in SURFACES}
+
+
+@dataclass(frozen=True)
+class Show:
+    """A family's show: one command that brings up a hub and its members, and
+    the pages a person opens once it is up. Its ports are its repository's,
+    not this table's, so it is no surface and this command starts none of it."""
+
+    name: str
+    family: str
+    repo: str
+    port: int
+    """The hub's port: the show is up when it answers."""
+    command: tuple[str, ...]
+    pages: dict[str, str]
+    """`port/path` -> what a person finds there, the place to start first."""
+    note: str = ""
+
+
+SHOWS: tuple[Show, ...] = (
+    Show(
+        name="Loopback", family="performing", repo="hearth", port=18700,
+        command=("uv", "run", "python", "demo/loopback.py", "--dev", "DEV"),
+        pages={
+            "18700/programmer": "GO: fires the next cue",
+            "18700/script": "the script, with its cues on their lines",
+            "18700/family/": "the hub's audit: which member took which cue",
+            "18730/joe/stand/": "joe's stand: the page a player reads from, "
+                                "on a tablet, a phone or a second window",
+            "18730/joe/": "joe, which hears and writes the music",
+            "18710/": "ShowStopper's clock",
+            "18720/rack": "carlos's rack",
+            "18740/": "leo's chart",
+        },
+        note="DEV is the folder holding ShowRunner, ShowStopper, carlos, joe "
+             "and leo on their family branches. Ctrl+C stops the hub and "
+             "every member. docs/demo.md in hearth says what each cue shows"),
+)
+
+
+def show_repo(show: Show) -> Path | None:
+    """The show's repository beside this clone, or None."""
+    for base in (SIBLINGS, SIBLINGS.parent):
+        if (base / show.repo / "pyproject.toml").is_file():
+            return base / show.repo
+    return None
+
+
+def report_shows() -> None:
+    """Each family's show: whether it is up, every page of it, and the one
+    command that starts it."""
+    for show in SHOWS:
+        print()
+        print(f"THE {show.family.upper()} FAMILY'S SHOW: {show.name}")
+        print("-" * 74)
+        up = listening(show.port)
+        repo = show_repo(show)
+        if up:
+            print(f"  up: its hub answers on {show.port}")
+        elif repo is None:
+            print(f"  not up, and {show.repo} is not beside this clone, so "
+                  f"nothing here can start it")
+        else:
+            print(f"  not up. One command starts the hub and every member:")
+            print(f"    cd {show.repo} && {' '.join(show.command)}")
+        print()
+        for place, what in show.pages.items():
+            answers = listening(int(place.split("/")[0]))
+            state = "" if answers or not up else "  [not answering]"
+            print(f"  http://127.0.0.1:{place}")
+            print(f"      {what}{state}")
+        if show.note:
+            print()
+            print(f"  ({show.note})")
 
 
 def repo_of(surface: Surface) -> Path | None:
@@ -882,6 +961,7 @@ def report() -> int:
     print()
     print("Both front ends drawing one topology, in one terminal:")
     print("  uv run qm demo --side-by-side")
+    report_shows()
     return 0
 
 
@@ -949,7 +1029,14 @@ def main(argv: list[str] | None = None) -> int:
                                       if s.name in started
                                       and still_ours(started[s.name]) else None),
                      "registered": s.repo in wanted}
-            for s in SURFACES}, indent=2))
+            for s in SURFACES} | {"shows": {
+                show.name: {"family": show.family, "repository": show.repo,
+                            "port": show.port, "command": list(show.command),
+                            "present": show_repo(show) is not None,
+                            "listening": listening(show.port),
+                            "pages": {f"http://127.0.0.1:{place}": what
+                                      for place, what in show.pages.items()}}
+                for show in SHOWS}}, indent=2))
         return 0
 
     status = 0

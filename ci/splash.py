@@ -22,6 +22,8 @@ with the press or the command that settles it. Upkeep of the roster is folded
 beneath it, and is not counted in the header. `ci/overview.py` sorts every open
 pull request in the organisation by what happens to it next, and
 `ci/progress.py` draws what has landed over a span a person picks.
+`ci/readback.py` reads back the notes kept with Note and what sessions left
+for a person.
 
 **What it browses.** `ci/systems.py` joins the inventory, the roster, the
 contracts and the tools into a map, a list to search and a page for each system.
@@ -31,13 +33,19 @@ asked for, and nothing before that panel is opened.
 **The families.** `ci/setups.py` starts, watches and stops the ways to bring the
 performing family up, hearth's own demo among them. It fires no cue.
 
+**The show.** The Show panel lists each show `ci/dashboard.py` names: whether
+its hub answers, each page of it as a link where that page's port answers, and
+the command that starts it while it is down. GO is pressed on the show's own
+page, by a person.
+
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
 `ci/family-demo.yaml`; and Loopback's. It requests the health path a run-file
 declares and, of a family hub that is up, `GET /family/`, which
 says what became of each cue. It dials the port a model service is given,
 and asks it nothing. Of a harness that is up it
-reads the list of requests that wait for a person, and never one of them. Of a
+reads the list of requests that wait for a person, and never one of them, and
+whether the model service holds the model an act runs on (`ci/modelservice.py`). Of a
 machine that dials in it reads the health path. It requests nothing else.
 
 **What it does only when pressed.** Clone, fetch, move a branch forward, open a
@@ -77,9 +85,11 @@ import documents  # noqa: E402
 import instances  # noqa: E402
 import kept  # noqa: E402
 import manage  # noqa: E402
+import modelservice  # noqa: E402
 import overview  # noqa: E402
 import progress  # noqa: E402
 import pulls  # noqa: E402
+import readback  # noqa: E402
 import scene  # noqa: E402
 import setups  # noqa: E402
 import systems  # noqa: E402
@@ -188,6 +198,21 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
     return entry
 
 
+def shows(answering: set[int]) -> list[dict]:
+    """Each family's show as the Show panel draws it. A show is up when its
+    hub's port answers, and a page of it answers when its own port does."""
+    found = []
+    for show in dashboard.SHOWS:
+        found.append({
+            "name": show.name, "family": show.family, "repo": show.repo, "port": show.port,
+            "up": show.port in answering, "present": dashboard.show_repo(show) is not None,
+            "command": " ".join(show.command), "note": show.note,
+            "pages": [{"url": f"http://{HOST}:{place}", "what": what,
+                       "answers": int(place.split("/")[0]) in answering}
+                      for place, what in show.pages.items()]})
+    return found
+
+
 def machines(ask=None) -> list[dict]:
     """Every other machine expected here, and whether it is connected now.
     `ci/orchestrator.py` keeps the file and knows what an answer is."""
@@ -213,7 +238,8 @@ def waiting(surfaces: list[dict], fetch) -> int:
 
 
 def read(collected: dict | None = None, fetch=instances.fetch,
-         own_port: int = SURFACE.port, listening=instances.listening) -> dict:
+         own_port: int = SURFACE.port, listening=instances.listening,
+         program=None) -> dict:
     """What is on this machine now, as the page and `--json` both give it."""
     named = performing()
     if collected is None:
@@ -248,8 +274,10 @@ def read(collected: dict | None = None, fetch=instances.fetch,
         "scope": "this machine, at generated_at; never committed",
         "up": counted.count(UP), "unidentified": counted.count(HELD),
         "waiting": waiting(surfaces, fetch), "machines": machines(),
-        "model": bool(listening(welcome.MODEL_PORT)),
+        "model": modelservice.read(state.get("harness") == UP,
+                                   modelservice.ask if fetch is instances.fetch else fetch, listening, program),
         "surfaces": surfaces, "others": others, "commands": commands,
+        "shows": shows(answering),
         "stale": sum(1 for r in collected["instances"] if r["state"] == "stale"),
     }
 
@@ -261,7 +289,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 def layout(first: bool) -> dict:
     """Home is in front on a first run, and To do after it."""
     front = (welcome.PANEL, "todo") if first else ("todo", welcome.PANEL)
-    return dock.row(dock.stack(*front, "overview", "progress", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
+    return dock.row(dock.stack(*front, "overview", "progress", "decided", "show", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
                     dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                                 dock.stack("applications", "machines", "others", "terminal")))
 
@@ -328,6 +356,51 @@ def _setup(one: dict) -> str:
             + (f'<ul class="brief">{parts}</ul>' if parts else "")
             + (_fold(f'printed {one["id"]}', "What it printed",
                      f'<pre>{e(chr(10).join(one["printed"]))}</pre>') if one["printed"] else "") + "</li>")
+
+
+def _show(show: dict, setup: dict | None = None) -> str:
+    """One show: its pages as links while it is up, and how to start it while
+    it is down. `setup` is the Families panel's row that starts the same show,
+    where there is one; its Start is the one press offered here."""
+    e, up = html.escape, show["up"]
+    pages = "".join(
+        (f'<li><a href="{e(page["url"])}">{e(page["what"])}</a></li>' if page["answers"] and up
+         else f'<li>{e(page["what"])}'
+              + (' <span class="state held">does not answer</span>' if up else "") + "</li>")
+        for page in show["pages"])
+    state = (f'<span class="state {UP}">up on {show["port"]}</span>' if up
+             else '<span class="state">not running</span>')
+    if up:
+        how = ("<p>Open GO to run the show, and press it there. "
+               "No press on this dashboard fires a cue.</p>")
+    elif not show["present"]:
+        how = (f'<p>{e(show["repo"])} is not cloned beside this clone, so this machine '
+               "cannot start the show.</p>")
+    else:
+        key, job = SETUP + (setup["id"] if setup else ""), (setup or {}).get("job")
+        press = ""
+        if job and job["state"] == "running":
+            press = f'<p class="job" data-running>{DOING[job["act"]]}</p>'
+        elif setup and "start" in setup["acts"]:
+            press = ("<p>Or press Start, and the dashboard runs it with the checkouts it finds.</p>"
+                     f'<div class="acts">{_button(key, "start", place="show", name=show["name"])}</div>')
+        elif setup and setup["why"]:
+            press = f'<p class="note">{systems.code(setup["why"])}</p>'
+        how = ("<p>One command starts the hub and every member:</p>"
+               + _run(show["command"], show["repo"])
+               + (f'<p class="note">{e(show["note"])}.</p>' if show["note"] else "") + press
+               + "<p>Once it is up, each of these opens from here:</p>")
+    return (f'<li><div class="line"><span class="name">{e(show["name"])}</span>'
+            f'<span class="lead"></span>{state}</div>'
+            f'<p>The {e(show["family"])} family\'s show.</p>{how}'
+            f'<ul class="links">{pages}</ul></li>')
+
+
+def _shows(some: list[dict], setups_now: list[dict]) -> str:
+    """The Show panel. A show and the setup that starts it share a name."""
+    by_id = {one["id"]: one for one in setups_now}
+    return _list([_show(show, by_id.get(show["name"].lower())) for show in some],
+                 "No show is listed for this machine.")
 
 
 def _families(some: list[dict], joined: dict) -> str:
@@ -604,6 +677,17 @@ def _entry(entry: dict, row: dict | None = None) -> str:
             + (_controls(row, ("install", "start", "stop"), "application") if row else "") + "</li>")
 
 
+def _applications(document: dict, by_name: dict[str, dict]) -> list[str]:
+    """Every application's line, what runs first, and the model service after
+    qmcp, which asks it."""
+    found = []
+    for entry in in_order(document["surfaces"]):
+        found.append(_entry(entry, by_name.get(entry["repo"])))
+        if entry["name"] == "harness" and document.get("model"):
+            found.append(modelservice.row(document["model"], document.get("model_job"), _button, _run))
+    return found
+
+
 def _command(entry: dict) -> str:
     waiting = entry["waiting"]
     state = (f'<span class="state">needs {html.escape(" and ".join(waiting))}</span>'
@@ -642,7 +726,7 @@ def to_do(document: dict, joined: dict) -> list[dict]:
 
 # What the page is drawn from until this machine has been read.
 UNREAD = {"generated_at": None, "up": 0, "unidentified": 0, "waiting": 0, "machines": [],
-          "surfaces": [], "others": [], "commands": [], "stale": 0}
+          "surfaces": [], "others": [], "commands": [], "shows": [], "stale": 0}
 
 
 def _reading(what: str) -> str:
@@ -702,6 +786,10 @@ def page(document: dict) -> str:
              [f["name"] for f in joined["families"]]), still=True),
          dock.Panel("progress", "Progress", progress.panel(
              document.get("progress"), progress.Places.from_systems(joined)), still=True),
+         dock.Panel("decided", "Decided", readback.panel(
+             document.get("decided"), set(todo.things(steps)) if steps else None)),
+         dock.Panel("show", "Show", _shows(document.get("shows") or [], document.get("setups") or [])
+                    if read_yet else waits),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          dock.Panel("monitor", "Monitor", underway.panel(work)),
          *systems.panels(joined, running(document), {
@@ -711,9 +799,7 @@ def page(document: dict) -> str:
          dock.Panel("repositories", "Repositories", here),
          dock.Panel("elsewhere", "Not on this machine", elsewhere),
          dock.Panel("triage", "Triage", TRIAGE, still=True),
-         dock.Panel("applications", "Applications",
-                    _list([_entry(e, by_name.get(e["repo"]))
-                           for e in in_order(document["surfaces"])]) if read_yet else waits),
+         dock.Panel("applications", "Applications", _list(_applications(document, by_name)) if read_yet else waits),
          dock.Panel("machines", "Machines", _machines(document["machines"], machine)),
          dock.Panel("others", "Also running", _list(
              [_entry(e) for e in document["others"]],
@@ -739,15 +825,20 @@ class Reading(kept.Kept):
 
 def at_once(reading: Reading, estate: manage.Estate, some: setups.Setups | None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
-            every: overview.Overview | None = None, past: progress.Progress | None = None) -> dict:
+            every: overview.Overview | None = None, back: readback.Readback | None = None,
+            service: modelservice.Service | None = None, past: progress.Progress | None = None) -> dict:
     """What the page is drawn from now: whatever has been read, and for the rest
     that it is being read. `/status.json` waits for all of it instead."""
     rows = estate.now(wait=0)               # begun first, so the two are read side by side
     document = reading.now(wait=PATIENCE) or UNREAD
+    if service and document.get("model"):
+        document = {**document, "model": service.latest(document["model"])}
     return {**document, "repositories": rows, "setups": some.now() if some else [],
             "pulls": host.now() if host else None, "work": work.now() if work else None,
             "overview": every.now() if every else None, "welcome": welcome.read(),
             "progress": past.view() if past else None,
+            "decided": back.now() if back else None,
+            "model_job": service.now() if service else None,
             "late": (reading.age() or 0) > FRESH + PATIENCE,
             "rereading": rows is not None and (estate.age() or 0) > OLD}
 
@@ -756,6 +847,8 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
             some: setups.Setups | None = None, talks: triage.Triage | None = None,
             host: pulls.Pulls | None = None, work: underway.Work | None = None,
             every: overview.Overview | None = None,
+            back: readback.Readback | None = None,
+            service: modelservice.Service | None = None,
             past: progress.Progress | None = None) -> type[BaseHTTPRequestHandler]:
     files = {**dock.assets(), **scene.assets(),
              "/splash.css": ("text/css; charset=utf-8", (OWN / "splash.css").read_bytes()),
@@ -797,6 +890,12 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(400, "text/plain", "a press names a repository and an act\n")
             if repository == welcome.KEY:
                 status, said = welcome.press(act)
+                return self.answer(status, "application/json", json.dumps({"said": said, "ended": True}))
+            if service and repository == modelservice.KEY:
+                status, said = service.press(act)
+                return self.answer(status, "application/json", json.dumps({"said": said}))
+            if back and repository.startswith(readback.SETTLE) and act == "settle":
+                status, said = back.settle(repository[len(readback.SETTLE):])
                 return self.answer(status, "application/json", json.dumps({"said": said, "ended": True}))
             if repository.startswith(DECIDE) and act == "settle":
                 status, said = decisions.settle(repository[len(DECIDE):])
@@ -849,14 +948,16 @@ def handler(reading: Reading, health: dict, estate: manage.Estate,
                 return self.answer(200, "application/json", json.dumps(found))
             if path in ("/", "/status.json"):
                 try:
-                    document = (at_once(reading, estate, some, host, work, every, past) if path == "/" else
+                    document = (at_once(reading, estate, some, host, work, every, back, service, past) if path == "/" else
                                 {**reading.now(), "repositories": estate.now(),
                                  "setups": some.now() if some else [],
                                  "pulls": host.now(None) if host else None,
                                  "work": work.now(None) if work else None,
                                  "overview": every.now(None) if every else None,
+                                 "decided": back.now(None) if back else None,
                                  "progress": past.view(wait=None) if past else None,
-                                 "welcome": welcome.read()})
+                                 "welcome": welcome.read(),
+                                 "model_job": service.now() if service else None})
                 except Exception as error:           # noqa: BLE001
                     return self.answer(500, "text/plain", f"could not read this machine: {error}\n")
                 if path == "/":
@@ -898,14 +999,17 @@ def start(port: int, session: str = "splash") -> tuple[Server, Path]:
     health: dict = {}
     reading, estate = Reading(lambda: read(own_port=server.server_port)), manage.Estate()
     host, work, every = pulls.Pulls(), underway.Work(estate.now), overview.Overview()
+    talks = triage.Triage()
+    back = readback.Readback(talks)
     past = progress.Progress(places=lambda: progress.Places.from_systems(systems.read()))
-    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), triage.Triage(), host, work, every, past))
+    server = Server((HOST, port), handler(reading, health, estate, setups.Setups(), talks, host, work, every, back,
+                                         modelservice.Service(), past))
     port, pid = server.server_port, os.getpid()
     declared = instances.declare("qm", pid, port, ["qm", "splash", "--port", str(port)],
                                  session=session, checkout=instances.ROOT)
     health.update({"status": "ok", "pid": pid, "port": port, "started_at":
                    json.loads(declared.read_text(encoding="utf-8"))["started_at"]})
-    for one in (reading, estate, host, work, every, past.asked):     # begun now, so the first page finds it under way
+    for one in (reading, estate, host, work, every, back, past.asked):   # begun now, so the first page finds it under way
         one.now(wait=0)
     return server, declared
 
