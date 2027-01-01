@@ -4,6 +4,8 @@
     uv run qm family-suite                  # every family that can report
     uv run qm family-suite --family core    # one, repeatable
     uv run qm family-suite --check          # exit non-zero on a failed member
+    uv run qm family-suite --hub irl=URL    # where a family's hub answers, repeatable
+    uv run qm family-suite --start irl      # start the family's exemplar for the run
 
 The point is the denominator. Each member's suite proves something about
 that member. This adds the assertions that only exist across members, and it
@@ -28,6 +30,12 @@ A tier the batch cannot reach is printed as `not reached`, with what it would
 have taken. It is never printed as passing, because an assertion nobody could
 evaluate reporting green is the failure this corpus keeps finding.
 
+After the tiers it prints the agentic seam, one row for each of `irl`,
+`performing` and `core` the batch ran: whether a qmcp started for the run
+reads the family's hub, as `ci/family_agentic.py` asks it. The hub is one
+`--hub` names or the exemplar `--start` runs and stops. A row is reached
+or `not reached`, on the same rule, and no row fails the batch.
+
 Advisory, and local only. It runs sibling clones' suites, so it says different
 things on two machines and belongs nowhere near CI.
 """
@@ -40,6 +48,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import family_agentic  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILIES = ROOT / "families.json"
@@ -173,7 +185,20 @@ def main(argv: list[str] | None = None) -> int:
                         help="only this family; repeatable")
     parser.add_argument("--check", action="store_true",
                         help="exit non-zero on a failed member or a failed tier")
+    parser.add_argument("--hub", action="append", default=[], metavar="FAMILY=URL",
+                        help="where a family's hub answers, for its agentic seam row; "
+                             "repeatable")
+    parser.add_argument("--start", action="append", default=[],
+                        metavar="FAMILY[=CHECKOUT]",
+                        help="start the family's exemplar for its agentic seam row, from "
+                             "its sibling clone or from CHECKOUT, and stop it after; "
+                             "repeatable")
     args = parser.parse_args(argv)
+    try:
+        hubs = family_agentic.parse_hubs(args.hub)
+        starts = family_agentic.parse_starts(args.start, hubs)
+    except ValueError as wrong:
+        parser.error(str(wrong))
 
     document = json.loads(FAMILIES.read_text(encoding="utf-8"))
     wanted = set(args.family) or {f["name"] for f in document["families"]}
@@ -217,6 +242,14 @@ def main(argv: list[str] | None = None) -> int:
 
     print("\nA tier nobody could evaluate is printed as `not reached`, never as "
           "passing. Running more of the estate is what moves one.")
+
+    seam = family_agentic.rows(document, wanted, hubs, starts)
+    if seam:
+        print("\n" + "=" * 64)
+        print("THE AGENTIC SEAM")
+        print("=" * 64)
+        for line in family_agentic.render(seam):
+            print(line)
     return 1 if (failures and args.check) else 0
 
 

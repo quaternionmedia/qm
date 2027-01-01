@@ -100,6 +100,10 @@ governs the internal one, and does not relax that record.
    and the session declaration. The collector enumerates that directory. A
    session therefore becomes visible without editing a reviewed file, which
    would otherwise cost a pull request of its own for every session started.
+   A service's one standing instance answers on the default port its
+   declaration holds
+   (`records/DRAFT-a-service-is-declared-in-its-own-repository.md` §4), and
+   writes the same run-file, so it is discovered like any other.
 
 5. **Identity is asserted before a measurement is attributed.** The collector
    matches the run-file's port, database path and start time against the port

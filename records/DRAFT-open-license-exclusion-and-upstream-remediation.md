@@ -54,6 +54,15 @@ discover.
    SSPL, Elastic 2.0, Commons Clause, Fair Source, PolyForm), field-of-use or
    user-count restrictions, restricted "open-weights," and freeware are
    excluded. **No waivers, no opt-ins.**
+
+   **A model is a component, however it arrives.** The rule binds weights a
+   machine pulls when it is set up as it binds weights an image ships, and it
+   binds a model a repository names as a default, offers as a choice or tells a
+   reader to pull. The license is read for the exact model and size, because
+   one family can carry several. No package manifest lists a model, so §4's
+   reports do not see one: a repository that names a model states its SPDX
+   identifier beside the name, read from the publisher's own page. A hosted
+   model has no weights to read and is §6's.
 2. **Relicense protocol.** On a non-compliant relicense of an adopted
    component: freeze at the last compliant version (digest-pinned) and ratify
    a migration-or-fork record within **90 days**. The freeze is a tourniquet,

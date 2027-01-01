@@ -65,7 +65,7 @@ import merge_review as host  # noqa: E402
 from merge_review import DEFAULT_ORG, HostUnavailable  # noqa: E402
 
 NAMESPACES = "docs/ref/namespaces.md"
-GENERATED = tuple(step[2] for step in generate_docs.STEPS)
+GENERATED = tuple(step[2] for step in generate_docs.STEPS) + generate_docs.BUILT
 LINE_WIDTH = 160
 # Reported in this order: a documented ref settles the question before any
 # citation is read.

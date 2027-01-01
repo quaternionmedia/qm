@@ -248,17 +248,24 @@ def test_the_two_sensitive_files_are_gitignored_and_the_public_one_is_not():
 # --- local presence ---------------------------------------------------------
 
 
-def test_cloned_here_is_a_boolean_not_a_path(monkeypatch, tmp_path):
+def test_the_public_file_is_the_same_whatever_is_cloned(monkeypatch, tmp_path):
+    """Which clones a disk holds is that machine's fact. Mutation: put
+    `cloned_here` back on a row, or in the totals, and the two differ."""
+    bare, _, _ = build_with(monkeypatch, tmp_path, [repo("here")])
     (tmp_path / "here" / ".git").mkdir(parents=True)
-    pub, _, _ = build_with(monkeypatch, tmp_path, [repo("here")])
-    row = pub["repositories"][0]
-    assert row["cloned_here"] is True
-    assert not any(isinstance(v, str) and str(tmp_path) in v for v in row.values())
+    held, _, local = build_with(monkeypatch, tmp_path, [repo("here")])
+    assert set(local["clones"]) == {"here"}
+    assert held["repositories"] == bare["repositories"]
+    assert held["totals"] == bare["totals"]
 
 
-def test_an_uncloned_repository_reads_false_not_missing(monkeypatch, tmp_path):
-    pub, _, _ = build_with(monkeypatch, tmp_path, [repo("elsewhere")])
-    assert pub["repositories"][0]["cloned_here"] is False
+def test_the_report_counts_the_clones_of_this_machine(monkeypatch, tmp_path):
+    """Mutation: count nothing and the clone reads as absent."""
+    (tmp_path / "here" / ".git").mkdir(parents=True)
+    pub, _, local = build_with(monkeypatch, tmp_path, [repo("here"), repo("away")])
+    said = inventory.render(pub, local)
+    assert "cloned here          1" in said
+    assert "[  L] here" in said and "[   ] away" in said
 
 
 def test_local_clone_needs_a_git_directory(tmp_path):

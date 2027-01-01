@@ -24,16 +24,42 @@ at `qm` `4e6c5e1` and `alfred` `feat/sharing-the-family` `323448b`, with
 alfred#169 open on `feat/who-spoke` at `efa270d`. Those that name
 2026-11-26 were re-derived at `qm` `303eaea`, `qmcp` `fa657bc`,
 `project/qmcp` and `apothecary` `main` `538daf70`. Those that name
-2026-11-27 were re-derived at `qm` `ffe6863`, `qmcp` `fa657bc` and
-`project/qmcp` `46198d3`. The
-rest of the page holds at the stamp, which those entries do not move.
+2026-11-27 were re-derived at `qm` `fe83a23`, `qmcp` `5e61ec5`,
+`project/qmcp` `37d7041` and `codecartographer` `main` `0eb0b72`, with
+codecartographer#174 at `8bc613d`, codecartographer#175 at `db46281`,
+codecartographer#176 at `07856a9` and codecartographer#177 at `2f9c554`.
+Those that name 2026-11-28 were re-derived at `qm` `259d27d`, `qmcp` `main`
+`a331984` and `dossier` `main` `414be1c`, with dossier#66 at `287f204`,
+codecartographer#180 at `7ddcf0e`, codecartographer#181 at `a5be62f`,
+codecartographer#182 at `b49a64f`, codecartographer#183 at `7119296`,
+codecartographer#184 at `77a6265`, codecartographer#185 at `ffefb56`,
+codecartographer#186 at `81d2a67`, codecartographer#187 at `fb290c3`,
+codecartographer#188 at `4f8ef85`, codecartographer#189 at `ef43ace`,
+codecartographer#190 at `b15e9f1`, codecartographer#191 at `ab60daa`,
+codecartographer#192 at `a5b3973` and codecartographer#193 at `42ba926`.
+Those that name 2026-12-08 were re-derived at `qm` `4a0e20a` and `alfred`
+`feat/sharing-the-family` `252f1ac`. Those that name 2026-12-13 were
+re-derived at `qm` `c9456a6` and `alfred` `feat/sharing-the-family`
+`784eedb2`, with `alfred`'s unpushed `fix/the-walks-findings` at
+`fb379710`. Those that name 2026-12-28 were re-derived at `qm` `fa4f07b`, on
+its branch, `codecartographer` `6914800`, `alfred` `448d3e1` and `qmcp`
+`55a6448`, and those that name 2026-12-29 at `qm` `f272c79` and the same three.
+Those that name 2026-12-31 come from one walk of the installed dashboard in a
+browser, at `qm` `d4f13e1`, at full width and at a phone's; they are reported,
+and none was re-derived.
+The rest of the page holds at the stamp, which those entries do not move.
 
 The voice set landed on 2026-10-26 and `joe`'s pull requests opened after it,
 #35 to #58, on 2026-10-31; what remains of both is in §4.
 [`the-voice-loop.md`](the-voice-loop.md) is the loop;
 [`apothecary-merge-queue.md`](apothecary-merge-queue.md) is apothecary's stack,
 landed on its `main`, and how it keeps landing;
-[`the-triplet.md`](the-triplet.md) is the triplet's graph leg, from the pages on. This page is everything else open in `qm`.
+[`the-triplet.md`](the-triplet.md) is the triplet's graph leg, from the pages on;
+[`the-single-pane.md`](the-single-pane.md) is the plan for the window as the
+harness's one pane, from its stack's head on;
+[`the-agentic-layer-across-families.md`](the-agentic-layer-across-families.md)
+is the plan for the tests that hold hearth's `family/1` and `qmcp` together in
+`irl`, `performing` and `core`. This page is everything else open in `qm`.
 
 ## How this page is kept
 
@@ -228,6 +254,15 @@ each pull request into it is behind its base until brought level.
   the agent library, stay in its repository; (b) whether `vox` gains a
   release line, which decides whether it is an engine `qmcp` consumes or seam
   code.
+- **What `qmcp` records of who and where** (2026-11-27). The web window's
+  interactions view names no machine and no checked person, because
+  `qmcp`'s rows hold neither: an instruction carries its way in and, for a
+  protocol turn, the id the client gave; an answer carries `responded_by`
+  as free text; a tool run carries no caller; the health answer names a
+  pid, a port and a database and no machine; a caller's address is logged
+  and stored on no row. Whether `qmcp` records a person, a machine or an
+  address on its rows, and whether the window reads more than one harness,
+  are not decided.
 - **Who answered a consent that a client relayed over the Agent Host
   Protocol** (2026-11-26), the input
   `adr/DRAFT-qmcp-speaks-the-agent-host-protocol-in-both-roles.md` on
@@ -279,6 +314,12 @@ each pull request into it is behind its base until brought level.
   moves every such id, which bookmarks and cached graphs name. The question is
   whether symbol ids are re-keyed from the root as file ids are.
 
+- **One rule for counts on the dashboard** (2026-12-31). The header and the
+  Pull requests tab state no count, by the person's choice for each. Home's
+  family doors, To do's headings and rows, and Monitor's tiles state them.
+  Whether no count is the page's rule or those two places' is the person's to
+  say; §4's dashboard entry holds what follows from the answer.
+
 ## 4. Unfinished, and what done looks like
 
 - **The design review of qm, phases 4 to 7.** Phases 0, 1 and 3 ran at
@@ -307,8 +348,8 @@ each pull request into it is behind its base until brought level.
   verification, or an allowed-signers file it is given.
 - **The status generator names private repositories without the companion.**
   `uv run qm docs generate` in a checkout without `ci/workspace-private.yaml`
-  writes a private project's branch name into `status/harness.yaml` and, from
-  it, `loose-ends.json`; `uv run qm private-names --source host --strict`
+  writes a private project's branch name into `status/harness.yaml`;
+  `uv run qm private-names --source host --strict`
   catches it before a commit, and runs in no workflow, so only a local run
   does. Done is the generator refusing to write, or redacting from the host,
   when the companion is absent.
@@ -480,9 +521,11 @@ each pull request into it is behind its base until brought level.
   merged branch is deleted, marked ready, and merged by a person. Two sibling worktrees of
   codecartographer, `lean-reader` and `edges-follow`, hold the two branches;
   each goes when its pull request lands.
-- **alfred#169, the shared family** (2026-11-25), is ready on `feat/who-spoke`
-  beside alfred#157 to alfred#167, and merges after alfred#156 in the stack's
-  order, once alfred's `main` takes approved merges. It rebuilds alfred#168,
+- **alfred#169, the shared family** (2026-12-08), is ready on `feat/labeller`
+  at the top of one line: the pull requests stacked on `feat/who-spoke`,
+  alfred#157 up, are each based on the one before, each branch carrying its
+  base by a merge, and alfred#169 merges last in the stack's order, once
+  alfred's `main` takes approved merges. It rebuilds alfred#168,
   closed, whose `feat/family-share` branch differs from it only in one commit's
   author and can be deleted once alfred#169 lands. Done is alfred#169 merged.
   What it leaves, each its own piece of work:
@@ -495,6 +538,105 @@ each pull request into it is behind its base until brought level.
   - looksatwords keeps its `data.json` in its clone, outside the share's
     directory, so no snapshot holds it. Done is looksatwords taking a state
     directory, as `qm family-demo`'s contract asks of a member.
+- **alfred's fixes for its walk** (2026-12-13) stand on
+  `fix/the-walks-findings`, cut from `feat/sharing-the-family` at `784eedb2`,
+  in one clone, unpushed and with no pull request: a person keeps it local
+  while it is tested (§6). It holds one commit per fix, which
+  `git log feat/sharing-the-family..fix/the-walks-findings` lists, each
+  answering a finding of [`alfred-user-walk.md`](alfred-user-walk.md) §6 or
+  a decision of its §3. Read from the commits' diffs, not tested finding by
+  finding: of the workstreams F to I it answers only
+  `newcomer:failed-render-reason-truncated`,
+  `keyboard:failed-render-shows-raw-exception-and-server-path`,
+  `newcomer:no-rename-no-delete-project` and
+  `newcomer:guide-says-four-stages`. Of A to E it leaves open
+  `keyboard:save-indicator-says-saved-before-it-saves`,
+  `keyboard:leaving-mid-upload-is-silent`, `newcomer:move-drop-lands-second`,
+  `keyboard:invalid-duration-reverts-silently`,
+  `keyboard:clips-invisible-to-assistive-technology`,
+  `keyboard:focus-falls-to-body`, `keyboard:toasts-not-announced`,
+  `captioner:named-by-sound-still-unknown`,
+  `captioner:revealed-word-splits-paragraph`,
+  `captioner:orphan-caption-no-merge`, `phone:transcript-hint-is-desktop`,
+  `producer:labeller-run-shows-no-progress`,
+  `producer:tall-draft-previews-wide`,
+  `producer:transcribe-is-hidden-behind-go-to-edit` and
+  `producer:opened-draft-does-not-say-which`, and answers two in part:
+  `keyboard:unnamed-icon-buttons-and-identical-download-buttons`, whose
+  render buttons and draft toggle keep their names, and
+  `captioner:transcript-below-the-fold`, whose hint and save indicator no
+  longer sit above the words. The Text lane's captions and words are not yet
+  edited from the keyboard. Done is the branch
+  split into one pull request per change, stacked on alfred#169 and each
+  ready, once the person says it leaves that clone; a row of the walk's page
+  comes off as its pull request lands.
+- **The tidy of the core family** (2026-11-28, at `qm` `4a6bcff`, `qmcp`
+  `a331984`, `dossier` `414be1c`, `codecartographer` `0eb0b72` and
+  `looksatwords` `01da481`). `uv run qm tidy` reads, per family, what each
+  default branch holds to prune, and `handbook/consolidation-runbook.md`
+  Step 1 names it. `qmcp`'s and `qm`'s unused names are removed on each
+  `main`; what `qm tidy` still counts for `qm` is one fixture, `corpus`,
+  that `ci/tests/test_governance_status.py` takes by name. What is open:
+  - dossier#64 removes dossier's unused names, is ready with every host
+    check green, and is merged by a person, as dossier's `AGENTS.md` item 3
+    has it. Done is it merged.
+  - looksatwords' removal stands on the pushed branch
+    `chore/unused-names-are-removed` at `ab99e53` with no pull request,
+    because looksatwords' check takes one open pull request for each
+    contributor and looksatwords#25 holds it. Done is looksatwords#25
+    merged, then the branch opened as a pull request and merged.
+  - codecartographer#179 removes codecartographer's unused names, is ready
+    with every host check green, and is merged by a person. It keeps
+    `import os` in `python_language_parser.py`, which `main` does not use
+    and the stack from codecartographer#159 up does. Done is it merged.
+  - dossier#65 and codecartographer#178 each add a `.github/dependabot.yml`
+    that groups updates as `qmcp`'s does, ready with every host check green
+    and merged by a person. Neither repository carries the file on its
+    `main`, and its automation pull requests are the host's security
+    updates; the file also starts weekly version updates, which neither
+    receives now. Done is each merged, a grouped pull request seen to open,
+    and each ungrouped one closed after its replacement.
+  - Nine of codecartographer's remote branches have a tip its `main` holds
+    and are checked out in a worktree on one disk. Done is each worktree
+    removed and its branch deleted, by a person: the repository's ruleset
+    forbids deleting a branch, and the person's account bypasses it.
+  - codecartographer keeps a head branch after its merge
+    (`delete_branch_on_merge` is off), so merged branches gather there.
+  - rad and vox are not read for a tidy beyond `qm tidy`'s row.
+  - `qmcp selfcheck` reports `tag-claims` red at `5e61ec5` and at
+    `a331984` alike; the cause is not established.
+
+- **The dashboard's usability** (2026-12-31, reported at `qm` `d4f13e1`), in
+  the order it is taken. Each is its own pull request, and those that edit
+  the same file are stacked (`handbook/async-contract.md` §1).
+  - *Under way in another session.* A panel new to the page opens itself on
+    an arrangement kept before it existed. Progress, Decided and Show read as
+    closed in the Panels menu on such an arrangement, and the page says
+    nowhere that they exist. Done is the reference dock meeting §4 of
+    `records/DRAFT-a-persons-window-is-one-dock.md` on this, with a test that
+    fails without it.
+  - One rule for counts across the page, once the person has given it (§3).
+    Done is Home, To do and Monitor following the rule, and a test that holds
+    it where a test already holds the Pull requests tab.
+  - *Under way in another session.* A browser test that opens every panel
+    (`handbook/test-posture.md` §3, practice 9). No test in the tooling suite
+    opens a browser, and each panel was walked by hand at the commit that
+    added it. Done is the test in the suite, seen to fail on a panel that
+    draws nothing.
+  - Progress says that it is reading, and offers one scale across spans. Its
+    first reading after a start takes most of a minute with nothing on the
+    page, and each span is drawn to its own tallest bar, so a week and a year
+    look equally busy. Done is both on the page.
+  - The panels are grouped by what a person came to do. The tab strip holds
+    more panels than it shows, with the rest behind an arrow. Done is the
+    grouping in the Panels menu and the strip, its names approved one text at
+    a time (`handbook/style-guide.md`, *Text a person approves*).
+  - The header's height on a narrow screen: at a phone's width it wraps to
+    several lines. Done is the header in a stated share of that screen.
+  - Show's page names run together while the show is down, with nothing
+    between them. Done is each name told apart on the page. Beside it, not
+    tried: Show's Start runs the checkouts the dashboard finds, which may be
+    a member's base clone where a family's work sits in worktrees.
 
 ### Carried from retired pages
 
@@ -561,18 +703,6 @@ re-checked and is re-derived before anyone acts on it.
   holder search reads every remote branch, which should have found
   `project/qmcp`. Done is the case reproduced in a test and the census
   reading it as held. (2026-10-26)
-- **`qm docs generate` has no mode for a page's own indexes.** A pull request
-  that adds a page needs `status/documents.yaml`, `handbook/document-states.md`
-  and `loose-ends.json` regenerated; the full generator also rewrites the
-  host-sourced documents, and on 2026-10-26 ran past five minutes. Done is
-  that mode, or `handbook/consolidation-runbook.md` Step 8 naming
-  `ci/doc_status.py`, `ci/doc_dashboard.py` and `ci/loose_ends.py` for it. Until then the three steps are
-  `ci/doc_status.py --write status/documents.yaml`,
-  `ci/doc_dashboard.py status/documents.yaml --out handbook/document-states.md`
-  and `ci/loose_ends.py --write loose-ends.json`, run after taking `main`'s
-  copy of each conflicting file; every pull request that lands re-conflicts
-  every other open one on those three files, and each is brought level the
-  same way, once per landing.
 - **Only qmcp says which server it is.** `qm instances` identifies a server
   whose health answer names its pid and port; on 2026-10-29 qmcp's did, and
   codecartographer's checkout served no health route, and looksatwords'
@@ -591,8 +721,8 @@ re-checked and is re-derived before anyone acts on it.
   declared in its range, and a member this machine registers reads as
   `missing`. Done is the demo writing a run-file for each member it starts,
   with the run's name as its session. (2026-10-29)
-- **qmcp's open pull requests** (2026-11-22). qmcp#129 and its stacked draft qmcp#130,
-  alfred's excerpt and drafts flows, land in the cross-repository order #345
+- **qmcp's open pull requests** (2026-11-27). qmcp#129 and qmcp#130, which is
+  stacked on it and ready, alfred's excerpt and drafts flows, land in the cross-repository order #345
   records. qmcp#125, `qmcp tour`, is a draft until the tour's records land in
   the corpus (#331, #332).
 - **The web window's Phase 2** (2026-11-24). codecartographer#172, the
@@ -608,6 +738,198 @@ re-checked and is re-derived before anyone acts on it.
   the command that fetches it, where it blamed the pin. It is open with every
   local gate green and waits on a person's merge, as #172 does. Done is it
   merged.
+- **The web window's interactions view** (2026-11-27). codecartographer#174,
+  stacked on #172, is a draft with every host check green:
+  `/harness/interactions` and an Interactions panel that list the harness's
+  instructions, questions, answers and tool runs by the way in and the name
+  each row carries, for the one harness the window reads. It is a draft
+  because the check `codecartographer` pins refuses a ready pull request
+  stacked on another; the corpus's current check takes one. Done is #172
+  merged, #174 retargeted onto `main`, marked ready and merged by a person.
+- **The web window's interactions graph** (2026-11-27). codecartographer#175,
+  stacked on #174, is a draft with every host check green: `/harness/gjgf`
+  and a *draw as a graph* control that put the harness's instructions,
+  questions, answers and tool runs on the canvas as nodes and edges, a
+  protocol turn reading as client, instruction, consent question and whoever
+  answered. It names no machine and no checked person. Under the layouts it
+  can ask for, the picture cannot be read; #176 gives it one of its own.
+- **The interactions graph, in reading order** (2026-11-27).
+  codecartographer#176, stacked on #175, is a draft with every host check
+  green: the graph is laid out left to right as who, instruction, question,
+  answerer, with every name drawn and no setting to change, and unnamed rows
+  that belong to no turn drawn as counted nodes. Seen in a browser on a
+  seeded harness, both protocol turns read as straight rows; the lines to
+  sources and projects still cross names. On a harness of many rows it is a
+  column taller than it is wide, with the lines to projects crossing the
+  rows and their names; #177 draws such a harness as rows.
+- **The interactions graph, as rows** (2026-11-27). codecartographer#177,
+  stacked on #176, is a draft: the button draws the reading alone, with the
+  way an instruction came in written in its name and its project, session
+  and chat on its hover, rows set close and wrapped into blocks side by
+  side; a checkbox draws every node as #176 does. Seen in a browser, a
+  harness of a few dozen rows is on one canvas with every name drawn. Not
+  seen: a canvas smaller than 1440 by 900, and a harness of hundreds of rows.
+  Done is #172, #174, #175, #176 and #177 merged in order by a person, each
+  retargeted onto `main` before the branch beneath it is deleted.
+- **An instruction from the web window** (2026-11-28). codecartographer#180,
+  stacked on #177, is a draft: a form in the Harness panel sends what a
+  person typed to the harness, which records it with `page` as its way in
+  and runs nothing. The window relays only for a request from the machine it
+  runs on to that machine, with no forwarding header and no page origin on
+  another host. Acting on an instruction and answering its consent stay in a
+  terminal. No record on `project/codecartographer` states that the window
+  writes an instruction to the harness;
+  `adr/DRAFT-the-web-window-carries-a-persons-answer.md` presumes it. Not
+  seen: the window served to another device, and a proxy in front of it.
+  Done is #180 merged after #177 by a person, and a record drafted for the
+  write, or a decision that the answer record covers it.
+- **The add menu, by whose data** (2026-11-28). codecartographer#181,
+  stacked on #180, is a draft: the `+` menu lists panels under Canvas, Code,
+  Harness and Organisation, each with a sentence for what it answers, and
+  Estate, Show, Overview and Capabilities are told apart by source. No panel
+  is renamed. Done is #181 merged after #180 by a person.
+- **The Designer panel's gallery, designed** (2026-11-28).
+  codecartographer#182, stacked on #181, is a draft that adds
+  `docs/roadmap/the-designer-gallery.md`: every shape the harness's plane
+  declares, what each needs, and which could run, read and drawn, with
+  nothing authored or run. Nothing is built. Open in the page: whether the
+  harness's account of what could run takes a hand other than its own, and
+  whether saved designs are listed before authoring exists. Done is #182
+  merged by a person, the panel built, and the page deleted.
+- **The Designer panel's gallery, built** (2026-11-28).
+  codecartographer#183, stacked on #182, is a draft: a Designer panel under
+  the Harness heading lists every shape the harness's plane declares beside
+  the harness's account of whether it could run, and draws shapes against
+  the needs they state, dashed where a need is unmet. It reads and sends
+  nothing, the plane is a row of the window's seam table, and it deletes the
+  design page. Both questions the page left open stay open: the panel has no
+  control for another hand and lists no saved design. Not seen outside the
+  tests' stand-in: a harness that reports a shape able to run, and one that
+  serves the plane without the second document. Done is #183 merged after
+  #182 by a person.
+- **A design composed and saved from the web window** (2026-11-28).
+  codecartographer#184, stacked on #183, is a draft: a Compose panel builds
+  its form from the harness's schema for a kind, relays one design to the
+  harness, and shows the harness's row and verdict, or its refusal beside
+  each field. Each reference ticked is drawn as a line before anything is
+  saved, and the harness panels link to one another. A save is relayed only
+  for a request from the machine the window runs on, as an instruction is.
+  Nothing changes, deletes or runs a design, no component is saved, and
+  nothing is composed on the canvas: the plan's authored verbs wait on a
+  record naming `rad`. No record on `project/codecartographer` states that
+  the window writes a design to the harness; this is its second write after
+  the instruction above. The harness refuses a design with no description,
+  with a message about its type. Not seen outside the tests' stand-in: a
+  saved component, a reference to something the harness does not hold, and
+  the window served to another machine. Done is #184 merged after #183 by a
+  person, and a record drafted for the window's writes, or a decision that
+  the answer record covers them.
+- **The harness's graphs drawn live in the web window** (2026-11-28). Three
+  drafts, stacked on #184 in this order. codecartographer#185: while the
+  Interactions graph is on the canvas and its panel is open, it is drawn
+  again when the rows the harness lists change, so an instruction typed in
+  the Harness panel, the question it raises and its answer arrive as they
+  are read. codecartographer#186: a splitter beside a stack of many tabs is
+  bounded by the widest tab, where the layout library adds every tab's least
+  width up and a drag then moves the splitter away from the pointer; one
+  window more in the menu makes a dock test fail without it.
+  codecartographer#187: a Threads panel lists the conversations the
+  harness's archive holds, draws one by its turns, and draws it again when
+  a reading holds other turns. The window polls; the harness serves no
+  event stream. Not seen outside the tests' stand-in: the Interactions graph
+  following a running harness, and a conversation growing in the archive,
+  which holds what was exported and indexed and grows on an import. A
+  conversation's topics are not drawn; the prose reader holds them. Done is
+  the three merged in that order after #184 by a person.
+- **The web window as the harness's main front end in a browser**
+  (2026-11-28). codecartographer is where the harness is read and worked in
+  a browser, and each change to the window is measured against that. What
+  the harness serves and the window does not yet show or do, read from the
+  route list of the harness running on that day: answering a question
+  held for a person, which waits on who is answering; acting on an
+  instruction; listing and running a tool; changing a saved design and
+  saving a component; importing or indexing the archive, a conversation's
+  deltas and the conversations that diverged; the voice routes; and the
+  metrics. The window's writes to the harness have no record, as the entry
+  on a design composed here says. codecartographer#188, a draft stacked on
+  #187, draws this in the window: a Coverage panel reads the harness's own
+  document of its routes, sets each beside a table of the routes the
+  window's backend reads or writes, and draws a route the window does not
+  use as a row that stops at the route. The list above is then read from
+  that graph against the harness running, and not from this page. The
+  table says that a route is used, not how much of its answer a panel
+  shows, and what the harness does that no route serves is not on the
+  graph: an event stream in place of the window's polling is one.
+  codecartographer#189, a draft stacked on #188, draws the same for each
+  other surface: the routes of the harness the terminal front end, the
+  prose reader and the speech engine's page call, each set beside what the
+  window uses, a route a surface calls and the window does not drawn as a
+  row that stops. The parts bench and the editor call none of the harness's
+  routes and stand apart on that graph. What each surface calls is a table
+  in the window's backend, read from that repository's sources at a commit
+  it names and held against none of them; a surface saying what it calls
+  would replace its part of the table. What a surface shows that is not
+  the harness's, the prose reader's topics among it, is not on the graph.
+  Done is each of these shown or done in the window, or named here as not
+  the window's, with a record for what it writes; each route another
+  surface calls used by the window or named here as that surface's alone;
+  and #188 and #189 merged in that order after #187 by a person.
+  codecartographer#190, a draft stacked on #189, takes the first of those
+  routes: the Threads panel lists what the harness says a conversation
+  settled, its deltas and how they compose, read from the route the
+  terminal front end and the prose reader call. The deltas are not drawn on
+  the canvas. Done for it is #190 merged after #189 by a person; the routes
+  left are the ones `/harness/surfaces` then lists.
+  codecartographer#191, a draft stacked on #190, takes the next: the Harness
+  panel lists the tools the harness offers and what each takes, and runs
+  none. Done for it is #191 merged after #190 by a person. Every route then
+  left is a write or a voice route: answering a held question, running a
+  tool, importing and indexing the archive again, and the speech engine's
+  four. Whether the window takes one of those writes before the record for
+  what it writes exists is not settled.
+  codecartographer#192, a draft stacked on #191, gives the window a tour,
+  the mechanism apothecary's: journeys under the group of people who take
+  each, a stage bringing its windows forward and drawing what it needs,
+  stepped in one box. Done for it is #192 merged after #191 by a person.
+  codecartographer#193, a draft stacked on #192, takes the first write: a
+  question the harness holds for a person is answered from the Harness
+  panel, one press a question, under a name typed and never filled in.
+  The record for what the window writes does not exist; which of the two
+  merges first is a person's. Done for it is #193 merged after #192 by a
+  person.
+  [`the-single-pane.md`](the-single-pane.md) orders what is left: the
+  writes, the tour's next slices, and the window mirroring the status page
+  dossier builds first.
+- **A test that times a live harness** (2026-11-28).
+  `ci/tests/test_trio_demo.py::test_the_deployed_front_ends_agree` asks the
+  servers running on the machine. With a thread archive, the harness takes
+  about three seconds to answer what the archive says of one project, and
+  the web window gives it six; inside the whole suite the window then
+  reports the harness unreachable and the test fails, while alone it passes.
+  Done is the test not depending on how busy the machine is.
+- **Two faults met on the way** (2026-11-28). dossier's overview counts a
+  project record made for one pull request as a repository never synced;
+  done is the count reading repositories alone. codecartographer's
+  `demo-graph.spec.ts` fails when `MONGODB_URI` is set and no database
+  listens, on the console errors the mounted database routes then make;
+  done is the test passing either way, or the suite unsetting the variable.
+- **dossier's sync, by change** (2026-11-28). dossier#66 is ready and green:
+  `sync-org` and `sync-user` skip a repository whose listing shows no push
+  and no settings change since its sync, and `sync-org --repo NAME` syncs
+  named repositories. Measured against the host, a repository fetched costs
+  about forty calls and one skipped costs none beyond the listing. The whole
+  organization was synced from the branch on 2026-11-28: every repository
+  the listing showed changed was fetched and none failed. dossier's overview
+  counts some projects as never synced after that run; which they are was
+  not read. Not done: what one repository's sync costs, and seeing an issue
+  opened with no push. Done is #66 merged by a person.
+- **A surface from a named checkout** (2026-11-28). `uv run qm dashboard
+  --start NAME --from NAME=PATH` runs a surface from a worktree, and the
+  report names it. A web front end started that way reads dossier's overview
+  only when `DOSSIER_OVERVIEW_SEAM` names the file `dossier overview --json`
+  wrote; nothing in the dashboard writes that file or sets that variable.
+  Done is the dashboard writing the seam and pointing the web front end at
+  it, or a decision that a person does.
 - **The shop assistant** (2026-11-26).
   [`plans/the-shop-assistant.md`](../../plans/the-shop-assistant.md) is the
   plan: a local model that answers for the workshop through tools `qmcp`
@@ -618,6 +940,15 @@ re-checked and is re-derived before anyone acts on it.
   command with the plan's question set as its test. Done is the plan's first
   job: a typed question about the workshop answered from a command a reader
   can run.
+- **Every model named carries an open license** (2026-12-29). Peter's ruling:
+  license governance applies to models. The open-license record §1 says so of
+  a model a machine pulls as of one that ships, and
+  `docs/journeys/use-a-model-with-an-application.md` lists which may be used.
+  looksatwords#26 makes `looksatwords`' default one that may. `qmcp`'s `main`
+  offers `llama3:70b` and `llama3:8b`, and its council flow's help names
+  `llama3.2`; the branch that removes them is stacked on qmcp#172. Nothing checks a model's license by machine. Done
+  is no repository on the roster naming a restricted model as a default, a
+  choice or an instruction, and a check that fails when one does.
 - **Two lightweight tags**, `alfred@v0.2.0` and `datum@v0.0.1`, assert what
   `records/DRAFT-version-tags-are-claims.md` §6 says a lightweight tag cannot.
   Done is each replaced by an annotated tag or removed, by a person.
@@ -687,11 +1018,27 @@ re-checked and is re-derived before anyone acts on it.
 
 ## 5. Not verified
 
-- `qmcp`'s two Agent Host Protocol roles against another program: the client
-  role has run against a stand-in host and against `qmcp`'s own host role,
-  the host role against a stand-in client and `qmcp`'s own client role. Both
-  were read from the same type definitions, so their agreement proves neither
-  against a host or a client somebody else wrote. (2026-11-26)
+- alfred's `fix/the-walks-findings` on alfred's own CI, which has never run
+  it. Its unit and database suites, and the browser specs its fixes touch,
+  ran on one development stack started from its clone, red only where the
+  base's runs there are red; the whole browser suite was not run at its tip.
+  (2026-12-13)
+- `qmcp`'s Agent Host Protocol client role against a host somebody else
+  wrote. It has run against a stand-in host and against `qmcp`'s own host
+  role, and both were read from the same type definitions. The protocol's
+  repository publishes clients and no host. (2026-11-27)
+- `qmcp`'s host role against the protocol's JSON schemas in a test.
+  `tests/test_agents_host_published_client.py` in `qmcp` holds the host to
+  the protocol's published TypeScript client, whose reducers must hold the
+  state the host's snapshots do; the workflow installs Node and the package
+  and fails the tests where either is missing. The package carries no
+  schemas, and the host's messages were held to them once, by hand. A
+  session's `inputNeeded` list and the root's notifications of sessions are
+  not sent. (2026-11-27)
+- The web window's interactions view against a harness that holds a
+  person's rows, or one a second machine reaches. codecartographer#174 was
+  seen in a browser against a harness started for the purpose and seeded
+  through its own routes. (2026-11-27)
 - A turn over the protocol on a harness started by `qm dashboard`. The turns
   that ran, one approved from the client and one held, ran on a server
   started for the purpose with a database of its own. Asked on 2026-11-27,
@@ -761,8 +1108,39 @@ re-checked and is re-derived before anyone acts on it.
 
 ## 6. Standing constraints
 
-- *Keep everything local* is **not** in force.
-- Nothing of this page's work is unpushed.
+- *Keep everything local* is in force for one branch only: alfred's
+  `fix/the-walks-findings` (§4) stays in its clone, without a pull request,
+  until a person says otherwise. Its unpushed commits are deliberate.
+- Besides it, `uv run qm estate` finds commits no remote holds on alfred's
+  `round/sculpting-together`, a merge of the open line made for testing; on
+  joe's `docs/manual-validation-checklist` (2026-10-31) and
+  `docs/what-the-words-are-for` (2026-11-19); on benchmark's
+  `fix/ci-empty-regions-dir`; and on holophonor's
+  `probe/shared-workflows-on-node-24`. Whose each is, and whether it is to be
+  pushed, is not established. (2026-12-13)
+- The standard window lands in an order. The pull request from `qm`'s
+  `evolve/a-splash-page-for-the-demos` carries the record, the reference and
+  the dashboard that manages every repository, and lands first: the other two
+  windows name `qm`'s `ci/palette.py`, and `docs/ref/windows.md` calls both
+  *Written, not merged* until they are. codecartographer#201 is stacked on
+  codecartographer#200, and alfred#188 on alfred#187. qmcp#172 is on another
+  subject and waits on none of them. (2026-12-29)
+- alfred#188 carries two repairs to alfred's browser suite that the stack
+  beneath it wants too: the shared cut fixtures state the counts `cutRanges`
+  returns, and the transcript's drags have room on a phone. Until it lands,
+  each pull request of that stack from alfred#180 up fails those tests.
+- The governance pin moves in alfred#189, beneath alfred#188, and in
+  looksatwords#27, beneath looksatwords#26, which clears `slot` on all four.
+  The propagation looksatwords#27 pins is merged into
+  `project/looksatwords` (2026-12-31). The rest of alfred's stack keeps the old pin,
+  and a red `slot`, until it carries alfred#189's change. (2026-12-29)
+- codecartographer's `copilot/frontend-integration-golden-layout` (2026-06-29)
+  is on no remote, and its pull request, codecartographer#70, was closed
+  unmerged. Whether it is kept is not established. (2026-12-29)
+- On 2026-12-28 `uv run qm estate` also finds commits no remote holds on
+  `feat/family-hearth` in carlos, ShowStopper and joe, on leo's
+  `feat/family-stream`, on ShowRunner's `restack/family-on-layers` and on `qm`'s
+  `stack/performing-family`; the family's handoff there is the live one.
 - `main` is never pushed directly; everything arrives by a pull request.
 - Project branches take changes in and never out: records reach them on a pull
   request based on `project/<name>`, and `main` reaches them as a

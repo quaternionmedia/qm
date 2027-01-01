@@ -8,8 +8,8 @@ already-linked term is done. It therefore rides the ordinary command
 (`show-it-by-running-it`), and drift arrives as an uncommitted diff.
 
 Left alone: code spans and fenced or indented code, headings (a linked heading
-breaks its own anchor), existing link text and URLs, and the glossary pages
-themselves.
+breaks its own anchor), existing link text and URLs, a block another generator
+writes between markers, and the glossary pages themselves.
 
 What this cannot do: know whether the word is used in the glossary's sense.
 `gate` in a record means a CI check, and `gate` in a sentence about an airport
@@ -46,6 +46,8 @@ CLASS = "glossary-term"
 # Regions a term inside is not the term: fenced code, inline code, headings,
 # link text, URLs, image alts, and the attribute lists this file writes.
 MASKS = (
+    # A block another generator writes, between markers that name it.
+    re.compile(r"<!-- (\w+): begin\b.*?<!-- \1: end -->", re.DOTALL),
     re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL),
     re.compile(r"^~~~.*?^~~~", re.MULTILINE | re.DOTALL),
     re.compile(r"`[^`\n]*`"),

@@ -1,0 +1,259 @@
+/* What is inside the splash page's panels. The window is `dock/dock.css`. */
+ul { list-style: none; margin: 0; padding: 0; }
+.toc > li { padding: 12px 0; border-bottom: 1px solid var(--qm-line); }
+.toc > li:last-child { border-bottom: 0; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.name { font-weight: 600; font-size: 1.05rem; }
+.lead { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--qm-line); transform: translateY(-4px); }
+.state {
+  white-space: nowrap; font-size: .8125rem; font-weight: 600; padding: 1px 9px;
+  border-radius: 3px; color: var(--qm-muted); background: var(--qm-sunken);
+}
+.up { color: var(--qm-ok); background: var(--qm-ok-bg); }
+.held { color: var(--qm-warn); background: var(--qm-warn-bg); }
+section p { margin: 2px 0 0; max-width: 68ch; }
+.checked, .note, .where { color: var(--qm-muted); font-size: .875rem; }
+.links { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; font-size: .9rem; }
+.run { margin-top: 8px !important; }
+code {
+  font: .8125rem/1.6 var(--qm-font-mono); background: var(--qm-sunken); padding: 3px 8px;
+  border-radius: 3px; overflow-wrap: anywhere; user-select: all;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+h3 { margin: 18px 0 0; font: 700 1.15rem/1.2 var(--qm-font-display); }
+.branch { font-family: var(--qm-font-mono); font-size: .8125rem; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.acts button {
+  min-height: 28px; padding: 2px 12px; font: inherit; font-size: .8125rem; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken);
+  border: 1px solid var(--qm-line); border-radius: 3px;
+}
+.acts button:hover { border-color: var(--qm-accent); }
+.acts button[aria-disabled] { color: var(--qm-muted); cursor: progress; }
+.job { font-size: .875rem; color: var(--qm-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.job.done { color: var(--qm-ok); }
+.job.failed { color: var(--qm-warn); }
+#said { flex: none; margin: 0; padding: 6px 16px; background: var(--qm-sunken); border-top: 1px solid var(--qm-line); }
+#said:empty { padding: 0; border: 0; }
+
+/* ---- the work under way ---- */
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 20px; margin: 14px 0 6px; }
+.sum div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.under .line { flex-wrap: nowrap; justify-content: space-between; align-items: start; }
+.under .name { font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.under > li { padding: 8px 0; }
+.sum dt { color: var(--qm-muted); font-size: .8125rem; }
+.sum dd { margin: 0; font: 700 1.4rem/1.2 var(--qm-font-display); font-variant-numeric: tabular-nums; }
+
+/* ---- what needs a person ---- */
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps > li { padding: 4px 0 16px; border-bottom: 1px solid var(--qm-line); }
+.steps > li:last-child { border-bottom: 0; }
+.brief { margin-top: 8px; }
+.brief li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 3px 0; }
+.brief .name { font-size: 1rem; }
+.brief .acts { margin: 0 0 0 auto; }
+/* What is said of a thing gives way before its presses do. */
+.brief li > .note { flex: 1 1 12ch; min-width: 0; }
+.brief .links { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brief .job { flex-basis: 100%; }
+pre { margin: 4px 0 0; font: .8125rem/1.5 var(--qm-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.how { padding-left: 20px; }
+.how li { margin-top: 12px; }
+.stacked { display: block; }
+.stacked dd { margin-bottom: 8px; }
+
+/* ---- the systems, drawn by `ci/systems.py` ---- */
+.map { display: block; width: 100%; min-width: 660px; height: auto; margin-top: 12px; }
+section[data-panel="map"], section[data-panel="inventory"] { overflow: auto; }
+.map text { fill: var(--qm-ink); font: 14px var(--qm-font-body); }
+.band rect { fill: var(--qm-ground); }
+.band text { fill: var(--qm-muted); font: 700 17px var(--qm-font-display); }
+.chip { cursor: pointer; }
+.chip text { text-anchor: middle; }
+.chip rect { fill: var(--qm-surface); stroke: var(--qm-muted); }
+.band[data-family="performing"] text { fill: var(--qm-family-performing); }
+.chip[data-family="performing"] rect { stroke: var(--qm-family-performing); }
+.band[data-family="show-control"] text { fill: var(--qm-family-show-control); }
+.chip[data-family="show-control"] rect { stroke: var(--qm-family-show-control); }
+.band[data-family="instruments"] text { fill: var(--qm-family-instruments); }
+.chip[data-family="instruments"] rect { stroke: var(--qm-family-instruments); }
+.band[data-family="performer-display"] text { fill: var(--qm-family-performer-display); }
+.chip[data-family="performer-display"] rect { stroke: var(--qm-family-performer-display); }
+.band[data-family="irl"] text { fill: var(--qm-family-irl); }
+.chip[data-family="irl"] rect { stroke: var(--qm-family-irl); }
+.band[data-family="infra"] text { fill: var(--qm-family-infra); }
+.chip[data-family="infra"] rect { stroke: var(--qm-family-infra); }
+.band[data-family="core"] text { fill: var(--qm-family-core); }
+.chip[data-family="core"] rect { stroke: var(--qm-family-core); }
+.band[data-family="games"] text { fill: var(--qm-family-games); }
+.chip[data-family="games"] rect { stroke: var(--qm-family-games); }
+.band[data-family="commons"] text { fill: var(--qm-family-commons); }
+.chip[data-family="commons"] rect { stroke: var(--qm-family-commons); }
+.chip circle { fill: var(--qm-ok); }
+.chip .work circle { fill: var(--qm-accent); }
+.map .work text { fill: var(--qm-ground); font-size: 11px; font-weight: 700; }
+.map .chip:hover rect, .map .chip[aria-current] rect { fill: var(--qm-sunken); stroke: var(--qm-accent); stroke-width: 2; }
+.chip:focus-visible { outline: none; }
+.map .chip:focus-visible rect { stroke: var(--qm-accent); stroke-width: 3; }
+.link { fill: none; stroke: var(--qm-muted); stroke-width: 1.25; opacity: .55; }
+.link.planned { stroke-dasharray: 5 5; }
+.chosen .link { opacity: .15; }
+.chosen .link.on { stroke: var(--qm-accent); stroke-width: 2; opacity: 1; }
+.chosen .chip:not(.near) { opacity: .5; }
+#tip path { fill: context-stroke; }
+.settle { color: var(--qm-warn); }
+h4 { margin: 16px 0 2px; font-size: .875rem; }
+dl { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 4px 0; }
+dt { color: var(--qm-muted); font-size: .8125rem; }
+dd { margin: 0; }
+summary { margin-top: 12px; cursor: pointer; font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 6px; }
+.filters input, .filters select {
+  margin-left: 4px;
+  min-height: 28px; padding: 2px 8px; font: inherit; font-size: .875rem;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .875rem; }
+th, td { padding: 6px 12px 6px 0; text-align: left; font-weight: 400; vertical-align: top; border-bottom: 1px solid var(--qm-line); }
+thead th { color: var(--qm-muted); }
+tbody th { font-weight: 600; }
+
+/* ---- a talk about one thing to do ---- */
+.talk { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.talk li { max-width: 62ch; white-space: pre-line; overflow-wrap: anywhere; }
+.talk .mine, .talk .theirs { padding: 8px 12px; border-radius: 6px; background: var(--qm-sunken); }
+.talk .mine { justify-self: end; border-right: 3px solid var(--qm-accent); }
+.talk .theirs { border-left: 3px solid var(--qm-line); }
+.talk .checker { font-size: .875rem; margin-left: 12px; }
+.talk [data-stands="agrees"] { border-left-color: var(--qm-ok); }
+.talk [data-stands="disagrees"] { border-left-color: var(--qm-warn); }
+.talk .state { padding: 0; background: none; white-space: normal; font-weight: 400; font-size: .875rem; }
+.talk .acts { max-width: none; margin: 0; }
+.talk .wait { display: flex; align-items: center; gap: 8px; color: var(--qm-muted); font-size: .875rem; }
+.clock { font-variant-numeric: tabular-nums; }
+/* Three dots while something is awaited, and a bar's edge while a press is. */
+.dots { width: 22px; height: 6px; flex: none; background: radial-gradient(circle, var(--qm-accent) 2.5px, transparent 3px) 0 / 8px 6px; animation: wait 1.2s steps(4, jump-none) infinite; }
+@keyframes wait { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+[data-busy] { border-color: var(--qm-accent) !important; }
+@media (prefers-reduced-motion: reduce) { .dots { animation: none; } }
+/* The bar stays at the panel's foot, however long or short the talk is. */
+.dock section[data-panel="triage"] { padding-bottom: 0; }
+[data-triage-pane] { display: flex; flex-direction: column; min-height: 100%; }
+[data-triage-pane] h3 { outline-offset: 4px; }
+[data-triage-pane] form {
+  position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 8px; display: grid; grid-template-columns: 1fr auto auto; gap: 4px 8px;
+  align-items: end; background: var(--qm-surface); border-top: 1px solid var(--qm-line);
+}
+.heard, [data-triage-pane] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-triage-pane] textarea {
+  box-sizing: border-box; width: 100%; min-height: 38px; max-height: 9.5em; padding: 7px 10px; resize: none;
+  font: inherit; color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+[data-triage-pane] form button {
+  height: 38px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-accent); border-radius: 3px;
+}
+[data-triage-pane] form button[aria-disabled] { color: var(--qm-muted); border-color: var(--qm-line); cursor: default; }
+[data-triage-pane] form .note { grid-column: 1 / -1; margin: 0; display: flex; justify-content: space-between; font-size: .75rem; }
+[data-triage-pane] form [data-note] { border-color: var(--qm-line); font-weight: 400; }
+/* Too narrow for the box and both presses on a line: the box takes the first. */
+@container (max-width: 460px) {
+  [data-triage-pane] form textarea { grid-column: 1 / -1; }
+  [data-triage-pane] form button { grid-column: 2; }
+  [data-triage-pane] form [data-note] { grid-column: 3; }
+}
+[data-triage-pane] { container-type: inline-size; }
+[data-triage-pane] h3 { scroll-margin-top: 12px; }
+[data-triage-pane] [data-back] {
+  margin-right: 8px; padding: 2px 8px; font: inherit; cursor: pointer;
+  color: var(--qm-ink); background: var(--qm-sunken); border: 1px solid var(--qm-line); border-radius: 3px;
+}
+.talk .mine.kept { border-right-color: var(--qm-line); }
+.talk .proposal button { margin-left: 4px; }
+
+/* ---- every open pull request, drawn by `ci/overview.py` ---- */
+section[data-panel="overview"] { container-type: inline-size; }
+/* A name, and beside it everything said of it. */
+section[data-panel="overview"] .brief li { display: grid; grid-template-columns: 15ch minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 5px 0; }
+section[data-panel="overview"] .brief .name { overflow-wrap: anywhere; }
+section[data-panel="overview"] .brief li > div { overflow-wrap: anywhere; }
+section[data-panel="overview"] .brief .state { margin-left: 4px; }
+section[data-panel="overview"] .brief summary { margin-top: 2px; font-weight: 400; font-size: .875rem; color: var(--qm-muted); }
+.pulls { margin: 4px 0 8px; padding-left: 14px; border-left: 2px solid var(--qm-line); font-size: .9rem; }
+section[data-panel="overview"] .pulls li { display: block; padding: 2px 0; }
+@container (max-width: 460px) {
+  section[data-panel="overview"] .brief li { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- the header's names, and Home ---- */
+#status button, button.go {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+#status button:hover, button.go:hover { color: var(--qm-accent); text-decoration-style: solid; }
+button.go { color: var(--qm-accent); font-weight: 600; }
+.eyebrow { color: var(--qm-muted); font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; }
+.hero { margin-top: 4px; font-size: 2.2rem; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+.doors li { padding: 10px 12px; border: 1px solid var(--qm-line); border-radius: 3px; background: var(--qm-sunken); }
+.doors button.go { font: 700 1.15rem/1.2 var(--qm-font-display); color: var(--qm-ink); }
+.first { margin: 0; padding: 0; list-style: none; counter-reset: first; }
+.first > li { counter-increment: first; padding: 2px 0 14px 34px; position: relative; border-bottom: 1px solid var(--qm-line); }
+.first > li:last-child { border-bottom: 0; }
+.first > li::before {
+  content: counter(first); position: absolute; left: 0; top: 14px;
+  font: 700 1.4rem/1.2 var(--qm-font-display); color: var(--qm-muted);
+}
+[data-panel="home"] h3[tabindex], [data-panel="home"] h4[tabindex], [data-panel="families"] [tabindex] { scroll-margin-top: 12px; }
+[data-triage-pane] [data-empty][hidden] + [data-needs] { display: none; }
+[data-triage-needs] .state { margin-left: 6px; }
+.doors li { border-left-width: 4px; }
+.doors li[data-family="performing"] { border-left-color: var(--qm-family-performing); }
+.doors li[data-family="irl"] { border-left-color: var(--qm-family-irl); }
+.doors li[data-family="infra"] { border-left-color: var(--qm-family-infra); }
+.doors li[data-family="core"] { border-left-color: var(--qm-family-core); }
+.doors li[data-family="games"] { border-left-color: var(--qm-family-games); }
+.doors li[data-family="commons"] { border-left-color: var(--qm-family-commons); }
+
+/* Decided: the notes kept, by project and day, and what sessions left. */
+section[data-panel="decided"] h3:not(:first-child) { margin-top: 28px; }
+section[data-panel="decided"] .day { margin: 10px 0 0; color: var(--qm-muted); font-size: .875rem; }
+.kept, .left { list-style: none; margin: 4px 0 0; padding: 0; }
+.kept li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--qm-line); }
+.kept .when { flex: none; width: 6ch; color: var(--qm-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.kept li > div { flex: 1 1 24ch; min-width: 0; }
+.kept p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.kept .note { display: block; }
+.kept .acts { margin: 0 0 0 auto; }
+.left li { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--qm-line); overflow-wrap: anywhere; }
+section[data-panel="decided"] code { overflow-wrap: anywhere; white-space: normal; }
+
+/* ---- what has landed over a span, drawn by `ci/progress.py` ---- */
+section[data-panel="progress"] { container-type: inline-size; }
+.bars { display: block; width: 100%; max-width: 760px; height: 150px; margin-top: 12px; }
+.bars .hit { fill: transparent; }
+.bars .bar:hover .hit { fill: var(--qm-sunken); }
+.bars .floor { stroke: var(--qm-line); }
+.came { fill: var(--qm-muted); background: var(--qm-muted); }
+.landed { fill: var(--qm-ink); background: var(--qm-ink); }
+.shut { fill: var(--qm-surface); stroke: var(--qm-muted); background: var(--qm-surface); outline: 1px solid var(--qm-muted); outline-offset: -1px; }
+.landed[data-family="performing"] { fill: var(--qm-family-performing); background: var(--qm-family-performing); }
+.landed[data-family="show-control"] { fill: var(--qm-family-show-control); background: var(--qm-family-show-control); }
+.landed[data-family="instruments"] { fill: var(--qm-family-instruments); background: var(--qm-family-instruments); }
+.landed[data-family="performer-display"] { fill: var(--qm-family-performer-display); background: var(--qm-family-performer-display); }
+.landed[data-family="irl"] { fill: var(--qm-family-irl); background: var(--qm-family-irl); }
+.landed[data-family="infra"] { fill: var(--qm-family-infra); background: var(--qm-family-infra); }
+.landed[data-family="core"] { fill: var(--qm-family-core); background: var(--qm-family-core); }
+.landed[data-family="games"] { fill: var(--qm-family-games); background: var(--qm-family-games); }
+.landed[data-family="commons"] { fill: var(--qm-family-commons); background: var(--qm-family-commons); }
+.ticks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 760px; color: var(--qm-muted); font-size: .75rem; }
+.ticks span { text-align: center; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; font-size: .8125rem; color: var(--qm-muted); }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.filters .acts { margin-top: 0; }
+.filters button[aria-pressed="true"] { border-color: var(--qm-accent); font-weight: 600; }
+.filters button[aria-disabled] { cursor: default; }
+section[data-panel="progress"] .pulls .name { font-size: .9rem; margin-right: 4px; }
+section[data-panel="progress"] .families .line { align-items: center; }
+section[data-panel="progress"] h4 { margin-top: 8px; }

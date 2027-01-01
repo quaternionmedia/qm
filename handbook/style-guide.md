@@ -79,7 +79,7 @@ disagree, they are repaired together.**
 | `handbook/` | `handbook` | Policy on QM's own conduct, and procedure with its verification | QM's conduct, not a project's design |
 | `handbook/handoffs/` | `handoff` | Working instructions for the next session. Deleted when the work lands | Nobody. It is a note, and a stale one is a cost |
 | `docs/` | `reference` | Contracts, interfaces, procedures, how to use the thing | Nobody. It describes rather than decides |
-| `docs/families/`, `docs/projects/` and a project's `timeline.md` there, and the files `GENERATED` names | `generated` | What a tool writes from its sources; `refresh` in `status/documents.yaml` names the command | Nobody. It has an age, not a lifecycle, and it is changed through its sources |
+| `docs/families/`, `docs/projects/` and a project's `timeline.md` there, and the files `GENERATED` names | `generated` | What a tool writes from its sources; `refresh` in `python ci/doc_status.py`'s output names the command | Nobody. It has an age, not a lifecycle, and it is changed through its sources |
 | `docs/projects/<name>/` | `history` | A project's dated account beside its page: its retrospectives, with its round log and generated timeline | Nobody. Each page is true of the days it names, and is never brought up to date |
 | `perspectives/` | `perspective` | Every why: rationale, incidents, what was learned | Nobody. Dated, attributed, non-binding |
 | `protocols/` | `protocol` | A procedure run deliberately, and the record of its runs | Nobody. A protocol page owns the procedure, never the decision behind it |
@@ -165,6 +165,45 @@ the same page.
 
 **Test it by reading the first sentence to somebody outside the work.** If they
 cannot say what this is for, the sentence has not started yet.
+
+## A description
+
+A description is the line a reader meets beside a name: a roster note, a
+link, a button's panel, a command in a list. **It says what the thing does and
+who uses it, in words the reader already has, and stops.**
+
+- **Two or three short sentences at most**, the first able to stand alone.
+- **No argument.** Why a repository sits in its family is its record's to say,
+  so a description cites no record and no section.
+- **No provenance.** Who checked a fact, and from which file, belongs on the
+  reference page of whatever shows it.
+- **Where the reader is meant to act, the act comes with it**: the button, or
+  the one command. A list of what is required is not an act.
+
+> ~~The voice-interaction seam. States an EngineContract an HTTP speech engine
+> must answer and names no engine.~~
+>
+> Asks a question aloud and hears the answer. qmcp uses it to reach a person by
+> voice.
+
+`ci/descriptions.py` gathers what the dashboard, the maps and the command list
+show, and its test refuses one that is long, cites a record or argues. Whether
+it is clear is the reviewer's to say.
+
+## Text a person approves
+
+What a page shows a person is approved by a person: a panel's name, a heading,
+a button, a sentence that says what state something is in.
+
+- **It is shown where it will be read.** The text is put on the page and the
+  page is served locally, at the widths it is read at, before anything is
+  built on it. A sentence approved in a list of sentences has not been read
+  under its heading, beside its button.
+- **One text at a time.** Each is put with the choices for it, and the answer
+  settles that text alone.
+- **Nothing rests on a text that waits**: no test that holds its wording, no
+  second page that repeats it, no reference page that quotes it.
+- **An approved text changes by asking again.**
 
 ## What this looks like when it is wrong
 

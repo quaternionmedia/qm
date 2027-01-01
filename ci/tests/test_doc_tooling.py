@@ -19,6 +19,7 @@ CI_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CI_DIR))
 
 from doc_status import build, classify, normalise, perspective_index  # noqa: E402
+from generate_docs import BUILT  # noqa: E402
 
 STATUS = CI_DIR / "doc_status.py"
 DASHBOARD = CI_DIR / "doc_dashboard.py"
@@ -154,8 +155,7 @@ def test_an_index_is_not_a_member_of_what_it_indexes(tmp_path: Path):
 
 
 def test_a_declared_generated_document_absent_from_disk_is_still_listed(tmp_path: Path):
-    """Omitting it would make the set depend on which generator ran first, and
-    this document lists a view written after itself."""
+    """Omitting it would make the set depend on which generators have run."""
     corpus(tmp_path)
     doc = build(tmp_path)
     row = [d for d in doc["documents"] if d["path"] == "status/gates.yaml"][0]
@@ -270,3 +270,31 @@ def test_state_is_carried_in_form_not_only_colour(tmp_path: Path):
     corpus(tmp_path)
     write(tmp_path / "records" / "DRAFT-a.md", "# T\n\nno table\n")
     assert "[??]" in render(tmp_path, build(tmp_path))
+
+
+# --- built when asked -------------------------------------------------------
+
+
+def test_with_no_file_named_the_view_is_of_the_tree_you_stand_in(tmp_path: Path):
+    """Broken by building from the module's own parent: the page would describe
+    this corpus, whichever one it was asked in."""
+    corpus(tmp_path)
+    write(tmp_path / "PRINCIPLES.md", "# P\n")
+    write(tmp_path / "records" / "DRAFT-only-here.md", HEADER.format(status="Proposed"))
+    done = subprocess.run([sys.executable, str(DASHBOARD)], cwd=tmp_path,
+                          capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    assert "records/DRAFT-only-here.md" in done.stdout
+
+
+def test_a_document_built_from_the_tree_is_not_committed():
+    """Broken by `git add -f` on any of them. A committed copy is rewritten by
+    every branch that changes a page, and conflicts between any two."""
+    built = list(BUILT)
+    root = CI_DIR.parent
+    tracked = subprocess.run(["git", "ls-files", "--", *built], cwd=root,
+                             capture_output=True, text=True, check=True).stdout.split()
+    assert tracked == []
+    ignored = subprocess.run(["git", "check-ignore", "--no-index", *built], cwd=root,
+                             capture_output=True, text=True).stdout.split()
+    assert ignored == built

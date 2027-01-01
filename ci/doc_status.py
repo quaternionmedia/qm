@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Write the document state document: what state every governed page is in.
+"""Build the document state document: what state every governed page is in.
 
 Org-level tooling, copied nowhere. The document half of the shape
 `handbook/generated-documents.md` describes; `ci/doc_dashboard.py` renders it.
+
+Built when it is asked for, and never committed. Every fact in it is in this
+tree already, so a committed copy could only repeat the tree or disagree with
+it, and any two branches that each change a page would both rewrite it.
 
 The corpus has four state vocabularies, and they do not overlap. A record is
 `Proposed` or `Accepted`, and its filename separately says `DRAFT-` or
@@ -33,8 +37,8 @@ What this cannot do:
     given a state this tool invented.
 
 Usage:
-    python ci/doc_status.py --write status/documents.yaml
-    python ci/doc_status.py --check status/documents.yaml
+    python ci/doc_status.py                 # the document, as JSON
+    python ci/doc_status.py --write PATH    # the same document as YAML, in a file
 """
 
 from __future__ import annotations
@@ -71,10 +75,8 @@ GENERATED = {
     "status/governance.yaml": "python ci/governance_status.py --write status/governance.yaml",
     "status/harness.yaml": "python ci/harness_status.py --no-local --write status/harness.yaml",
     "status/gates.yaml": "python ci/gate_status.py --write status/gates.yaml",
-    "status/documents.yaml": "python ci/doc_status.py --write status/documents.yaml",
     "status/inventory.yaml": "uv run qm inventory --write",
     "handbook/gates.md": "python ci/gate_dashboard.py status/gates.yaml --format md --out handbook/gates.md",
-    "handbook/document-states.md": "python ci/doc_dashboard.py status/documents.yaml --out handbook/document-states.md",
 }
 # The directories one generator writes whole, listed by directory because the
 # pages in them follow the roster: a member added is a page added, and a list
@@ -300,9 +302,8 @@ def row(path: Path, root: Path, index: dict[str, str] | None = None) -> dict:
         entry["present"] = present
         if not present:
             # Reported, never omitted. A declared document that has never been
-            # generated is a fact; dropping it would make the set depend on the
-            # order the generators ran in, and this document would then never
-            # be self-consistent -- it lists a view that is written after it.
+            # generated is a fact, and dropping it would make the set depend on
+            # which generators have run.
             entry["why_absent"] = "declared generated, and not on disk. Run its refresh command."
         return entry
 
@@ -424,9 +425,8 @@ def readiness(root: Path, rows: list[dict], by_state: dict[str, int], load: dict
 
 
 def build(root: Path) -> dict:
-    # Collected as a set and sorted, so the output does not depend on which
-    # generator ran first. An order-dependent document cannot be checked, and
-    # this one lists a view that is written after it.
+    # Collected as a set and sorted, so two builds of one tree are the same
+    # document whatever order the filesystem lists it in.
     # The scan is the scope, and the scope decides what `totals.unknown` means:
     # a document nothing scans is not a document in a good state, so every
     # governed directory is in this list.
@@ -479,12 +479,11 @@ def build(root: Path) -> dict:
             ),
         },
         "reading": {
-            "refresh": "uv run qm docs generate",
-            "refresh_without_the_cli": "python ci/doc_status.py --write status/documents.yaml",
-            "staleness_budget_hours": 168,
+            "refresh": "uv run qm docs states",
+            "refresh_without_the_cli": "python ci/doc_status.py",
+            "built_when_asked": "true of the tree it was built from; no copy is committed",
             "agent_view": "uv run qm docs states",
             "toggle": "uv run qm docs states --state draft",
-            "regenerate_everything": "uv run qm docs generate",
             "unknown_convention": (
                 '{"unknown": "<reason>"} is a value, and `state: unknown` means '
                 "the state could not be established. It is not `standing`, not "
@@ -494,7 +493,7 @@ def build(root: Path) -> dict:
                 "read `ratified` off a filename alone -- the Status row is the claim",
                 "read `proposed` as reviewed: nothing in this corpus has been ratified",
                 "treat `standing` as a state; it is the absence of one for that class",
-                "quote a count without this document's generated_at",
+                "quote a count without the commit it was built at",
             ],
         },
         "states": STATES,
@@ -510,32 +509,26 @@ def build(root: Path) -> dict:
     }
 
 
-def comparable(doc: dict) -> dict:
-    """Everything a check verifies -- `generated_at` moves on its own."""
-    return {k: v for k, v in doc.items() if k != "generated_at"}
+def corpus_root() -> Path:
+    """The corpus the caller stands in, or the one this file is in.
+
+    The working directory first, because an installed copy of this module sits
+    in site-packages and its own parent is no corpus.
+    """
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / "PRINCIPLES.md").is_file() and (candidate / "records").is_dir():
+            return candidate
+    return ROOT
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", default=str(ROOT))
-    parser.add_argument("--write")
-    parser.add_argument("--check")
+    parser.add_argument("--root")
+    parser.add_argument("--write", metavar="PATH", help="write YAML to a file of your own")
     args = parser.parse_args(argv)
 
-    root = Path(args.root).resolve()
-
-    if args.check:
-        target = Path(args.check)
-        if not target.is_file():
-            print(f"{args.check}: not present.", file=sys.stderr)
-            return 1
-        committed = yaml.safe_load(target.read_text(encoding="utf-8"))
-        if comparable(committed) != comparable(build(root)):
-            print(f"{args.check} no longer describes the documents on disk.\n"
-                  f"Run: python ci/doc_status.py --write {args.check}", file=sys.stderr)
-            return 1
-        print(f"{args.check}: matches the documents on disk.")
-        return 0
+    root = Path(args.root).resolve() if args.root else corpus_root()
 
     document = build(root)
     if args.write:

@@ -1,5 +1,5 @@
 schema: 1
-generated_at: "2026-11-01T23:33:38Z"
+generated_at: "2026-12-29T02:45:16Z"
 generator:
   tool: ci/governance_status.py
   layers:
@@ -24,7 +24,7 @@ generator:
       - LICENSE
       - REUSE.toml
     records_dir_from: ".github/workflows/adr-lint.yml env RECORDS_DIR"
-  unknowns: 14
+  unknowns: 13
 reading:
   refresh: "uv run qm docs generate"
   refresh_without_the_cli: "python ci/governance_status.py --write status/governance.yaml"
@@ -38,29 +38,29 @@ reading:
     - "regenerate this in CI -- it reads other repositories, so every unrelated pull request would go red for a reason its author cannot fix"
 corpus:
   ref: origin/main
-  commit: "b84cc1646057c1ce8b017b07c2e7744f528653c7"
-  committed_at: "2026-11-01T19:31:50Z"
+  commit: "5257178e60f3c93c03070bb324250037e504b81e"
+  committed_at: "2026-12-13T22:32:37Z"
   records:
-    total: 45
+    total: 49
     ratified: 0
     numbered_files: 0
     by_status:
       draft: 3
-      proposed: 42
+      proposed: 46
 projects:
   - name: alfred
     branch:
       ref: origin/project/alfred
-      commit: "d3247591f75d6e42fd340d16e67c50a79e70c7e5"
-      committed_at: "2026-10-31T20:25:58Z"
-      behind_corpus: 53
-      ahead_of_corpus: 22
-      merge_base: "b3c64713923db97e5b04892376b5884e3422f226"
-      merge_base_at: "2026-10-31T19:59:20Z"
+      commit: "0335b417f299195dd89b6226ce1dac3643f17c60"
+      committed_at: "2026-11-24T13:14:03Z"
+      behind_corpus: 170
+      ahead_of_corpus: 24
+      merge_base: "bbb606a27953997bec1c2ab43e5745fdeb90745f"
+      merge_base_at: "2026-11-24T13:11:27Z"
       last_propagation:
-        commit: "eff37f8beef06c89f1b79575787e13d045d63199"
-        committed_at: "2026-10-31T20:21:39Z"
-        subject: "Merge main into propagate/alfred-2026-10-31"
+        commit: "da61566afdd1a6018a908858b8050b5d1608a660"
+        committed_at: "2026-11-24T13:11:57Z"
+        subject: "Merge main into propagate/alfred-2026-11-24"
     records:
       total: 4
       ratified: 0
@@ -75,7 +75,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-11-01T19:33:28Z"
+      pushed_at: "2026-12-13T23:20:59Z"
       licence: NOASSERTION
     adoption:
       submodule:
@@ -103,13 +103,13 @@ projects:
         head: adr/alfred-history-in-the-corpus
         draft: false
         title: "alfred adopts the record that keeps a project's docs timeless"
-    observed_at: "2026-11-01T23:33:06Z"
+    observed_at: "2026-12-29T02:44:42Z"
   - name: apothecary
     branch:
       ref: origin/project/apothecary
       commit: "20e00bdbec3f12d17cf88d858e99a732563c6e31"
       committed_at: "2026-08-12T12:41:51Z"
-      behind_corpus: 947
+      behind_corpus: 1160
       ahead_of_corpus: 13
       merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
       merge_base_at: "2026-08-11T23:00:40Z"
@@ -131,7 +131,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-11-01T22:39:34Z"
+      pushed_at: "2026-12-19T18:33:26Z"
       licence: MIT
     adoption:
       submodule:
@@ -164,17 +164,24 @@ projects:
         head: fix/apothecary-seed-refresh
         draft: false
         title: "apothecary's project index names its branch and lists each draft by its whole title"
-    observed_at: "2026-11-01T23:33:08Z"
+      - number: 337
+        head: adr/apothecary-groupings
+        draft: false
+        title: "A draft record has apothecary's viewer group what it shows by Kind and System, pending rad's grouping draft"
+    observed_at: "2026-12-29T02:44:44Z"
   - name: carlos
     branch:
       ref: origin/project/carlos
-      commit: "22d32a1a674b49ae2eae95fcdc8331d288387b26"
-      committed_at: "2026-08-20T15:32:42Z"
-      behind_corpus: 854
-      ahead_of_corpus: 6
-      merge_base: "fde5dfc8fe7792410ea9bc011f5cbaf897b8e2bc"
-      merge_base_at: "2026-08-16T22:01:43Z"
-      last_propagation: null
+      commit: "8e957a1ebdbbce479e73273268e47f5188f1534a"
+      committed_at: "2026-11-05T19:08:28Z"
+      behind_corpus: 197
+      ahead_of_corpus: 9
+      merge_base: "885fd5542c144c8e6d16537b1b5421826364fe3c"
+      merge_base_at: "2026-11-05T16:56:56Z"
+      last_propagation:
+        commit: "f01074ffc67dbd41e855b82eb61770a52ca1c560"
+        committed_at: "2026-11-05T16:57:51Z"
+        subject: "Merge remote-tracking branch 'origin/main' into propagate/carlos-2026-11-05"
     records:
       total: 1
       ratified: 0
@@ -182,14 +189,14 @@ projects:
       by_status:
         proposed: 1
     seed:
-      adr_template_vs_corpus: drift
+      adr_template_vs_corpus: match
       adr_template_vs_merge_base: match
       readme_seed_comment_left_in: false
     repository:
       default_branch: they
       private: false
       archived: false
-      pushed_at: "2026-11-01T13:07:37Z"
+      pushed_at: "2026-12-03T00:01:34Z"
       licence: MIT
     adoption:
       submodule:
@@ -210,13 +217,13 @@ projects:
         - REUSE.toml
       records_dir: null
     open_prs: []
-    observed_at: "2026-11-01T23:33:10Z"
+    observed_at: "2026-12-29T02:44:46Z"
   - name: cathy
     branch:
       ref: origin/project/cathy
       commit: "5b68f4c549ed0f46d2160e09eef1ed3347a3a3ee"
       committed_at: "2026-10-31T21:04:55Z"
-      behind_corpus: 265
+      behind_corpus: 478
       ahead_of_corpus: 7
       merge_base: "ba3e6ab6232083c528f97fb6321c69d407adb492"
       merge_base_at: "2026-10-24T19:34:52Z"
@@ -255,14 +262,14 @@ projects:
       records_dir:
         unknown: "cathy has no .github/workflows/adr-lint.yml to read"
     open_prs: []
-    observed_at: "2026-11-01T23:33:11Z"
+    observed_at: "2026-12-29T02:44:48Z"
   - name: codecartographer
     branch:
       ref: origin/project/codecartographer
-      commit: "40849656c3dd21a810aa1bcf5daeb5a64b9c0f74"
-      committed_at: "2026-10-26T19:44:16Z"
-      behind_corpus: 210
-      ahead_of_corpus: 35
+      commit: "2271a7c5164f777bde79f689056f967c98a7eb10"
+      committed_at: "2026-11-25T00:55:31Z"
+      behind_corpus: 423
+      ahead_of_corpus: 37
       merge_base: "2c4cb112b24658e447a2864b7aed107ab2829276"
       merge_base_at: "2026-10-26T12:25:50Z"
       last_propagation:
@@ -270,12 +277,12 @@ projects:
         committed_at: "2026-10-26T12:52:05Z"
         subject: "Merge remote-tracking branch 'origin/main' into propagate/codecartographer-2026-10-26"
     records:
-      total: 12
+      total: 13
       ratified: 0
       numbered_files: 0
       by_status:
         draft: 1
-        proposed: 11
+        proposed: 12
     seed:
       adr_template_vs_corpus: drift
       adr_template_vs_merge_base: drift
@@ -284,7 +291,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-10-31T18:58:06Z"
+      pushed_at: "2026-12-11T13:38:01Z"
       licence: MIT
     adoption:
       submodule:
@@ -369,13 +376,13 @@ projects:
         head: adr/codecartographer-a-page-without-a-server
         draft: true
         title: "Propose that one page without a server draws the graphs and addresses other apps hand codecartographer"
-    observed_at: "2026-11-01T23:33:13Z"
+    observed_at: "2026-12-29T02:44:50Z"
   - name: private-33
     branch:
       ref: origin/project/private-33
       commit: "299fbafe88fd83b87ccd59eeddb994ab7611c2be"
       committed_at: "2026-08-12T12:42:02Z"
-      behind_corpus: 947
+      behind_corpus: 1160
       ahead_of_corpus: 13
       merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
       merge_base_at: "2026-08-11T23:00:40Z"
@@ -418,13 +425,13 @@ projects:
         unknown: "adr-lint.yml in private-33 declares no RECORDS_DIR"
     open_prs:
       unknown: "pulls?base=project/private-33: unexpected response shape"
-    observed_at: "2026-11-01T23:33:15Z"
+    observed_at: "2026-12-29T02:44:52Z"
   - name: datum
     branch:
       ref: origin/project/datum
       commit: "e49617e5bcc807f509791920da2588347faafad2"
       committed_at: "2026-08-19T15:58:55Z"
-      behind_corpus: 825
+      behind_corpus: 1038
       ahead_of_corpus: 18
       merge_base: "88e174938b7938c0ddecc4ac9e0f247792f047de"
       merge_base_at: "2026-08-19T15:42:23Z"
@@ -469,13 +476,13 @@ projects:
       records_dir: null
     open_prs:
       unknown: "pulls?base=project/datum: unexpected response shape"
-    observed_at: "2026-11-01T23:33:17Z"
+    observed_at: "2026-12-29T02:44:54Z"
   - name: dossier
     branch:
       ref: origin/project/dossier
       commit: "a100171a53d43dbeedc132718b86f38c2835d931"
       committed_at: "2026-08-25T15:15:55Z"
-      behind_corpus: 724
+      behind_corpus: 937
       ahead_of_corpus: 14
       merge_base: "de74e9972b97023bbb8ce40d3043fbda4e96cdb3"
       merge_base_at: "2026-08-25T15:04:36Z"
@@ -497,7 +504,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-10-31T23:43:48Z"
+      pushed_at: "2026-12-01T02:28:32Z"
       licence: MIT
     adoption:
       submodule:
@@ -518,13 +525,13 @@ projects:
         - REUSE.toml
       records_dir: null
     open_prs: []
-    observed_at: "2026-11-01T23:33:19Z"
+    observed_at: "2026-12-29T02:44:56Z"
   - name: private-32
     branch:
       ref: origin/project/private-32
       commit: "a545991fc62f94e74296d803770391eda1658d8a"
       committed_at: "2026-08-12T12:42:20Z"
-      behind_corpus: 947
+      behind_corpus: 1160
       ahead_of_corpus: 12
       merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
       merge_base_at: "2026-08-11T23:00:40Z"
@@ -567,13 +574,13 @@ projects:
         unknown: "private-32 has no .github/workflows/adr-lint.yml to read"
     open_prs:
       unknown: "pulls?base=project/private-32: unexpected response shape"
-    observed_at: "2026-11-01T23:33:20Z"
+    observed_at: "2026-12-29T02:44:58Z"
   - name: factorio-sysops
     branch:
       ref: origin/project/factorio-sysops
       commit: "1cc3f7e9582059369701e60ace18bb523887b5b4"
       committed_at: "2026-08-12T12:42:25Z"
-      behind_corpus: 947
+      behind_corpus: 1160
       ahead_of_corpus: 12
       merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
       merge_base_at: "2026-08-11T23:00:40Z"
@@ -616,13 +623,13 @@ projects:
         unknown: "adr-lint.yml in factorio-sysops declares no RECORDS_DIR"
     open_prs:
       unknown: "pulls?base=project/factorio-sysops: unexpected response shape"
-    observed_at: "2026-11-01T23:33:22Z"
+    observed_at: "2026-12-29T02:45:00Z"
   - name: private-36
     branch:
       ref: origin/project/private-36
       commit: "a13f8f24c54292670af38605db0ea335f96c447a"
       committed_at: "2026-09-19T22:00:49Z"
-      behind_corpus: 714
+      behind_corpus: 927
       ahead_of_corpus: 3
       merge_base: "a5072a351661e20f8d6f6e8bcae691ae76e67187"
       merge_base_at: "2026-08-27T00:50:48Z"
@@ -665,17 +672,20 @@ projects:
         - REUSE.toml
       records_dir: null
     open_prs: []
-    observed_at: "2026-11-01T23:33:23Z"
+    observed_at: "2026-12-29T02:45:01Z"
   - name: hearth
     branch:
       ref: origin/project/hearth
-      commit: "b65b630c98b17a7e6d965379ec116c4fd89c1581"
-      committed_at: "2026-11-01T23:06:32Z"
-      behind_corpus: 0
-      ahead_of_corpus: 9
-      merge_base: "b84cc1646057c1ce8b017b07c2e7744f528653c7"
-      merge_base_at: "2026-11-01T19:31:50Z"
-      last_propagation: null
+      commit: "72d8ad5fab5dc279ca527d9084a302255ce75583"
+      committed_at: "2026-11-05T16:24:35Z"
+      behind_corpus: 200
+      ahead_of_corpus: 11
+      merge_base: "1d8ae63c7130898c8c4d0455f731bdabea5d126f"
+      merge_base_at: "2026-11-03T23:40:58Z"
+      last_propagation:
+        commit: "9aaa1aa12f7d0afb3dc78af8eaa7eb972fee3ce6"
+        committed_at: "2026-11-05T14:00:33Z"
+        subject: "Merge remote-tracking branch 'origin/main' into propagate/hearth-2026-11-05"
     records:
       total: 2
       ratified: 0
@@ -690,7 +700,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-11-01T23:11:54Z"
+      pushed_at: "2026-12-13T21:05:01Z"
       licence: MPL-2.0
     adoption:
       submodule:
@@ -711,13 +721,13 @@ projects:
         - REUSE.toml
       records_dir: null
     open_prs: []
-    observed_at: "2026-11-01T23:33:25Z"
+    observed_at: "2026-12-29T02:45:04Z"
   - name: looksatwords
     branch:
       ref: origin/project/looksatwords
       commit: "b8acde1670fec9d16a2a8632217ea93e7503055b"
       committed_at: "2026-08-27T00:32:55Z"
-      behind_corpus: 717
+      behind_corpus: 930
       ahead_of_corpus: 1
       merge_base: "f1e25fb886ea2e81412d92e1b05f857a16a13248"
       merge_base_at: "2026-08-27T00:26:09Z"
@@ -735,7 +745,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-10-12T17:19:00Z"
+      pushed_at: "2026-11-27T23:02:46Z"
       licence: MIT
     adoption:
       submodule:
@@ -757,13 +767,13 @@ projects:
       records_dir: null
     open_prs:
       unknown: "pulls?base=project/looksatwords: unexpected response shape"
-    observed_at: "2026-11-01T23:33:27Z"
+    observed_at: "2026-12-29T02:45:06Z"
   - name: loopwall
     branch:
       ref: origin/project/loopwall
       commit: "6f7ffe2a5578045854926ff8edd6cc3cc1ee1ef5"
       committed_at: "2026-08-12T12:42:31Z"
-      behind_corpus: 947
+      behind_corpus: 1160
       ahead_of_corpus: 12
       merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
       merge_base_at: "2026-08-11T23:00:40Z"
@@ -805,26 +815,26 @@ projects:
       records_dir: null
     open_prs:
       unknown: "pulls?base=project/loopwall: unexpected response shape"
-    observed_at: "2026-11-01T23:33:29Z"
+    observed_at: "2026-12-29T02:45:08Z"
   - name: qmcp
     branch:
       ref: origin/project/qmcp
-      commit: "f4786fecb8e539a07ea25e6a7f6f0a897b7ef672"
-      committed_at: "2026-10-26T02:58:43Z"
-      behind_corpus: 245
-      ahead_of_corpus: 30
-      merge_base: "685d086ad663afe9e70fc5a324ea5fd7ced4c046"
-      merge_base_at: "2026-10-26T00:48:30Z"
+      commit: "37d704113eb8c2a055166a1fd325045c8f909bd9"
+      committed_at: "2026-11-27T19:59:53Z"
+      behind_corpus: 125
+      ahead_of_corpus: 41
+      merge_base: "9a5efc7064fb35b91097ade8f06af939ca69d709"
+      merge_base_at: "2026-11-27T19:43:41Z"
       last_propagation:
-        commit: "c1fd0a41ee24dffbcdae0b93b4ac44678ea0bfa3"
-        committed_at: "2026-10-26T00:59:42Z"
-        subject: "Merge main into project/qmcp, bringing qmcp's governance current"
+        commit: "11e673220bb1738c01683c917c56cff35e40d908"
+        committed_at: "2026-11-27T19:57:53Z"
+        subject: "main is propagated into project/qmcp"
     records:
-      total: 2
+      total: 3
       ratified: 0
       numbered_files: 0
       by_status:
-        proposed: 2
+        proposed: 3
     seed:
       adr_template_vs_corpus: match
       adr_template_vs_merge_base: match
@@ -833,7 +843,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-11-01T23:14:12Z"
+      pushed_at: "2026-12-14T22:57:26Z"
       licence: NOASSERTION
     adoption:
       submodule:
@@ -853,20 +863,20 @@ projects:
         - REUSE.toml
       records_dir: null
     open_prs: []
-    observed_at: "2026-11-01T23:33:31Z"
+    observed_at: "2026-12-29T02:45:10Z"
   - name: qmetronome
     branch:
       ref: origin/project/qmetronome
-      commit: "364ac3cc4a722f50d53811c4ad911d9a744ad783"
-      committed_at: "2026-08-12T12:42:44Z"
-      behind_corpus: 947
-      ahead_of_corpus: 24
-      merge_base: "a7f78f5648d94269a9112633f175e5827f9dc3a5"
-      merge_base_at: "2026-08-11T23:00:40Z"
+      commit: "da724226b06362d88fc3928d97dded3ccde24eaa"
+      committed_at: "2026-12-06T23:23:39Z"
+      behind_corpus: 61
+      ahead_of_corpus: 43
+      merge_base: "d2d1c1edce7c27554106c08633a30ab86c0776c4"
+      merge_base_at: "2026-12-06T20:39:30Z"
       last_propagation:
-        commit: "c6e0cdfd89b4043f73d574205d5c92332187deac"
-        committed_at: "2026-08-11T23:04:06Z"
-        subject: "Merge remote-tracking branch 'origin/main' into propagate/qmetronome-2026-08-11"
+        commit: "6bec576b6922f7c24223bedd6f69aa3e1956bf90"
+        committed_at: "2026-12-06T21:05:51Z"
+        subject: "Merge main into project/qmetronome"
     records:
       total: 9
       ratified: 0
@@ -875,15 +885,15 @@ projects:
         draft: 1
         proposed: 8
     seed:
-      adr_template_vs_corpus: drift
+      adr_template_vs_corpus: match
       adr_template_vs_merge_base: match
       readme_seed_comment_left_in: false
     repository:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-10-11T22:17:07Z"
-      licence: MIT
+      pushed_at: "2026-12-12T19:50:04Z"
+      licence: AGPL-3.0
     adoption:
       submodule:
         corpus_mounted_at: governance/qm
@@ -894,22 +904,22 @@ projects:
       ide_missing: []
       seed_workflow_filenames_present:
         - adr-lint.yml
-        - submodule-check.yml
-      seed_workflow_filenames_absent:
         - one-pr-check.yml
         - reuse-lint.yml
+        - submodule-check.yml
+      seed_workflow_filenames_absent: []
       licensing:
         - LICENSE
+        - REUSE.toml
       records_dir: null
-    open_prs:
-      unknown: "pulls?base=project/qmetronome: unexpected response shape"
-    observed_at: "2026-11-01T23:33:33Z"
+    open_prs: []
+    observed_at: "2026-12-29T02:45:12Z"
   - name: rad
     branch:
       ref: origin/project/rad
       commit: "c925686429c3ab00c38ec999978be507dec6cb14"
       committed_at: "2026-08-19T18:23:16Z"
-      behind_corpus: 821
+      behind_corpus: 1034
       ahead_of_corpus: 1
       merge_base: "ce616c0fa90b85a8545d88989adb2c834d2c459c"
       merge_base_at: "2026-08-19T16:47:53Z"
@@ -927,7 +937,7 @@ projects:
       default_branch: main
       private: false
       archived: false
-      pushed_at: "2026-10-31T20:32:33Z"
+      pushed_at: "2026-12-03T00:01:55Z"
       licence: Apache-2.0
     adoption:
       submodule:
@@ -948,13 +958,13 @@ projects:
         - REUSE.toml
       records_dir: adr
     open_prs: []
-    observed_at: "2026-11-01T23:33:34Z"
+    observed_at: "2026-12-29T02:45:14Z"
   - name: streaming-infrastructure
     branch:
       ref: origin/project/streaming-infrastructure
       commit: "b0265d1e4e86f403b57f66181af9874efe1ce3a9"
       committed_at: "2026-08-08T16:51:11Z"
-      behind_corpus: 1006
+      behind_corpus: 1219
       ahead_of_corpus: 2
       merge_base: "81d6967462509f43dbf82fda0968ed532a41e640"
       merge_base_at: "2026-08-08T16:48:39Z"
@@ -977,13 +987,13 @@ projects:
     adoption:
       unknown: "gh api repos/quaternionmedia/streaming-infrastructure: gh: Not Found (HTTP 404)"
     open_prs: []
-    observed_at: "2026-11-01T23:33:35Z"
+    observed_at: "2026-12-29T02:45:14Z"
 org:
   repositories:
-    total: 124
-    private: 37
+    total: 126
+    private: 38
     governed: 17
-    unmanaged: 106
+    unmanaged: 108
   governed_without_repository:
     - streaming-infrastructure
   unmanaged_named:
@@ -1047,6 +1057,7 @@ org:
     - rad-godot
     - readysetjazz
     - scad-chess
+    - sheetopia
     - sqlmodel-ui
     - stomp
     - sv
@@ -1059,8 +1070,8 @@ org:
     - william-penn-convocation-slides
     - wolf
     - ztgui
-  unmanaged_names_withheld: 34
-  observed_at: "2026-11-01T23:33:38Z"
+  unmanaged_names_withheld: 35
+  observed_at: "2026-12-29T02:45:16Z"
 undefined:
   - term: adopted
     why_not_computed: "The corpus states only what adoption is not -- 'Being pinned is not being adopted, and nothing reports the difference' -- and warns against filename checks. No record or handbook page gives a file set, a ref, or a predicate. So the artifacts each repository carries are listed and no boolean is derived from them."

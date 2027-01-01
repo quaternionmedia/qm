@@ -591,7 +591,6 @@ def build(org: str, roster_path: Path, search_roots: list[Path],
             "disk_usage_kb": r.get("diskUsage"),
             "in_roster": entry is not None,
             "roster_phase": (entry or {}).get("phase"),
-            "cloned_here": clone is not None,
         }
         row["attention"] = attention_of(entry)
         row["recency"] = recency_of(row, at)
@@ -673,7 +672,6 @@ def build(org: str, roster_path: Path, search_roots: list[Path],
             "staleness_budget_hours": 168,
             "do_not": [
                 "read this as a list of repositories that should adopt governance",
-                "read `cloned_here: false` as a repository that does not exist",
                 "commit either companion file, or quote a resolved name anywhere",
                 "quote a count without generated_at -- the org gains repositories",
                 "read updated_at or a host pushed_at as work happening -- neither is",
@@ -688,7 +686,6 @@ def build(org: str, roster_path: Path, search_roots: list[Path],
             "in_roster": len(roster),
             "on_host_not_in_roster": sum(1 for r in public_rows if not r["in_roster"]),
             "in_roster_not_on_host": len(in_roster_only),
-            "cloned_here": sum(1 for r in public_rows if r["cloned_here"]),
             "private": sum(1 for r in public_rows if r["private"]),
             "forks": sum(1 for r in public_rows if r["fork"]),
             "archived": sum(1 for r in public_rows if r["archived"]),
@@ -754,7 +751,7 @@ def render(doc: dict, local: dict | None = None) -> str:
         f"  on the host          {t['on_host']}",
         f"  in the roster        {t['in_roster']}",
         f"  host, not roster     {t['on_host_not_in_roster']}   <- the corpus cannot see these",
-        f"  cloned here          {t['cloned_here']}",
+        f"  cloned here          {len(clones)}   <- this machine; {LOCAL} only",
         f"  private {t['private']}   forks {t['forks']}   archived {t['archived']}",
         "",
         "  Private repositories are referenced, not named. Names and clone paths",
@@ -826,7 +823,7 @@ def render(doc: dict, local: dict | None = None) -> str:
         for r in missing:
             flags = "".join(["F" if r["fork"] else " ",
                              "A" if r["archived"] else " ",
-                             "L" if r["cloned_here"] else " "])
+                             "L" if key_of(r) in clones else " "])
             out.append(f"  [{flags}] {(r.get('name') or r['label']):<40}{r['recency']}")
         out += ["", "  F fork  A archived  L cloned here", ""]
     out.append("Presence here is not adoption. This lists what exists, nothing more.")
