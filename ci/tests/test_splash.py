@@ -416,3 +416,68 @@ def test_one_reading_serves_the_requests_that_follow_it_closely(monkeypatch):
     monkeypatch.setattr(splash, "FRESH", -1.0)
     reading.now()
     assert len(taken) == 2
+
+
+def shown(document):
+    return splash.page({**document, "repositories": []}).split('data-panel="show"')[1].split("</section>")[0]
+
+
+def test_a_show_that_is_up_opens_each_page_whose_port_answers(monkeypatch):
+    """The show's ports are stood in for by what the reading collected, so no
+    show on this machine is dialled. Mutation: leave `shows` out of `read`, or
+    the Show panel out of `page`, and GO is not on the page; link a page
+    whatever its port says, and ShowStopper's clock is a link to nothing."""
+    monkeypatch.setattr(dashboard, "show_repo", lambda show: Path("hearth"))
+    document = splash.read(collected(undeclared=[18700, 18730]), silent)
+    loopback = document["shows"][0]
+    assert loopback["up"] and loopback["name"] == "Loopback"
+    answers = {page["url"]: page["answers"] for page in loopback["pages"]}
+    assert answers["http://127.0.0.1:18700/programmer"] and answers["http://127.0.0.1:18730/joe/stand/"]
+    assert not answers["http://127.0.0.1:18710/"]
+    text = shown(document)
+    for place in ("18700/programmer", "18700/script", "18730/joe/stand/"):
+        assert f'href="http://127.0.0.1:{place}"' in text
+    assert 'href="http://127.0.0.1:18710/"' not in text
+    clock = text.split("ShowStopper&#x27;s clock")[1].split("</li>")[0]
+    assert "does not answer" in clock
+    assert "joe&#x27;s stand" in text           # a repository keeps its own spelling
+    assert "up on 18700" in text and "demo/loopback.py" not in text
+
+
+def test_a_show_that_is_down_says_the_command_that_starts_it_and_links_nowhere(monkeypatch):
+    """Mutation: link a page of a show whose hub does not answer, or drop the
+    command, and a person is sent to a dead page with no way to bring it up."""
+    monkeypatch.setattr(dashboard, "show_repo", lambda show: Path("hearth"))
+    document = splash.read(collected(undeclared=[18730]), silent)     # a member alone is no show
+    assert not document["shows"][0]["up"]
+    text = shown(document)
+    assert "<code>uv run python demo/loopback.py --dev DEV</code>" in text and "in hearth" in text
+    assert "not running" in text and "href=" not in text and "does not answer" not in text
+    assert "GO: fires the next cue" in text
+
+    monkeypatch.setattr(dashboard, "show_repo", lambda show: None)
+    absent = shown(splash.read(collected(), silent))
+    assert "hearth is not cloned beside this clone" in absent and "demo/loopback.py" not in absent
+
+
+def test_the_show_panel_offers_start_and_no_press_that_fires_a_cue():
+    """The one press on the panel is the Start of the setup that runs the same
+    show, and only where that setup offers it. Mutation: offer a press while
+    the show is up, or one the setup does not offer, and this fails."""
+    show = {"name": "Loopback", "family": "performing", "repo": "hearth", "port": 18700,
+            "up": False, "present": True, "command": "run <it>", "note": "a note",
+            "pages": [{"url": "http://127.0.0.1:18700/programmer", "what": "GO", "answers": False}]}
+    setup = {"id": "loopback", "acts": ["start"], "why": "", "job": None}
+    down = splash._shows([show], [setup])
+    assert down.count("<button") == 1
+    assert 'data-act="start" data-repository="setup/loopback"' in down
+    assert "run &lt;it&gt;" in down and "<it>" not in down
+    held = splash._shows([show], [{**setup, "acts": [], "why": "It needs a checkout of leo."}])
+    assert "<button" not in held and "It needs a checkout of leo." in held
+    starting = splash._shows([show], [{**setup, "acts": [], "job": {
+        "act": "start", "of": "loopback", "state": "running", "said": ""}}])
+    assert "<button" not in starting and "data-running" in starting
+    up = splash._shows([{**show, "up": True, "pages": [{**show["pages"][0], "answers": True}]}],
+                       [{**setup, "acts": ["stop", "check"]}])
+    assert "<button" not in up and 'href="http://127.0.0.1:18700/programmer"' in up
+    assert "data-act" not in up and "<form" not in up

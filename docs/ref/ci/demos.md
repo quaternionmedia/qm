@@ -412,6 +412,14 @@ files and states nothing of its own; Space is [`ci/scene.py`'s](../scenes.md):
 - **The address names the system chosen**, so the browser's Back returns to the
   one before, and a link to one can be kept.
 
+**Show** lists each family's show, from the table `ci/dashboard.py` keeps.
+While a show's hub answers, each page of it is a link: for Loopback, GO, the
+script, the hub's audit, joe's stand and each member's own page. A page whose
+port does not answer is named without a link and says so. While the hub does
+not answer, the panel gives the command that starts the show and, where the
+Play Loopback setup offers it, that setup's Start. No press on the panel fires
+a cue: GO is pressed on the show's own page.
+
 **Families** opens each family's repositories. For the performing family it also
 starts the ways to bring it up, from the checkouts
 [develop a family member](../../usage/develop-a-family-member.md) says to make:

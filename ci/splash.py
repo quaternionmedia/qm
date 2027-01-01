@@ -30,6 +30,11 @@ asked for, and nothing before that panel is opened.
 **The families.** `ci/setups.py` starts, watches and stops the ways to bring the
 performing family up, hearth's own demo among them. It fires no cue.
 
+**The show.** The Show panel lists each show `ci/dashboard.py` names: whether
+its hub answers, each page of it as a link where that page's port answers, and
+the command that starts it while it is down. GO is pressed on the show's own
+page, by a person.
+
 **What it reads.** The surfaces `ci/dashboard.py` names; the run-files and
 reserved ports `ci/instances.py` collects; the performing family's ports, from
 `ci/family-demo.yaml`; and Loopback's. It requests the health path a run-file
@@ -186,6 +191,21 @@ def surface_entry(surface: dashboard.Surface, live: dict[int, dict],
     return entry
 
 
+def shows(answering: set[int]) -> list[dict]:
+    """Each family's show as the Show panel draws it. A show is up when its
+    hub's port answers, and a page of it answers when its own port does."""
+    found = []
+    for show in dashboard.SHOWS:
+        found.append({
+            "name": show.name, "family": show.family, "repo": show.repo, "port": show.port,
+            "up": show.port in answering, "present": dashboard.show_repo(show) is not None,
+            "command": " ".join(show.command), "note": show.note,
+            "pages": [{"url": f"http://{HOST}:{place}", "what": what,
+                       "answers": int(place.split("/")[0]) in answering}
+                      for place, what in show.pages.items()]})
+    return found
+
+
 def machines(ask=None) -> list[dict]:
     """Every other machine expected here, and whether it is connected now.
     `ci/orchestrator.py` keeps the file and knows what an answer is."""
@@ -248,6 +268,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
         "waiting": waiting(surfaces, fetch), "machines": machines(),
         "model": bool(listening(welcome.MODEL_PORT)),
         "surfaces": surfaces, "others": others, "commands": commands,
+        "shows": shows(answering),
         "stale": sum(1 for r in collected["instances"] if r["state"] == "stale"),
     }
 
@@ -259,7 +280,7 @@ def read(collected: dict | None = None, fetch=instances.fetch,
 def layout(first: bool) -> dict:
     """Home is in front on a first run, and To do after it."""
     front = (welcome.PANEL, "todo") if first else ("todo", welcome.PANEL)
-    return dock.row(dock.stack(*front, "overview", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
+    return dock.row(dock.stack(*front, "overview", "show", "families", "map", "monitor", "space", "inventory", "tools", size="58%"),
                     dock.column(dock.stack("repositories", "system", "elsewhere", "triage", size="56%"),
                                 dock.stack("applications", "machines", "others", "terminal")))
 
@@ -326,6 +347,51 @@ def _setup(one: dict) -> str:
             + (f'<ul class="brief">{parts}</ul>' if parts else "")
             + (_fold(f'printed {one["id"]}', "What it printed",
                      f'<pre>{e(chr(10).join(one["printed"]))}</pre>') if one["printed"] else "") + "</li>")
+
+
+def _show(show: dict, setup: dict | None = None) -> str:
+    """One show: its pages as links while it is up, and how to start it while
+    it is down. `setup` is the Families panel's row that starts the same show,
+    where there is one; its Start is the one press offered here."""
+    e, up = html.escape, show["up"]
+    pages = "".join(
+        (f'<li><a href="{e(page["url"])}">{e(page["what"])}</a></li>' if page["answers"] and up
+         else f'<li>{e(page["what"])}'
+              + (' <span class="state held">does not answer</span>' if up else "") + "</li>")
+        for page in show["pages"])
+    state = (f'<span class="state {UP}">up on {show["port"]}</span>' if up
+             else '<span class="state">not running</span>')
+    if up:
+        how = ("<p>Open GO to run the show, and press it there. "
+               "No press on this dashboard fires a cue.</p>")
+    elif not show["present"]:
+        how = (f'<p>{e(show["repo"])} is not cloned beside this clone, so this machine '
+               "cannot start the show.</p>")
+    else:
+        key, job = SETUP + (setup["id"] if setup else ""), (setup or {}).get("job")
+        press = ""
+        if job and job["state"] == "running":
+            press = f'<p class="job" data-running>{DOING[job["act"]]}</p>'
+        elif setup and "start" in setup["acts"]:
+            press = ("<p>Or press Start, and the dashboard runs it with the checkouts it finds.</p>"
+                     f'<div class="acts">{_button(key, "start", place="show", name=show["name"])}</div>')
+        elif setup and setup["why"]:
+            press = f'<p class="note">{systems.code(setup["why"])}</p>'
+        how = ("<p>One command starts the hub and every member:</p>"
+               + _run(show["command"], show["repo"])
+               + (f'<p class="note">{e(show["note"])}.</p>' if show["note"] else "") + press
+               + "<p>Once it is up, each of these opens from here:</p>")
+    return (f'<li><div class="line"><span class="name">{e(show["name"])}</span>'
+            f'<span class="lead"></span>{state}</div>'
+            f'<p>The {e(show["family"])} family\'s show.</p>{how}'
+            f'<ul class="links">{pages}</ul></li>')
+
+
+def _shows(some: list[dict], setups_now: list[dict]) -> str:
+    """The Show panel. A show and the setup that starts it share a name."""
+    by_id = {one["id"]: one for one in setups_now}
+    return _list([_show(show, by_id.get(show["name"].lower())) for show in some],
+                 "No show is listed for this machine.")
 
 
 def _families(some: list[dict], joined: dict) -> str:
@@ -640,7 +706,7 @@ def to_do(document: dict, joined: dict) -> list[dict]:
 
 # What the page is drawn from until this machine has been read.
 UNREAD = {"generated_at": None, "up": 0, "unidentified": 0, "waiting": 0, "machines": [],
-          "surfaces": [], "others": [], "commands": [], "stale": 0}
+          "surfaces": [], "others": [], "commands": [], "shows": [], "stale": 0}
 
 
 def _reading(what: str) -> str:
@@ -698,6 +764,8 @@ def page(document: dict) -> str:
          dock.Panel("overview", "Pull requests", overview.panel(
              document.get("overview"), {s["id"]: s["family"][0] for s in joined["systems"] if s["family"]},
              [f["name"] for f in joined["families"]]), still=True),
+         dock.Panel("show", "Show", _shows(document.get("shows") or [], document.get("setups") or [])
+                    if read_yet else waits),
          dock.Panel("families", "Families", _families(document.get("setups") or [], joined)),
          dock.Panel("monitor", "Monitor", underway.panel(work)),
          *systems.panels(joined, running(document), {
