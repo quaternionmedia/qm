@@ -44,6 +44,7 @@ def every_clone_is_here(tmp_path, monkeypatch):
     monkeypatch.setattr(dashboard, "repo_of", lambda surface: tmp_path)
     monkeypatch.setattr(splash.decisions, "KEPT", tmp_path / "decisions.json")
     monkeypatch.setattr(dashboard, "STATE", tmp_path / "dashboard.json")
+    monkeypatch.setattr(splash.modelservice, "find", lambda: None)
 
 
 def surfaces(document):
@@ -97,7 +98,8 @@ def test_nothing_but_the_harness_list_is_asked_of_what_answers():
     asked = []
     splash.read(collected(row("qmcp", 3141), undeclared=[18400, 2718, 9999]),
                 lambda url: (asked.append(url), (0, None))[1])
-    assert asked == ["http://127.0.0.1:3141/v1/human/requests?status=pending"]
+    assert asked == ["http://127.0.0.1:3141/v1/human/requests?status=pending",
+                     "http://127.0.0.1:3141/v1/model-ready"]
 
 
 def test_a_setups_ports_are_its_own_and_a_family_elsewhere_is_listed():

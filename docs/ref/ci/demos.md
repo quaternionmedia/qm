@@ -220,9 +220,9 @@ identified is a group of To do, with the command that names the program
 holding it.
 
 While Triage's agent lacks something, Home and the Triage panel both show its
-set-up path: qmcp with the press that clones, installs or starts it, then a
-model service on this computer with the command that says what to run. The page
-dials that service's port and asks it nothing.
+set-up path: qmcp with the press that clones, installs or starts it, then the
+model service with the press or the command its row under Applications has.
+The path goes once the service holds the model an act runs on.
 
 Home cannot tell that a step was taken, and it compares nothing with an earlier
 visit.
@@ -328,8 +328,9 @@ waits in the bar.
 
 When something stops a talk the panel says the press or the command that gets
 past it: **Start** beside qmcp under Applications or `uv run qm dashboard
---start harness` when qmcp is down, and the model service's own command when it
-is. A talk qmcp no longer holds says so and offers **Start again**. While a
+--start harness` when qmcp is down, and **Start** or **Download** beside the
+model service under Applications, or its own command, when that is what is
+missing. A talk qmcp no longer holds says so and offers **Start again**. While a
 question waits or the model works, the panel says how long its last answers
 took. **Back to it in To do** returns to the thing the talk is about.
 
@@ -472,6 +473,28 @@ beside this one that neither names. A row that offers nothing says why.
 | Install what it needs | Runs its own install, which downloads what its lock files name | where that was never run, or a lock file has moved since |
 | Start | Starts its application, as `qm dashboard --start` does; alfred's in containers, or without Docker | where nothing holds its port |
 | Stop | Stops its application | only where `qm dashboard --start` or this page started it |
+
+**The model service** has a row under Applications, after qmcp, though it is no
+repository: Triage's agent runs on a model it serves. `ci/modelservice.py`
+reads qmcp's `GET /v1/model-ready`, which says which model an act runs on and
+whether the service holds it, and finds the service's program on this computer.
+
+| The row says | It means | It offers |
+|---|---|---|
+| not installed | No program for it is on this computer | the command that installs it |
+| installed and stopped | The program is here and nothing answers on its port | **Start**, and the command that does the same |
+| running without the model | It answers and does not hold the model | **Download**, named with the model and its size, and the command that does the same |
+| ready | It holds the model, at the digest qmcp holds it to | nothing |
+| running | It answers, and no qmcp here says what it holds | the way to a qmcp that says |
+
+- **Nothing is downloaded on a reading.** Download is one press, its label
+  states the size, and where qmcp names no size the row gives the command and
+  no press.
+- **A press names nothing but itself.** The program, the model and the size are
+  read again on this computer when it arrives.
+- **It does not stop the service**, and it does not install it.
+- **The row answers for a project nobody chose a model for.** A project with a
+  model of its own is told at the question, by qmcp.
 
 - **It does nothing that could lose work.** It never commits, pushes, merges a
   pull request, switches a branch or deletes. The state is read again before an

@@ -87,8 +87,10 @@ STARTS = "uv run qm dashboard --start harness"
 DOWN = ("qmcp is not running. Press Start beside qmcp under Applications, or run "
         f"`{STARTS}`, then press Ask again.")
 # What a run that could not start said, and the one thing that gets past it.
-WAYS = (("model service does not answer", "Start Ollama, or run `ollama serve`, then press Ask again."),
-        ("is not served here", "Run the `ollama pull` it names, then press Ask again."),
+WAYS = (("model service does not answer", "Press Start beside model service under Applications, or run "
+                                          "`ollama serve`, then press Ask again."),
+        ("is not served here", "Press Download beside model service under Applications, or run the "
+                               "`ollama pull` it names, then press Ask again."),
         ("is not ready", "Run `uv run qmcp localmodel check` in qmcp to see why, then press Ask again."))
 USUAL_AGE = 120     # seconds a reading of how long an act takes is kept
 GOING = ("asking", "consented", "acting")

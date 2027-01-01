@@ -35,6 +35,7 @@ def a_state_folder_of_its_own(tmp_path, monkeypatch):
     monkeypatch.setattr(dashboard, "repo_of", lambda surface: tmp_path)
     monkeypatch.setattr(splash.decisions, "KEPT", tmp_path / "decisions.json")
     monkeypatch.setattr(welcome, "KEPT", tmp_path / "welcome.json")
+    monkeypatch.setattr(splash.modelservice, "find", lambda: None)
 
 
 def document(*rows, repositories=(), model=False, **more):
@@ -168,7 +169,8 @@ def test_a_line_of_the_header_names_three_and_offers_the_rest_as_a_press():
     assert '<button type="button" data-show="todo">and more</button>' in status
 
 
-SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/readback.py", "ci/assets/splash.js", "ci/assets/triage.js",
+SHOWN_IN = ("ci/splash.py", "ci/welcome.py", "ci/todo.py", "ci/readback.py", "ci/modelservice.py",
+            "ci/assets/splash.js", "ci/assets/triage.js",
 
             "ci/assets/systems.js", "ci/assets/space/space.js", "ci/assets/dock/dock.js")
 
@@ -227,8 +229,8 @@ def test_what_triage_needs_is_a_path_with_a_press_and_goes_when_it_is_met():
     harness = next(e for e in found["surfaces"] if e["name"] == "harness")
     qmcp = repository(harness["repo"], acts=["start"])
     first, second = welcome.needs(found, {harness["repo"]: qmcp})
-    assert (first["state"], first["row"], second["state"]) == ("not running", qmcp, "no service answers")
-    assert second["command"] == "uv run qmcp localmodel plan"
+    assert (first["state"], first["row"], second["state"]) == ("not running", qmcp, "not installed")
+    assert second["service"]["command"] == "uv run qmcp localmodel plan"
     home = panel(splash.page({**found, "repositories": [qmcp]}), "home")
     assert "data-triage-needs" in home and f'data-act="start" data-repository="{harness["repo"]}"' in home
     assert "<div data-needs></div>" in splash.TRIAGE
@@ -236,9 +238,12 @@ def test_what_triage_needs_is_a_path_with_a_press_and_goes_when_it_is_met():
     assert away["state"] == "not cloned"
     met = document(model=True)
     next(e for e in met["surfaces"] if e["name"] == "harness")["state"] = "up"
+    assert welcome.needs(met, {})[1]["state"] == "running"       # a port that answers is not a model held
+    met["model"]["state"] = "ready"
     assert welcome.needs(met, {}) == [] and "data-triage-needs" not in panel(splash.page(met), "home")
     only_model = welcome.needs(document(model=True), {})
-    assert [n["met"] for n in only_model] == [False, True] and only_model[1]["command"].endswith("check")
+    assert [n["met"] for n in only_model] == [False, False] and only_model[1]["state"] == "running"
+    assert "qmcp is not running" in only_model[1]["said"]
 
 
 def test_a_computer_that_is_not_signed_in_is_told_so_first_and_given_the_command():
