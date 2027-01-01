@@ -28,7 +28,10 @@ Either way, it carries:
 - **What is unfinished**, and for each, what "done" looks like — a check that
   passes, a file that exists, a question answered.
 - **What is blocked, and on whom.** Anything waiting on a human decision is
-  named as such. Do not guess it and do not build past it.
+  named as such. Do not guess it and do not build past it. Look for the
+  answer before carrying the question: the queue's decisions in force, the
+  handoff pages, and what the person said in this session
+  (`handbook/async-contract.md` §6).
 - **What you could not verify**, marked as inference rather than stated flatly.
 - **Standing constraints still in force** — most importantly *keep everything
   local* if it is. Unpushed commits read as an oversight to a session that does
@@ -68,5 +71,8 @@ Disclose tooling as a `Tools:` note, never as a byline or co-author trailer.
 - Run `/preflight` if anything is to become a pull request.
 - Leave the working tree clean, or say in the handoff exactly what is dirty and
   why it was left.
+- Stop every server, background command and wait this session started, remove
+  its worktrees and trial folders, and delete its merged branches; name in the
+  handoff whatever is kept and who decides (`handbook/async-contract.md` §6).
 - Report to the human: what landed, what did not, what you need from them, and
   the single next action you would take.

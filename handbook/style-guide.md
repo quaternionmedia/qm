@@ -190,6 +190,21 @@ who uses it, in words the reader already has, and stops.**
 show, and its test refuses one that is long, cites a record or argues. Whether
 it is clear is the reviewer's to say.
 
+## Text a person approves
+
+What a page shows a person is approved by a person: a panel's name, a heading,
+a button, a sentence that says what state something is in.
+
+- **It is shown where it will be read.** The text is put on the page and the
+  page is served locally, at the widths it is read at, before anything is
+  built on it. A sentence approved in a list of sentences has not been read
+  under its heading, beside its button.
+- **One text at a time.** Each is put with the choices for it, and the answer
+  settles that text alone.
+- **Nothing rests on a text that waits**: no test that holds its wording, no
+  second page that repeats it, no reference page that quotes it.
+- **An approved text changes by asking again.**
+
 ## What this looks like when it is wrong
 
 A comment block arguing for the design above the code implementing it. A

@@ -90,6 +90,7 @@ quoting a figure.
    green PR left in draft is a change that never landed.
    **One change per PR; parallel when independent, stacked when dependent.**
    Two changes that could land alone are two PRs, each ready against its base.
+   Two that edit the same file are dependent, and are stacked.
    A PR that needs another's work is cut from that branch, targets it as its
    base, and is marked ready when it is finished; it merges after the one
    beneath it, never into it. When that one merges, retarget the next PR onto
@@ -237,6 +238,21 @@ quoting a figure.
     commit, the pull request and the retrospective hold that. The seed's
     `timeless-check.yml` runs `check_timeless.py` on the lines a pull request
     adds and refuses a phrase set in capitals and a phrase that only narrates.
+
+22. **A session that starts other sessions coordinates them, and every session
+    clears what it started** — `governance/qm/handbook/async-contract.md` §11
+    and §6. The session a person is talking to briefs, checks and lands; the
+    work goes to the sessions it starts. What a brief says exists is read from
+    the tree at the commit it names, and each report is checked against its
+    diff. Before a question is carried as open, the answer the person already
+    gave is looked for. At close a session stops what it started, removes its
+    worktrees, its trial folders and its merged branches, and names in the
+    handoff whatever it keeps and who decides. A text a person approves is
+    shown on a served page first (`governance/qm/handbook/style-guide.md`),
+    every panel of a page is opened by a browser test
+    (`governance/qm/handbook/test-posture.md` §3), and a harness is started
+    from the clone whose data it reads
+    (`governance/qm/handbook/running-several-repositories.md`).
 
 ## The instruction files
 
