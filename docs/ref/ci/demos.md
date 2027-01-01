@@ -363,6 +363,24 @@ A panel shows what a person can act on and what they came to look up. What is in
 order is a count to open, and how a thing is known is on this page and not on
 that one.
 
+**Decided** reads back what has been decided and what waits on a person, and
+`ci/readback.py` draws it. Its first half is the notes kept with Note, under the
+project each was kept for and the day it was kept, the newest first. qmcp's
+`GET /v1/notes` lists them. A note kept from this dashboard shows the words as
+they were typed and a press that goes back to its entry in To do while To do
+holds that entry. **Settled** on a note records its settling in qmcp, as an
+instruction for the same project; the note then sits folded under Settled notes,
+and nothing here undoes that. Where qmcp is not running, or is one without the
+route, the panel says so and what to press.
+
+Its second half is what sessions left for a person: the close-out records in the
+folder `QM_CLOSEOUTS` names, or `.int/notes/closeout` beside the clone, and of
+each the sections whose heading holds the first name git commits under on this
+machine. The panel changes none of those files, and a line leaves it when its
+file no longer holds it. On a machine with no such folder that half is not
+drawn. Neither half is written anywhere: the reading is kept in the page's
+process, and `/status.json` has it under `decided`.
+
 **Monitor** is the work under way, added up: the agents open on this machine and
 whether each is working, every pull request that changed in the last week with
 its size, its checks and what it follows, the worktrees holding work that is on
